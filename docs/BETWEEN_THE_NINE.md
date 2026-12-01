@@ -77,3 +77,19 @@ This pass refines existing systems instead of adding a separate currency or moda
 - **Guidance:** Existing Command and Expedition Threads pages offer one non-intrusive actionable next step for an unfinished investigation, giving a clear destination for long-term exploration without cluttering the flight HUD.
 
 The save schema remains version 20, with no new required fields, changed control positions, changed existing unit identities or altered Ninefold lore. Device playtests should verify contract board feasibility in first reach vs Pioneer-era frontier reaches, protected civilization exclusion, survey/encounter/signal contract payout once, reroll limits, varied repeated encounters, first-family research bonuses, thread guidance after completion, and that progression remains relaxed rather than feeling grindy. Validation coverage is in `tests/gameplay-balance-pass88.mjs`.
+
+
+## Pass 89: Release-candidate reliability and save recovery
+This pass focuses on demonstrated failure risks, keeping the existing v20 save format, the original flight physics, UI control layout and progression untouched.
+
+**Resilient slot selection:** The save loader parses and validates the current snapshot first and only falls back to the automatic backup if the primary is missing, malformed or semantically incompatible. It handles malformed *backup* JSON defensively and never treats a supplied manual import as permission to fall back to unrelated device storage. An invalid pair safely rejects rather than partially mutating the active game.
+
+**Best-effort backups:** A successful primary save no longer depends on the previous backup rotation write succeeding (important for iOS WebKit storage pressure). A failed backup rotation preserves any older stored backup and still attempts the new primary write. Primary-write failures continue through the existing user warning path and do not report success.
+
+**Native lifecycle:** A failed iOS background save does not consume the duplicate-event retry window; rapid overlapping pagehide/visibility/native callbacks still share a 1.2-second successful-save debounce. Delayed foreground callbacks cannot resume audio while the WebView is hidden or the native scene remains inactive. No automatic flight unpause or held-input restoration is introduced.
+
+**Rendering:** Duplicate viewport resize events now use a signature including viewport dimensions, effective pixel ratio, graphics quality, performance mode and reduced-motion preference. Repeated identical resizes no longer rebuild procedural sky art or skin previews, while real orientation, DPR and quality changes still rebuild. This preserves the existing graphics ceilings.
+
+CI checks: new `tests/release-candidate-pass89.mjs` tests broken/missing primary and backup combinations, safe preference for valid current saves, supplied-save isolation, lifecycle scheduling boundaries, rendering signatures and integration hooks. The new test runs in `npm test` alongside existing smoke, regression, packaging and iOS checks.
+
+Physical iPhone 14 release gates still required: cold start/continue after autosave, deliberately damaged primary with valid backup, both saves damaged, manual import/export, storage pressure/quota, repeated background/foreground changes, a call interrupting audio, rotated/resized WebView, sustained 30–60 minute play, low-power mode and actual touch/UI legibility. A passing simulator build is **not** equivalent to App Store release approval.
