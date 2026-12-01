@@ -10001,16 +10001,20 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [] });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, pendingLead: null, fulfilledLeads: [] });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
           history: Array.isArray(raw.history) ? raw.history.slice(0, 80) : [],
+          reachPulses: hydrateReachPulses(raw.reachPulses),
+          pendingLead: hydrateCrossingLead(raw.pendingLead),
+          fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records) game.worldEvents = hydrateWorldEvents(game.worldEvents);
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !Array.isArray(game.worldEvents.fulfilledLeads))
+          game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
       const defaultRetention = () => ({
@@ -12294,6 +12298,7 @@
         });
         if (!placeShipAtFrigate()) lockShipToBody(b);
         markVisited(currentSystemIndex);
+        arriveLivingReach(game.system);
         game.negotiationAnomaly = createAnomaly(currentSystemIndex);
         game.sectorEvent = createSectorEvent(currentSystemIndex);
         resetSystemVisualPhenomena();
@@ -14481,6 +14486,8 @@
         const fieldSurvey=fieldThreadChoice("seams");
         if(fieldSurvey?.key==="chart")reward.DataCores=Math.max(1,Math.round(reward.DataCores*1.10));
         if(fieldSurvey?.key==="provision"&&b.resource)reward[b.resource]=(reward[b.resource]||0)+1;
+        const pulse=currentLivingReachPulse();
+        if(pulse)for(const [key,amount] of Object.entries(pulse.bonus))reward[key]=(reward[key]||0)+amount;
         const frontierBonus=frontierSurveyBonus(b,game.system);
         Object.entries(frontierBonus).forEach(([k,v])=>reward[k]=(reward[k]||0)+v);
         return reward;
@@ -16258,6 +16265,83 @@
       function systemEventKey(system = game.system) {
         return String(system?.seed || system?.name || "unknown");
       }
+      // BEGIN LIVING BETWEEN
+      // Field conditions are expedition observations, not canonical cosmological layers.
+      // Visit count affects reach phase. No timers, travel locks, or changes to physics.
+      const LIVING_REACH_PULSES=Object.freeze([
+        {key:"veil",name:"Veilfall",detail:"A slow veil of suspended fragments obscures familiar sight lines. Survey teams favor careful measurements.",bonus:{DataCores:2},signal:{DataCores:2},hint:"Survey a formation while the veil is passing."},
+        {key:"undertow",name:"Countercurrent",detail:"Opposing drift lanes cross the reach. Pilots record unusual movement without assigning its cause.",bonus:{Helium3:2},signal:{Alloy:2},hint:"Observe a current boundary and preserve the flight record."},
+        {key:"chorus",name:"Distant Chorus",detail:"Unrelated formations answer with recurring pulses. The expedition cannot tell whether the pattern is deliberate.",bonus:{Crystal:2},signal:{DataCores:2},hint:"Compare independent readings before drawing a conclusion."},
+        {key:"quiet",name:"The Quiet Interval",detail:"The reach grows unusually still. A low reading is not proof that nothing is present.",bonus:{Alloy:2},signal:{Crystal:2},hint:"Maintain a careful watch and verify the next signal."}
+      ]);
+      function hydrateReachPulses(raw){
+        const clean={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return clean;
+        for(const [key,record] of Object.entries(raw).slice(-80)){
+          const visits=Math.max(1,Math.min(999,Math.floor(Number(record?.visits)||1)));
+          if(key.length<=90)clean[key]={visits};
+        }
+        return clean;
+      }
+      function livingReachPulseFor(system,visits=1){
+        if(!system||system.isTutorial)return null;
+        const seed=Number(system.seed)||1;
+        const phase=(Math.imul(seed^0x4e494e45,1597334677)>>>0)+(Math.max(1,visits)-1);
+        return LIVING_REACH_PULSES[phase%LIVING_REACH_PULSES.length];
+      }
+      function currentLivingReachPulse(system=game.system){
+        if(!system||system.isTutorial)return null;
+        const record=worldEventState().reachPulses[systemEventKey(system)];
+        return livingReachPulseFor(system,record?.visits||1);
+      }
+      function arriveLivingReach(system){
+        if(!system||system.isTutorial)return null;
+        const state=worldEventState(),key=systemEventKey(system);
+        const visits=Math.min(999,(state.reachPulses[key]?.visits||0)+1);
+        state.reachPulses[key]={visits};
+        return livingReachPulseFor(system,visits);
+      }
+      function livingReachPulseHtml(){
+        const pulse=currentLivingReachPulse();
+        if(!pulse)return "";
+        const state=worldEventState(),visits=state.reachPulses[systemEventKey()]?.visits||1;
+        return card("Living reach · "+pulse.name,
+          esc(pulse.detail)+'<div class="log"><b>Expedition observation</b><span>'+esc(pulse.hint)+'</span><span>Visit '+visits+' · First surveys and decoded signals here yield a small condition-specific recovery.</span></div>'+
+          (state.pendingLead?'<div class="log"><b>Open cross-reach lead</b><span>'+esc(state.pendingLead.note)+'</span><span>Decode a signal in another reach to resolve this lead.</span></div>':""));
+      }
+      const CROSSING_LEAD_NOTES=Object.freeze({
+        aid:"A previous act of assistance left compatible readings. Compare them with a signal beyond this reach.",
+        inquiry:"A cautious interpretation revealed a recurring discrepancy. Test it in a different reach.",
+        witness:"A recovered account describes a similar disturbance elsewhere. Preserve both versions."
+      });
+      function hydrateCrossingLead(raw){
+        if(!raw||typeof raw!=="object"||Array.isArray(raw)||!Object.hasOwn(CROSSING_LEAD_NOTES,raw.kind))return null;
+        if(typeof raw.source!=="string"||raw.source.length>120||!raw.source||
+           typeof raw.id!=="string"||raw.id.length>160||!raw.id)return null;
+        return {id:raw.id,kind:raw.kind,source:raw.source,note:CROSSING_LEAD_NOTES[raw.kind]};
+      }
+      function offerCrossingLead(decision){
+        const state=worldEventState();
+        if(!decision||!decision.id||state.pendingLead||state.fulfilledLeads.includes(decision.id))return null;
+        const kind=Number(decision.reputation?.coalition||0)>0?"aid":
+          Number(decision.reputation?.echo||0)>0?"inquiry":"witness";
+        const lead=hydrateCrossingLead({id:String(decision.id),source:String(decision.sector),kind});
+        if(lead)state.pendingLead=lead;
+        return lead;
+      }
+      function resolveCrossingLead(system){
+        const state=worldEventState(),lead=state.pendingLead;
+        if(!lead||!system||system.isTutorial||lead.source===system.name||
+           state.fulfilledLeads.includes(lead.id))return null;
+        state.pendingLead=null;
+        state.fulfilledLeads.push(lead.id);
+        state.fulfilledLeads=state.fulfilledLeads.slice(-40);
+        const reward=lead.kind==="aid"?{BioGel:4,DataCores:4}:
+          lead.kind==="inquiry"?{Crystal:3,DataCores:5}:{Alloy:5,DataCores:3};
+        return {lead,reward};
+      }
+      // END LIVING BETWEEN
+
       function currentLivingSystemEvent(system = game.system) {
         return worldEventState().records[systemEventKey(system)] || null;
       }
@@ -16543,6 +16627,10 @@
           scannedAt: Date.now(),
         };
         state.totalScans++;
+        const pulse=currentLivingReachPulse();
+        if(pulse)for(const [resource,amount] of Object.entries(pulse.signal))reward[resource]=(reward[resource]||0)+amount;
+        const crossLead=resolveCrossingLead(game.system);
+        if(crossLead)for(const [resource,amount] of Object.entries(crossLead.reward))reward[resource]=(reward[resource]||0)+amount;
         const fieldSignal=fieldThreadChoice("relics");
         if(fieldSignal?.key==="instruments")reward.DataCores=(reward.DataCores||0)+2;
         if(fieldSignal?.key==="containment")reward.Crystal=(reward.Crystal||0)+2;
@@ -16563,6 +16651,7 @@
           "space",
           profile.name + " signal",
         );
+        if(crossLead)addActivity("discovery","Cross-reach lead resolved",crossLead.lead.note+" • "+fmt(crossLead.reward));
         addActivity(
           "discovery",
           profile.name + " decoded",
@@ -16573,6 +16662,7 @@
           ["System Family", game.system.archetype?.name || "Unknown Frontier"],
           ["Survey Reward", fmt(reward)],
           ["Encounter Insight", "One response now carries a decoded advantage"],
+          ...(crossLead?[["Cross-reach lead","Earlier evidence compared • "+fmt(crossLead.reward)]]:[]),
           ...(vaultFind
             ? [[
                 "Vault Discovery",
@@ -16949,6 +17039,7 @@
         };
         state.decisions.unshift(decision);
         state.decisions = state.decisions.slice(0, 60);
+        const nextLead=offerCrossingLead(decision);
         const mystery = currentMysteryRecord();
         if (mystery) {
           mystery.resolved = true;
@@ -17003,6 +17094,7 @@
                 : "No damage",
           ],
           ["Captain's Log", "Encounter archived"],
+          ...(nextLead?[["Next investigation","A cross-reach lead is recorded. Decode a signal in a different reach."]]:[]),
           [
             "Mystery Insight",
             usedInsight
@@ -18779,6 +18871,7 @@
               ["Your journey, your account","The game records this expedition without declaring its outcomes permanent franchise history."]
             ].map(([title,body])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(body)+'</span></div>').join("")+'</div>')+
           fieldThreadsSummaryHtml()+
+          livingReachPulseHtml()+
           secondaryDetails("Field approaches for every reach",'<div class="list">'+themes+'</div>');
       }
       // END NINEFOLD FIELD IDENTITY
@@ -20706,6 +20799,7 @@
         else if(tab==="milestones")html=milestoneHtml();
         else if (tab === "travel") {
           html +=
+            livingReachPulseHtml() +
             majorThreatHtml() +
             livingSystemEventHtml() +
             card(
@@ -21506,6 +21600,7 @@
             "Discovered formations are permanently archived with their reach family, rarity, resources, and expedition history. Field studies distinguish observations from unresolved explanations.",
           ) +
           card("Ninefold context",esc(ninefoldFieldTheme(game.system).parts[1]),btn("Read Field Archive","openSection","ninefold")) +
+          livingReachPulseHtml() +
           secondaryDetails("Field research methods",card("Observation protocols","Arcana is an established part of the Ninefold. A strange instrument reading is not by itself evidence of Arcana, and no field study resolves its ultimate source.",Object.values(BETWEEN_FAMILY_STUDIES).map(([title,desc])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
           mysteryArchiveHtml() +
           discoveryCollectionsHtml() +
