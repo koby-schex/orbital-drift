@@ -12487,6 +12487,32 @@
         sanitizeFlags();
         forceTutorialCommon();
       }
+      // BEGIN PASS 89 RELEASE RELIABILITY
+      // Prefer the first valid snapshot; invalid primary/backup JSON is never
+      // allowed to poison recovery or replace a current playable journey.
+      function selectValidRecoverySnapshot(primaryRaw,backupRaw,validate=validSavePayload){
+        const parse=raw=>{
+          if(typeof raw!=="string"||!raw)return null;
+          try{
+            const data=JSON.parse(raw);
+            return validate(data)?{raw,data}:null;
+          }catch(error){return null;}
+        };
+        const primary=parse(primaryRaw);
+        if(primary)return {...primary,recoveredBackup:false};
+        const backup=parse(backupRaw);
+        return backup?{...backup,recoveredBackup:true}:null;
+      }
+      function backgroundSaveDue(now,last,interval=1200){
+        return Number.isFinite(now)&&Number.isFinite(last)&&now-last>=interval;
+      }
+      function canvasResizeSignature(width,height,dpr,settings={}){
+        return [Math.max(0,Math.floor(width*dpr)),Math.max(0,Math.floor(height*dpr)),
+          width,height,dpr,settings.graphics||"High",settings.performanceMode||"",
+          settings.motion||""].join(":");
+      }
+      // END PASS 89 RELEASE RELIABILITY
+
       function saveGame(manual = false, quiet = false) {
         // A deleted save must not silently return via autosave or app background.
         if (saveDeletedUntilExplicitSave && !manual) return false;
@@ -12495,16 +12521,19 @@
           return false;
         }
         try {
-          const previous = localStorage.getItem(SAVE_KEY);
-          if (previous) {
-            try {
-              const parsed = JSON.parse(previous);
-              if (validSavePayload(parsed))
-                localStorage.setItem(SAVE_BACKUP_KEY, previous);
-            } catch (e) {}
-          }
           const snapshot = saveState();
-          localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+          const serialized = JSON.stringify(snapshot);
+          // An optional backup write must not block a new primary save if
+          // storage is near quota. Retain an older valid backup if it fails.
+          try {
+            const previous = localStorage.getItem(SAVE_KEY);
+            const previousSnapshot = selectValidRecoverySnapshot(previous,null);
+            if (previousSnapshot)
+              localStorage.setItem(SAVE_BACKUP_KEY, previousSnapshot.raw);
+          } catch (backupError) {
+            console.warn("Backup rotation unavailable",backupError);
+          }
+          localStorage.setItem(SAVE_KEY, serialized);
           saveDeletedUntilExplicitSave = false;
           lastSaveMeta = snapshot.meta;
           saveFailureNotified = false;
@@ -12554,40 +12583,16 @@
       }
       function restoreGame(manual = false, supplied = null) {
         try {
-          let raw = supplied ? JSON.stringify(supplied) : localStorage.getItem(SAVE_KEY),
-            recoveredBackup = false,
-            d = null;
-          if (!raw) {
-            raw = localStorage.getItem(SAVE_BACKUP_KEY);
-            recoveredBackup = !!raw;
-            if (!raw) {
-              if (manual) toast("No save found.");
-              return false;
-            }
-          }
-          try {
-            d = JSON.parse(raw);
-          } catch (primaryError) {
-            raw = localStorage.getItem(SAVE_BACKUP_KEY);
-            if (!raw) throw primaryError;
-            d = JSON.parse(raw);
-            recoveredBackup = true;
-          }
-          if (!supplied && !validSavePayload(d)) {
-            const backupRaw = localStorage.getItem(SAVE_BACKUP_KEY);
-            if (backupRaw && backupRaw !== raw) {
-              const backupData = JSON.parse(backupRaw);
-              if (validSavePayload(backupData)) {
-                raw = backupRaw;
-                d = backupData;
-                recoveredBackup = true;
-              }
-            }
-          }
-          if (!validSavePayload(d)) {
-            if (manual) toast("Save file is not compatible with this build.");
+          const storedPrimary = supplied ? JSON.stringify(supplied) : localStorage.getItem(SAVE_KEY);
+          const storedBackup = supplied ? null : localStorage.getItem(SAVE_BACKUP_KEY);
+          const selected = selectValidRecoverySnapshot(storedPrimary,storedBackup);
+          if (!selected) {
+            if (manual) toast(storedPrimary||storedBackup
+              ? "Save file is not compatible with this build or was damaged."
+              : "No save found.");
             return false;
           }
+          const {raw,data:d,recoveredBackup} = selected;
           pioneerRescue = null;
           resetFlightEffects();
           universeSeed = Number(d.universeSeed || 0) || createUniverseSeed();
@@ -23173,30 +23178,34 @@
         ui.missionOverlay.classList.remove("closing");
         ui.missionOverlay.classList.add("show");
       }
+      let lastCanvasResizeSignature="";
       function resize() {
-        DPR = Math.max(
+        const nextDpr=Math.max(
           0.25,
           Math.min(
-            game.settings?.graphics === "Low" ? 1 : game.settings?.graphics === "Medium" ? 1.5 : 2,
-            Math.sqrt(6000000 / Math.max(1, innerWidth * innerHeight)),
-            devicePixelRatio || 1,
-          ),
+            game.settings?.graphics==="Low"?1:game.settings?.graphics==="Medium"?1.5:2,
+            Math.sqrt(6000000/Math.max(1,innerWidth*innerHeight)),
+            devicePixelRatio||1
+          )
         );
-        W = innerWidth;
-        H = innerHeight;
+        const signature=canvasResizeSignature(innerWidth,innerHeight,nextDpr,game.settings);
+        // iOS browser chrome and orientation transitions can fire several
+        // identical resize events. Rebuild procedural sky only for actual changes.
+        if(signature===lastCanvasResizeSignature)return;
+        lastCanvasResizeSignature=signature;
+        DPR=nextDpr;W=innerWidth;H=innerHeight;
         const pw=Math.floor(W*DPR),ph=Math.floor(H*DPR);
         if(canvas.width!==pw)canvas.width=pw;
         if(canvas.height!==ph)canvas.height=ph;
-        canvas.style.width = W + "px";
-        canvas.style.height = H + "px";
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        ctx.imageSmoothingEnabled = game.settings?.graphics !== "Low";
-        ctx.imageSmoothingQuality =
-          game.settings?.graphics === "High" ? "high" : "medium";
+        canvas.style.width=W+"px";
+        canvas.style.height=H+"px";
+        ctx.setTransform(DPR,0,0,DPR,0,0);
+        ctx.imageSmoothingEnabled=game.settings?.graphics!=="Low";
+        ctx.imageSmoothingQuality=game.settings?.graphics==="High"?"high":"medium";
         resizeTitleCanvas();
         buildBackdrop();
         applyControlPositions();
-        if(ui.menu?.classList.contains("open")) queueSkinPreviews();
+        if(ui.menu?.classList.contains("open"))queueSkinPreviews();
       }
       function resizeTitleCanvas() {
         if (!ui.titleCanvas) return;
@@ -29179,16 +29188,19 @@
         endTouch();
         cleanControlButtons();
         if (hasActiveJourney && canResumePlay()) openPause();
+        const backgroundAt=Date.now();
         if (hasActiveJourney && !saveDeletedUntilExplicitSave &&
-            Date.now() - lastLifecycleSaveAt > 1200) {
-          lastLifecycleSaveAt = Date.now();
-          saveGame(false, true);
+            backgroundSaveDue(backgroundAt,lastLifecycleSaveAt)) {
+          if(saveGame(false,true))lastLifecycleSaveAt=backgroundAt;
         }
         if (audio?.engine) stopEngineAudio();
         if (audio?.ctx?.state === "running")
           audio.ctx.suspend().catch?.(() => {});
       }
       function foregroundJourney() {
+        // Ignore a delayed foreground callback while the native web view is
+        // still hidden, or iOS has not yet marked its scene active.
+        if(document.hidden||loop.nativeInactive)return;
         // Do not auto-unpause flight or restore held input. Resume only the
         // user's previously enabled audio setting, as in the existing game.
         loop.last = 0;
