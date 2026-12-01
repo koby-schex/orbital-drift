@@ -21,6 +21,8 @@ const sandbox={
   addActivity:()=>{activities++;},
   saveGame:()=>{saves++;},
   renderMenu:()=>{},
+  // Pass 88 guidance is defined outside the isolated Expedition Threads section.
+  unfinishedThreadLead:()=>null,
   toast:()=>{},
   fmt:r=>Object.entries(r).map(([k,v])=>k+" "+v).join(", "),
   esc:s=>String(s),btn:(label,action,arg)=>label+" "+action+" "+arg,
