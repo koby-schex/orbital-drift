@@ -14524,9 +14524,9 @@
           return b?.lastDiscoveryReward || null;
         }
         const reward = discoveryReward(b),
-          filtered = Object.fromEntries(
-            Object.entries(reward).filter(([, v]) => v > 0),
-          );
+          firstFamily=surveyedReachFamilyBonus(b),
+          filtered=Object.fromEntries(Object.entries(reward).filter(([,v])=>v>0));
+        for(const [resource,amount] of Object.entries(firstFamily))filtered[resource]=(filtered[resource]||0)+amount;
         b.lastDiscoveryReward = filtered;
         b.discoveryRewardClaimed = true;
         recordCodex(b, "surveyed");
@@ -15556,32 +15556,67 @@
         saveGame(false);
         renderMenu();
       }
-      function generateContracts(seed) {
-        game.contracts = [];
-        const usedTypes = new Set();
-        for (let i = 0; i < 3; i++) {
-          let pick = Math.floor(
-              rand(seed + i * 31) * contractTemplates.length,
-            ),
-            guard = 0;
-          while (
-            usedTypes.has(contractTemplates[pick].type) &&
-            guard < contractTemplates.length
-          ) {
-            pick = (pick + 1) % contractTemplates.length;
-            guard++;
-          }
-          const c = contractTemplates[pick];
-          usedTypes.add(c.type);
-          game.contracts.push({
-            id: seed + "-" + i,
-            type: c.type,
-            title: c.title,
-            desc: c.desc,
-            reward: { ...c.reward },
-            complete: false,
-          });
+      // BEGIN PASS 88 GAMEPLAY COHESION
+      const FIELD_CONTRACT_BONUS_TYPES=Object.freeze([
+        {type:"signal",title:"Decode the Reach",desc:"Decode the unknown signal in this reach.",reward:{DataCores:7,Crystal:3}},
+        {type:"encounter",title:"Complete the Account",desc:"Resolve the local exploration encounter.",reward:{Alloy:12,BioGel:4}}
+      ]);
+      function availableFieldContractTypes(system,context={}){
+        const bodies=(system?.bodies||[]).filter(b=>b&&b.type!=="star");
+        const frontier=!!system&&!system.isTutorial;
+        const survey=bodies.some(b=>!b.discoveryRewardClaimed);
+        const capture=bodies.some(b=>b.capturable&&!b.civilization&&!b.captured);
+        const managed=bodies.some(b=>b.captured&&!b.civilization);
+        return new Set(["speed","echo",
+          ...(survey?["survey"]:[]),
+          ...(capture&&Number(context.captureCapacity??1)>0?["capture"]:[]),
+          ...(frontier&&managed?["raid"]:[]),
+          ...(frontier&&context.signalActive?["signal"]:[]),
+          ...(frontier&&context.encounterActive?["encounter"]:[])
+        ]);
+      }
+      function activeContractTypes(){
+        const frontier=!!game.frigate?.built&&!game.system?.isTutorial;
+        const event=frontier?game.sectorEvent:null;
+        return availableFieldContractTypes(game.system,{
+          captureCapacity:Math.max(0,captureLimit()-captureCapacityUsed()),
+          signalActive:!!event&&!event.mysteryScanned,
+          encounterActive:!!event&&!event.complete
+        });
+      }
+      function balancedContractOffers(seed,available,previous=[]){
+        const recent=new Set(previous.slice(-3));
+        const pool=[...contractTemplates,...FIELD_CONTRACT_BONUS_TYPES].filter(e=>available.has(e.type));
+        return pool.map((e,i)=>({
+          entry:e,
+          score:rand(seed+i*31)*.6-(recent.has(e.type)?.4:0)+(["survey","signal"].includes(e.type)?.25:0)
+        })).sort((a,b)=>b.score-a.score)
+          .slice(0,3).map(x=>x.entry);
+      }
+      function surveyedReachFamilyBonus(b,sys=game.system,archive=game.codex){
+        if(!b||b.type==="star"||sys?.isTutorial)return {};
+        const family=sys?.specialType||sys?.archetype?.key;
+        if(!family||family==="unknown")return {};
+        return Object.values(archive||{}).some(e=>e&&e.surveyed&&e.archetypeKey===family)
+          ?{}:{DataCores:4,Crystal:2};
+      }
+      function unfinishedThreadLead(){
+        if(game.system?.isTutorial)return null;
+        for(const def of FIELD_THREAD_DEFS){
+          const status=fieldThreadStatus(def.key);
+          if(!status||status.choice)continue;
+          if(status.ready)return {title:"Interpret: "+def.title,desc:"Evidence complete — choose a method in Expedition Threads.",menu:"fieldthreads"};
+          const i=status.progress.findIndex((x,j)=>x<status.goals[j]);
+          if(i>=0)return {title:def.title,desc:def.steps[i]+" • "+status.progress[i]+"/"+status.goals[i],menu:"fieldthreads"};
         }
+        return null;
+      }
+      // END PASS 88 GAMEPLAY COHESION
+      function generateContracts(seed) {
+        const previous=(game.contracts||[]).map(x=>x.type);
+        game.contracts=balancedContractOffers(seed,activeContractTypes(),previous).map((entry,i)=>({
+          id:seed+"-"+i,type:entry.type,title:entry.title,desc:entry.desc,reward:{...entry.reward},complete:false
+        }));
       }
       function completeContract(type) {
         const c = game.contracts.find((x) => x.type === type && !x.complete);
@@ -16636,6 +16671,7 @@
         const fieldSignal=fieldThreadChoice("relics");
         if(fieldSignal?.key==="instruments")reward.DataCores=(reward.DataCores||0)+2;
         if(fieldSignal?.key==="containment")reward.Crystal=(reward.Crystal||0)+2;
+        completeContract("signal");
         trackExpeditionProgress("signal", 1);
         markMeaningfulMoment("signal");
         event.mysteryKey = profile.key;
@@ -16707,13 +16743,14 @@
               "wayfarer_comet",
             ],
           },
-          recent = new Set(state.decisions.slice(0, 2).map((d) => d.key)),
-          pool =
-            pools[type] ||
-            encounterTemplates.filter((e) => !e.story).map((e) => e.key),
-          fresh = pool.filter((key) => !recent.has(key)),
-          choices = fresh.length ? fresh : pool;
-        return choices[Math.floor(rand(seed + resolved * 71) * choices.length)];
+          pool=pools[type]||encounterTemplates.filter(e=>!e.story).map(e=>e.key),
+          history=state.decisions.slice(0,12),
+          ranked=pool.map((key,i)=>{
+            const count=history.filter(d=>d.key===key).length;
+            const last=history.findIndex(d=>d.key===key);
+            return {key,score:rand(seed+resolved*71+i*67)*.9-count*1.2-(last<0?0:Math.max(0,4-last)*.35)};
+          }).sort((a,b)=>b.score-a.score);
+        return ranked[0]?.key||pool[0];
       }
       function ensureSectorEventEncounter(event = game.sectorEvent) {
         if (!event) return null;
@@ -16871,12 +16908,8 @@
           out[key] = Math.max(
             0,
             Math.round(
-              Number(value || 0) *
-                routeBoost *
-                specialist *
-                choirBoost *
-                sectorBoost *
-                fieldBoost,
+              Math.max(0,Math.min(100000,Number(value)||0)) *
+                Math.min(2.1,routeBoost*specialist*choirBoost*sectorBoost*fieldBoost),
             ),
           );
         }
@@ -17058,6 +17091,7 @@
           (game.captainLog.eventsCompleted || 0) + 1;
         game.captainLog.encountersResolved =
           (game.captainLog.encountersResolved || 0) + 1;
+        completeContract("encounter");
         trackExpeditionProgress("encounter", 1);
         markMeaningfulMoment("encounter");
         trackDaily("event", 1);
@@ -17176,6 +17210,7 @@
         openExplorationEncounter();
       }
       function rerollContracts() {
+        if((game.contracts||[]).some(c=>c.complete))return toast("This reach has completed contracts. A new board arrives after your next crossing.");
         generateContracts(Date.now() % 100000);
         toast("New contracts received.");
         saveGame(false);
@@ -18081,6 +18116,8 @@
               arcStage.goal,
             menu: "frigate",tab:"expeditions",
           };
+        const threadLead=unfinishedThreadLead();
+        if(threadLead?.title.startsWith("Interpret:"))return {title:threadLead.title,sub:threadLead.desc,menu:threadLead.menu};
         if (h && h.d < 70 && !h.echo.harvested)
           return {
             title: "Harvest Echo",
@@ -18123,6 +18160,7 @@
             sub: fieldBodyName(planetCaptureReady().name),
             menu: "planets",
           };
+        if(threadLead)return {title:"Field investigation: "+threadLead.title,sub:threadLead.desc,menu:threadLead.menu};
         return {
           title: target ? "Objective: " + (target.type==="frigate"?fieldVesselName(target.name):fieldBodyName(target.name)) : "Explore",
           sub: target
@@ -18957,8 +18995,10 @@
           btn("Review Expedition Threads","openSection","fieldthreads"));
       }
       function renderFieldThreads(){
+        const guidance=unfinishedThreadLead();
         ui.menuContent.innerHTML=card("Expedition Threads",
           "These are optional investigations built from real surveys, Vault recoveries and your own decisions. They do not determine the origin of Arcana or settle the history of the Nine Worlds.")+
+          (guidance?card("Suggested next observation",esc(guidance.desc)):"")+
           FIELD_THREAD_DEFS.map(def=>{
             const s=fieldThreadStatus(def.key);
             const steps=def.steps.map((line,i)=>'<div class="log"><b>'+esc(line)+'</b><span>'+s.progress[i]+' / '+s.goals[i]+'</span></div>').join("");
@@ -21490,7 +21530,7 @@
       function contractsHtml() {
         return card(
           "Frontier Contracts",
-          "Optional contracts provide extra goals between major discoveries. Completed: " +
+          "Contracts prioritize activities available in this reach. Completed: " +
             game.completedContracts,
           '<div class="list">' +
             game.contracts
@@ -21508,7 +21548,7 @@
                   "</span></div>",
               )
               .join("") +
-            "</div>",
+            "</div>"+((game.contracts||[]).some(c=>c.complete)?"<p>After completing a contract, this board renews at the next crossing.</p>":""),
         );
       }
       function captainHtml() {
