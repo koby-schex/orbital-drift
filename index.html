@@ -23811,7 +23811,9 @@
           cap = quality === "Low" ? 960 : quality === "Medium" ? 1440 : 1920,
           ratio = Math.min(1, cap / Math.max(W, H)),
           width = Math.max(1, Math.round(W * ratio)), height = Math.max(1, Math.round(H * ratio)),
-          seed = visualSeed(game.system?.seed || "Sol"),
+          pulse=currentLivingReachPulse(),
+          pulseOffset=pulse?LIVING_REACH_PULSES.indexOf(pulse)+1:0,
+          seed=(visualSeed(game.system?.seed || "Sol") ^ Math.imul(pulseOffset, 2654435761))>>>0,
           key = [kind, width, height, seed, quality, game.settings?.performanceMode, !!image].join(":");
         if (cinematicArt.key === key && cinematicArt.frame) return cinematicArt.frame;
         const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
@@ -24179,7 +24181,9 @@
           asteroidDiv =
             quality === "Low" ? 130000 : quality === "Medium" ? 100000 : 80000;
         activeVisualTheme = theme;
-        let backdropRandomState = visualSeed(game.system?.seed || "Sol");
+        const pulse=currentLivingReachPulse();
+        const pulseOffset=pulse?LIVING_REACH_PULSES.indexOf(pulse)+1:0;
+        let backdropRandomState = (visualSeed(game.system?.seed || "Sol") ^ Math.imul(pulseOffset, 2654435761))>>>0;
         const random = () => {
           backdropRandomState = (Math.imul(backdropRandomState, 1664525) + 1013904223) >>> 0;
           return backdropRandomState / 4294967296;
