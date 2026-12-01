@@ -5570,7 +5570,7 @@
         .dialog:not(.title-screen):not(.expedition-intro){width:calc(100vw - 20px)!important;max-width:500px;border-radius:15px!important}
       }
       body.reduced-motion .menu *,body.reduced-motion .dialog *{animation:none!important;transition:none!important}
-</style>
+\n      /* Pass 87: shared archival material language on secondary records */\n      .menu[data-section="ninefold"] .card,.menu[data-section="fieldthreads"] .card,.menu[data-section="codex"] .card,.menu[data-section="system"] .card{border-color:rgba(187,169,132,.22);background:linear-gradient(135deg,rgba(20,29,39,.93),rgba(9,18,30,.96));box-shadow:inset 0 1px rgba(244,223,176,.045)}\n      .menu[data-section="ninefold"] .card h4,.menu[data-section="fieldthreads"] .card h4,.menu[data-section="codex"] .card h4,.menu[data-section="system"] .card h4{letter-spacing:.012em;color:#ead9b6}\n      .menu[data-section="ninefold"] .log,.menu[data-section="fieldthreads"] .log,.menu[data-section="codex"] .log,.menu[data-section="system"] .log{border-left:2px solid rgba(196,168,116,.26);padding-left:10px}\n</style>
   </head>
   <body>
     <canvas
@@ -14948,6 +14948,7 @@
         const firstSurvey = !b.discoveryRewardClaimed,
           reward = applyDiscoveryReward(b);
         if (firstSurvey) {
+          playSound("discovery");
           if(game.frigate?.built)grantCrewXp(3);
           completeContract("survey");
           recordPlanet(b, "surveys", 1);
@@ -16627,6 +16628,7 @@
           scannedAt: Date.now(),
         };
         state.totalScans++;
+        playSound("signal");
         const pulse=currentLivingReachPulse();
         if(pulse)for(const [resource,amount] of Object.entries(pulse.signal))reward[resource]=(reward[resource]||0)+amount;
         const crossLead=resolveCrossingLead(game.system);
@@ -17039,6 +17041,7 @@
         };
         state.decisions.unshift(decision);
         state.decisions = state.decisions.slice(0, 60);
+        playSound("encounter");
         const nextLead=offerCrossingLead(decision);
         const mystery = currentMysteryRecord();
         if (mystery) {
@@ -18290,14 +18293,14 @@
         const a=audio;if(!a||!a.started||game.settings.music!=="On")return;
         const now=a.ctx.currentTime;if(a.nextNote<now-.25)a.nextNote=now+.08;
         if(a.nextNote>now+1.5)return;
-        const bar=scoreBar(a.bar++),when=Math.max(now+.02,a.nextNote),bus=a.musicGain;
-        audioVoice(a,bus,audioHz(bar.bass+12),when,13,.075,{attack:3.8,group:"music"});
+        const bar=scoreBar(a.bar++),when=Math.max(now+.02,a.nextNote),bus=a.musicGain,pitch=ninefoldCinemaProfile(game.system,game.settings,currentLivingReachPulse()).pitch;
+        audioVoice(a,bus,audioHz(bar.bass+12+pitch),when,13,.075,{attack:3.8,group:"music"});
         bar.chord.forEach((note,i)=>{
-          audioVoice(a,bus,audioHz(note),when+i*.2,13,.049,{type:"sine",attack:4.2,pan:(i-1.5)*.38,group:"music"});
-          audioVoice(a,bus,audioHz(note)*1.004,when+.25+i*.2,13,.022,{attack:5.2,pan:(1.5-i)*.32,group:"music"});
+          audioVoice(a,bus,audioHz(note+pitch),when+i*.2,13,.049,{type:"sine",attack:4.2,pan:(i-1.5)*.38,group:"music"});
+          audioVoice(a,bus,audioHz(note+pitch)*1.004,when+.25+i*.2,13,.022,{attack:5.2,pan:(1.5-i)*.32,group:"music"});
         });
-        bar.melody.forEach((note,i)=>{if(note!==null)audioVoice(a,bus,audioHz(note),when+i,8,.018,{attack:2.8,pan:.28,group:"music"});});
-        if(bar.shimmer)audioVoice(a,bus,audioHz(bar.chord[3]+12),when+2,10,.014,{attack:4,group:"music"});
+        bar.melody.forEach((note,i)=>{if(note!==null)audioVoice(a,bus,audioHz(note+pitch),when+i,8,.018,{attack:2.8,pan:.28,group:"music"});});
+        if(bar.shimmer)audioVoice(a,bus,audioHz(bar.chord[3]+12+pitch),when+2,10,.014,{attack:4,group:"music"});
         a.nextNote=when+bar.duration;
       }
       function stopEngineAudio(){
@@ -18338,6 +18341,9 @@
           upgrade:[[349.23,0,.4,.08,349.23],[523.25,.09,.5,.06,523.25],[698.46,.18,.55,.045,698.46]],
           daily:[[293.66,0,.32,.075,293.66],[392,.08,.33,.05,392],[587.33,.16,.45,.04,587.33]],
           event:[[110,0,.72,.1,165],[293.66,.09,.58,.05,440]],
+          discovery:[[156,0,.38,.035,233],[311,.11,.65,.023,466]],
+          signal:[[95,0,.63,.05,130],[247,.12,.73,.026,330]],
+          encounter:[[82,0,.55,.058,123],[196,.09,.46,.032,247]],
           slingshot:[[72,0,.8,.095,160],[145,.05,.68,.045,420],[420,.14,.48,.016,840]],
           jump:[[48,0,1.3,.105,96],[96,.04,1.05,.065,330],[293.66,.27,1.15,.035,440]]
         };
@@ -23725,6 +23731,65 @@
           animate:!low&&settings.motion!=="Reduced"};
       }
       // END ABYSSAL REACH MOOD
+      // BEGIN PASS 87 REACH CINEMA
+      const NINEFOLD_REACH_CINEMA=Object.freeze({
+        threshold:[3,.28,0],innerForge:[6,.60,-3],gasFrontier:[5,.75,2],
+        crystalReach:[7,.33,5],bioCluster:[6,.85,-2],ancientArchive:[4,.23,7],
+        voidRim:[3,.15,-5],parallel:[6,.51,3],cosmicSpirit:[5,.8,9]
+      });
+      function ninefoldCinemaProfile(sys,settings={},pulse=null){
+        const family=sys?.isTutorial?"threshold":sys?.specialType||sys?.archetype?.key||"threshold";
+        const [density,bend,pitch]=NINEFOLD_REACH_CINEMA[family]||NINEFOLD_REACH_CINEMA.threshold;
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        const phase=["veil","undertow","chorus","quiet"].indexOf(pulse?.key);
+        return {family,bend,density:low?2:settings.graphics==="Medium"?Math.min(4,density):density,
+          animate:!low&&settings.motion!=="Reduced",pitch:pitch+(phase===2?2:phase===3?-2:0)};
+      }
+      function paintNinefoldCinematicTraces(c,w,h,sys,settings={},pulse=null){
+        const p=ninefoldCinemaProfile(sys,settings,pulse),m=abyssalProfile(sys,settings),s=Math.max(w,h);
+        const seed=Number(sys?.seed)||1;
+        const random=i=>{const x=Math.imul(seed^Math.imul(i+23,374761393),668265263)>>>0;return ((x^(x>>>16))>>>0)/4294967295;};
+        c.save();c.globalCompositeOperation="screen";
+        for(let i=0;i<p.density;i++){
+          const x=w*(.1+.8*random(i+3)),y=h*(.1+.8*random(i+11)),span=s*(.15+.17*random(i+29));
+          const g=c.createLinearGradient(x-span,y-span*.25,x+span,y+span*.25);
+          g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,rgba(i%2?m.light:m.dust,.085));g.addColorStop(1,"rgba(0,0,0,0)");
+          c.strokeStyle=g;c.lineWidth=Math.max(.6,s*.0011);c.beginPath();
+          if(p.family==="crystalReach"||p.family==="parallel"){
+            c.moveTo(x-span*.5,y+span*.18);c.lineTo(x-span*.2,y-span*.38);c.lineTo(x+span*.3,y-span*.1);c.lineTo(x+span*.5,y+span*.2);
+          }else if(p.family==="voidRim")c.arc(x,y,span*.44,.3,Math.PI*1.2);
+          else {c.moveTo(x-span*.5,y+span*.1);c.bezierCurveTo(x-span*.2,y-span*p.bend,x+span*.2,y+span*p.bend,x+span*.5,y-span*.1);}
+          c.stroke();
+        }
+        c.restore();
+      }
+      function drawNinefoldCinematicDrift(){
+        const p=ninefoldCinemaProfile(game.system,game.settings,currentLivingReachPulse());
+        if(!p.animate)return;
+        const m=abyssalProfile(game.system,game.settings),s=Math.max(W,H),q=t*.00016;
+        ctx.save();ctx.globalCompositeOperation="screen";
+        for(let i=0;i<(game.settings.graphics==="High"?4:2);i++){
+          const x=W*(.18+.18*i)+Math.sin(q*(i+1)+m.turn)*W*.07-cam.x*W*.000014;
+          const y=H*(.22+.17*(i%3))+Math.cos(q*(i+2))*H*.06;
+          const g=ctx.createLinearGradient(x-s*.24,y-s*.1,x+s*.24,y+s*.1);
+          g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,rgba(i%2?m.light:m.dust,.065));g.addColorStop(1,"rgba(0,0,0,0)");
+          ctx.strokeStyle=g;ctx.lineWidth=Math.max(.6,s*.001);ctx.beginPath();
+          ctx.moveTo(x-s*.24,y+s*.11);ctx.bezierCurveTo(x-s*.1,y-s*p.bend*.2,x+s*.1,y+s*p.bend*.2,x+s*.24,y-s*.11);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function drawNinefoldFormationHalo(b,x,y,r){
+        if(b?.type==="star"||r<12||game.settings.graphics==="Low"||
+           !(["Rare","Exotic","Mythic"].includes(b.rarity)||b.anomalyType))return;
+        const p=ninefoldCinemaProfile(game.system,game.settings,currentLivingReachPulse());
+        const m=abyssalProfile(game.system,game.settings),shift=p.animate?Math.sin(t*.003+(Number(b.featureSeed)||1)*.01)*.04:0;
+        ctx.save();ctx.globalCompositeOperation="screen";ctx.strokeStyle=rgba(m.light,b.rarity==="Mythic"?.26:.15);ctx.lineWidth=Math.max(.6,r*.008);
+        for(let i=0;i<(game.settings.graphics==="Medium"?2:3);i++){
+          const a=i*Math.PI*2/3+m.turn*.15+shift;ctx.beginPath();ctx.arc(x,y,r*(1.16+i*.12),a,a+.43+i*.07);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // END PASS 87 REACH CINEMA
       function paintAbyssalReach(c,w,h,system,settings={}){
         const m=abyssalProfile(system,settings),s=Math.max(w,h),
           n=k=>{let v=Math.imul(m.seed^Math.imul(k+1,374761393),668265263)>>>0;v=Math.imul(v^(v>>>13),1274126177)>>>0;return ((v^(v>>>16))>>>0)/4294967295;},
@@ -23797,6 +23862,7 @@
         const g=ctx.createRadialGradient(x,y,0,x,y,r);
         g.addColorStop(0,rgba(m.light,.029));g.addColorStop(.4,rgba(m.dust,.016));g.addColorStop(1,"rgba(0,0,0,0)");
         ctx.save();ctx.globalCompositeOperation="screen";ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();
+        drawNinefoldCinematicDrift();
       }
       function paintAbyssRim(c,b,x,y,r){
         if(r<5||b.type==="star")return;
@@ -23833,6 +23899,7 @@
             [0.25, 0.66], [0.75, 0.48], [0.46, 0.16],
           ][themeIndex];
         paintAbyssalReach(c,width,height,game.system,game.settings);
+        paintNinefoldCinematicTraces(c,width,height,game.system,game.settings,pulse);
         c.save();c.globalAlpha=.11;
         const volume=paintVolumetricField(c,width,height,game.system,game.settings);
         c.restore();
@@ -24481,6 +24548,7 @@
           drawRarityField(b, p, r);
           drawFrontierGlobe(b,p,r);
           drawRarityDetails(b, p, r);
+          drawNinefoldFormationHalo(b,p.x,p.y,r);
           if (ringed) drawPlanetRings(p, r, b, true);
         }
         if(b.civilization&&b.type!=="star")drawCivilizationInfrastructure(b,p,r);
