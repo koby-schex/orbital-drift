@@ -34,3 +34,14 @@ The Journey directory now offers a Ninefold Field Archive explaining how the Bet
 No save schema change, resource reward, difficulty curve, encounter choice mapping, faction relationship, visual master or fixed World canon is changed. The current implementation deliberately avoids assigning unapproved factions, inventing the origin of Arcana, resolving Above/Below, or declaring player-generated discoveries universal canon.
 
 Review on an actual iPhone: Command > A Ninefold Expedition > Field Archive, Journey > Ninefold Field Archive, Explore > Field Codex > Ninefold context, and each formation discovery overlay. Check legibility, back navigation, duplicate UI translation, that notes fit small screens, and whether terminology remains understandable to a new player. Test legacy saves and gameplay unaffected by the new archive.
+
+
+## Pass 85: Living Ninefold — Expedition Threads
+Three optional investigations now join previously isolated systems into cross-reach progression: The Unfinished Map (three surveyed reach families plus a decoded mystery), The Cost of Witness (two exploration decisions plus a resolved living event), and A Silence in the Record (two secured Vault discoveries plus decoded signals from two families). The player's interpretation is a one-time, irreversible choice per thread that grants bounded existing resource rewards and one practical passive benefit:
+- Map: 10% extra DataCores on first surveys, or +1 primary survey material.
+- Witness: 5% extra exploration encounter resources, or +2 BioGel upon living-event resolution.
+- Silence: +2 DataCores or +2 Crystal on subsequent first-time signal decoding.
+
+These bonuses apply only to future qualifying actions; claimed survey/signal rewards cannot be repeated to farm them. The investigations use existing Codex, mystery, decision, event and Vault histories. They add only the optional `discovery.fieldThreads` save field, validated on load and serialized alongside existing discovery state, with unchanged SAVE_VERSION 20 and no modification to existing IDs, purchase entitlements or progression gates. Old saves receive an empty thread history. No unapproved Ninefold origin stories, World-faction appearances or supposed Arcana explanations are declared canon.
+
+Device QA: Explore > Expedition Threads and Journey > Expedition Threads, verify unlocks from normal play, choice persistence after a cold restart, small-phone readability, one-time rewards, and that the increased resource yields remain minor compared with ordinary progression. Visit the Ninefold Field Archive's thread summary. A physical iPhone UI and balance review remains mandatory.
