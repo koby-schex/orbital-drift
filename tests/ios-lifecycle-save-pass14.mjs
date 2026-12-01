@@ -26,11 +26,12 @@ function harness({deleted=false,active=true}={}) {
   const audio={ctx:{state:"running",suspend:()=>{data.suspends++;return Promise.resolve();},resume:()=>Promise.resolve()}};
   const get=new Function("window","document","addEventListener","loop","keys",
     "endTouch","cleanControlButtons","hasActiveJourney","canResumePlay",
-    "openPause","saveDeletedUntilExplicitSave","saveGame","audio","game","syncAudioSettings",
+    "openPause","saveDeletedUntilExplicitSave","saveGame","audio","game","syncAudioSettings","backgroundSaveDue",
     segment+"\nreturn {suspendJourneyForBackground,foregroundJourney,registerNativeLifecycle};");
   const obj=get(window,document,(name,cb)=>{callbacks[name]=cb;},
     {last:32},keys,()=>data.ends++,()=>data.clean++,active,()=>active,
-    ()=>data.pauses++,deleted,(...args)=>data.saves.push(args),audio,{settings:{music:"On"}},()=>{});
+    ()=>data.pauses++,deleted,(...args)=>{data.saves.push(args);return true;},audio,{settings:{music:"On"}},()=>{},
+    (now,last,interval=1200)=>Number.isFinite(now)&&Number.isFinite(last)&&now-last>=interval);
   return {callbacks,data,keys,...obj};
 }
 const h=harness();
