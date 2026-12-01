@@ -9906,6 +9906,7 @@
         mysteries: {},
         claimedCollections: new Set(),
         totalScans: 0,
+        fieldThreads: {},
       });
       const defaultVault = () => ({ entries: [], discoveryKeys: [] });
       function newCrewMember(template, index = 0) {
@@ -10066,6 +10067,7 @@
               : {},
           claimedCollections: new Set(raw.claimedCollections || []),
           totalScans: Math.max(0, Number(raw.totalScans || 0)),
+          fieldThreads: hydrateFieldThreads(raw.fieldThreads),
         };
       }
       function discoveryState() {
@@ -10080,6 +10082,7 @@
           mysteries: { ...state.mysteries },
           claimedCollections: [...state.claimedCollections],
           totalScans: Number(state.totalScans || 0),
+          fieldThreads: { ...state.fieldThreads },
         };
       }
       function hydrateEncounterState(raw = {}) {
@@ -14473,6 +14476,9 @@
           reward.DarkMatter += 2;
           reward.Crystal += 14;
         }
+        const fieldSurvey=fieldThreadChoice("seams");
+        if(fieldSurvey?.key==="chart")reward.DataCores=Math.max(1,Math.round(reward.DataCores*1.10));
+        if(fieldSurvey?.key==="provision"&&b.resource)reward[b.resource]=(reward[b.resource]||0)+1;
         const frontierBonus=frontierSurveyBonus(b,game.system);
         Object.entries(frontierBonus).forEach(([k,v])=>reward[k]=(reward[k]||0)+v);
         return reward;
@@ -16288,6 +16294,7 @@
         if (!choice) return;
         const envoyBonus = 1 + crewRolePower("Expedition Envoy") * 0.025,
           reward = scaleReward(choice.reward, envoyBonus);
+        if(fieldThreadChoice("witness")?.key==="shelter")reward.BioGel=(reward.BioGel||0)+2;
         grantReward(reward, event.name);
         event.status = "resolved";
         event.choice = choice.label;
@@ -16534,6 +16541,9 @@
           scannedAt: Date.now(),
         };
         state.totalScans++;
+        const fieldSignal=fieldThreadChoice("relics");
+        if(fieldSignal?.key==="instruments")reward.DataCores=(reward.DataCores||0)+2;
+        if(fieldSignal?.key==="containment")reward.Crystal=(reward.Crystal||0)+2;
         trackExpeditionProgress("signal", 1);
         markMeaningfulMoment("signal");
         event.mysteryKey = profile.key;
@@ -16759,6 +16769,7 @@
           echoBoost = state.unlockedPerks.has("echo") ? 1.25 : 1,
           choirBoost = state.flags.has("choir_key") ? 1.1 : 1,
           sectorBoost = game.system?.modifier?.reward || 1,
+          fieldBoost=fieldThreadChoice("witness")?.key==="exchange"?1.05:1,
           out = {};
         for (const [key, value] of Object.entries(reward || {})) {
           const specialist =
@@ -16770,7 +16781,8 @@
                 routeBoost *
                 specialist *
                 choirBoost *
-                sectorBoost,
+                sectorBoost *
+                fieldBoost,
             ),
           );
         }
@@ -18441,6 +18453,7 @@
           "guide",
           "help",
           "ninefold",
+          "fieldthreads",
         ]);
         return allowed.has(name) ? name : "hub";
       }
@@ -18555,6 +18568,7 @@
             guide: renderGuide,
             help: renderHelp,
             ninefold: renderNinefoldArchive,
+            fieldthreads: renderFieldThreads,
           })[activeMenu] || renderHub
         )();
         betweenTranslateNode(ui.menuContent);
@@ -18571,7 +18585,7 @@
         queueSkinPreviews();
       }
       function menuRouteTitle(route){
-        const labels={hub:"Command",explore:"Explore",hangar:"Vessel & designs",journal:"Journey",resources:"Cargo",planets:"Formations",upgrades:"Upgrades",frigate:game.frigate?.built?"Pioneer":"Pioneer project",cosmetics:"Appearance",system:"Reach",echoes:"Orbital Echoes",codex:"Field Codex",concord:"Concord",civilizations:"Civilizations",activity:"Expedition Log",guide:"Flight Manual",help:"Help",ninefold:"Ninefold Field Archive"};
+        const labels={hub:"Command",explore:"Explore",hangar:"Vessel & designs",journal:"Journey",resources:"Cargo",planets:"Formations",upgrades:"Upgrades",frigate:game.frigate?.built?"Pioneer":"Pioneer project",cosmetics:"Appearance",system:"Reach",echoes:"Orbital Echoes",codex:"Field Codex",concord:"Concord",civilizations:"Civilizations",activity:"Expedition Log",guide:"Flight Manual",help:"Help",ninefold:"Ninefold Field Archive",fieldthreads:"Expedition Threads"};
         const sub={frigate:{expeditions:"Adventures",crew:"Crew",fleet:"Fleet",shipyard:"Shipyard",missions:"Fleet missions",history:"Fleet history",vault:"Vault",upgrades:"Base upgrades",cosmetics:"Pioneer designs"},system:{ops:"Tasks",daily:"Daily tasks",contracts:"Contracts",milestones:"Milestones",travel:"Crossings & atlas",records:"Journey records",settings:"Settings",display:"Display & performance",audio:"Audio & feedback",controls:"Flight controls",data:"Save data",privacy:"Purchases & privacy",achievements:"Achievements",reputation:"Reputation & encounters",collections:"Collections & statistics"},upgrades:{ship:"Vessel upgrades",planet:"Formation upgrades"},cosmetics:{ship:"Starling designs",frigate:"Pioneer designs",trail:"Engine trails",fleet:"Fleet designs",sets:"Hull sets"}};
         if(route.section==="planets"&&route.tab?.startsWith("world:")){
           const world=body(route.tab.slice(6));return world&&(world.discovered||game.discovered.has(world.name)||world.type==="star")?fieldBodyName(world.name):"Unknown formation";
@@ -18762,9 +18776,101 @@
               ["A record, not a verdict","Discovery notes distinguish observable facts from hypotheses and preserve contradictions."],
               ["Your journey, your account","The game records this expedition without declaring its outcomes permanent franchise history."]
             ].map(([title,body])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(body)+'</span></div>').join("")+'</div>')+
+          fieldThreadsSummaryHtml()+
           secondaryDetails("Field approaches for every reach",'<div class="list">'+themes+'</div>');
       }
       // END NINEFOLD FIELD IDENTITY
+
+      // BEGIN NINEFOLD EXPEDITION THREADS
+      // Choice state is an optional save field. Legacy saves hydrate without migration.
+      // The story and its hypotheses belong to this expedition, not universal canon.
+      const FIELD_THREAD_DEFS=Object.freeze([
+        {key:"seams",title:"The Unfinished Map",question:"Why do unrelated reaches leave similar traces of passage?",
+         steps:["Survey formations in three different reach families","Decode one unexplained signal"],
+         choices:[
+           {key:"chart",title:"Chart the contradictions",desc:"Keep a comparative map without claiming the crossings share an origin.",reward:{DataCores:14,Crystal:4},perk:"Future first-time surveys yield 10% more DataCores."},
+           {key:"provision",title:"Equip independent survey teams",desc:"Turn imperfect maps into practical supplies for remote crews.",reward:{Alloy:22,Helium3:10},perk:"Future first-time surveys yield one additional unit of their primary material."}
+         ]},
+        {key:"witness",title:"The Cost of Witness",question:"Can an expedition observe a culture without making decisions for it?",
+         steps:["Record two encounter decisions","Resolve one living-reach event"],
+         choices:[
+           {key:"exchange",title:"Share the full account",desc:"Make contact records available without claiming authority over their witnesses.",reward:{DataCores:10,BioGel:10},perk:"Future exploration encounter material rewards increase by 5%."},
+           {key:"shelter",title:"Prepare neutral refuge stores",desc:"Keep practical assistance ready without demanding territory or allegiance.",reward:{BioGel:18,Titanium:8},perk:"Future living-event resolutions grant two bonus BioGel."}
+         ]},
+        {key:"relics",title:"A Silence in the Record",question:"What should be preserved when the evidence refuses a single explanation?",
+         steps:["Secure two distinct Vault discoveries","Decode signals in two different reach families"],
+         choices:[
+           {key:"instruments",title:"Preserve the raw readings",desc:"Store unresolved data without labeling it as Arcana.",reward:{DataCores:18,Crystal:5},perk:"Future first-time signal decodes grant two bonus DataCores."},
+           {key:"containment",title:"Protect the recovered fragments",desc:"Prioritize careful storage before attempting an interpretation.",reward:{Crystal:14,Alloy:12},perk:"Future first-time signal decodes grant two bonus Crystal."}
+         ]}
+      ]);
+      function hydrateFieldThreads(raw){
+        const safe={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return safe;
+        for(const def of FIELD_THREAD_DEFS){
+          const choice=raw[def.key];
+          if(typeof choice==="string"&&def.choices.some(c=>c.key===choice))safe[def.key]=choice;
+        }
+        return safe;
+      }
+      function fieldThreadChoice(key){
+        const chosen=discoveryState().fieldThreads?.[key];
+        const def=FIELD_THREAD_DEFS.find(t=>t.key===key);
+        return def?.choices.find(c=>c.key===chosen)||null;
+      }
+      function fieldThreadEvidence(key){
+        const codex=Object.values(game.codex||{}).filter(e=>e.surveyed&&e.archetypeKey&&e.archetypeKey!=="unknown");
+        const families=new Set(codex.map(e=>e.archetypeKey));
+        const scans=Object.values(discoveryState().mysteries||{}).filter(e=>e.scanned);
+        const signalFamilies=new Set(scans.map(e=>e.archetype).filter(Boolean));
+        const decisions=encounterState().decisions||[];
+        const events=(game.worldEvents?.history||[]).filter(e=>e.status==="resolved");
+        const secured=vaultState().entries.filter(e=>e.status==="secured");
+        if(key==="seams")return [Math.min(3,families.size),Math.min(1,scans.length)];
+        if(key==="witness")return [Math.min(2,decisions.length),Math.min(1,Math.max(events.length,Number(game.captainLog?.livingEventsResolved||0)))];
+        if(key==="relics")return [Math.min(2,secured.length),Math.min(2,signalFamilies.size)];
+        return [];
+      }
+      function fieldThreadStatus(key){
+        const def=FIELD_THREAD_DEFS.find(t=>t.key===key);
+        if(!def)return null;
+        const progress=fieldThreadEvidence(key),goals=key==="seams"?[3,1]:key==="witness"?[2,1]:[2,2];
+        return {def,progress,goals,ready:progress.length===goals.length&&progress.every((n,i)=>n>=goals[i]),choice:fieldThreadChoice(key)};
+      }
+      function chooseFieldThread(keyAndChoice){
+        const [key,choiceKey]=String(keyAndChoice||"").split(":");
+        const state=fieldThreadStatus(key);
+        if(!state||!state.ready||state.choice)return toast("More field evidence is needed, or this interpretation is already recorded.");
+        const choice=state.def.choices.find(c=>c.key===choiceKey);
+        if(!choice)return toast("Unknown field interpretation.");
+        discoveryState().fieldThreads[key]=choice.key;
+        grantReward(choice.reward,state.def.title);
+        addActivity("discovery",state.def.title+" interpreted",choice.title+" • "+choice.perk);
+        saveGame(false);
+        renderMenu();
+        toast("Expedition thread completed: "+state.def.title);
+      }
+      function fieldThreadsSummaryHtml(){
+        const completed=FIELD_THREAD_DEFS.filter(t=>fieldThreadChoice(t.key)).length;
+        return card("Expedition Threads",completed+" / "+FIELD_THREAD_DEFS.length+" field histories interpreted. Survey, decode, assist and preserve evidence to unlock lasting expedition methods.",
+          btn("Review Expedition Threads","openSection","fieldthreads"));
+      }
+      function renderFieldThreads(){
+        ui.menuContent.innerHTML=card("Expedition Threads",
+          "These are optional investigations built from real surveys, Vault recoveries and your own decisions. They do not determine the origin of Arcana or settle the history of the Nine Worlds.")+
+          FIELD_THREAD_DEFS.map(def=>{
+            const s=fieldThreadStatus(def.key);
+            const steps=def.steps.map((line,i)=>'<div class="log"><b>'+esc(line)+'</b><span>'+s.progress[i]+' / '+s.goals[i]+'</span></div>').join("");
+            const actions=s.choice?
+              '<div class="log done"><b>Recorded interpretation: '+esc(s.choice.title)+'</b><span>'+esc(s.choice.desc)+'</span><span>Active method: '+esc(s.choice.perk)+'</span></div>':
+              s.ready?'<p>Evidence assembled. Choose one enduring field method:</p>'+def.choices.map(choice=>
+                  '<div class="log"><b>'+esc(choice.title)+'</b><span>'+esc(choice.desc)+'</span><span>'+esc(choice.perk)+' • '+esc(fmt(choice.reward))+'</span>'+
+                  btn("Adopt this method","chooseFieldThread",def.key+":"+choice.key)+'</div>').join(""):
+              '<p>Continue collecting evidence; an interpretation becomes available once both requirements are met.</p>';
+            return card(def.title,esc(def.question)+'<div class="list">'+steps+'</div>'+actions);
+          }).join("");
+      }
+      // END NINEFOLD EXPEDITION THREADS
 
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
@@ -18789,6 +18895,7 @@
           ["Formations","Survey formations, claim eligible sites and develop outposts","openSection","planets","explore"],
           ["Crossings & atlas","Chart crossings and investigate unexplained signals","setMenuTab","system|travel","route"],
           ["Field Codex","Archived formation surveys and discovery collections","openSection","codex","journal"],
+          ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
         ])+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
@@ -18804,6 +18911,7 @@
       function renderJournalDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
           ["Ninefold Field Archive","The Nine Worlds, Arcana and observations from this reach","openSection","ninefold","journal"],
+          ["Expedition Threads","Interpret surveys, signal clues and cultural decisions","openSection","fieldthreads","journal"],
           ["Tasks","Daily operations, contracts, milestones","setMenuTab","system|ops","route"],
           ["Journey records","Achievements, faction standing and collections","setMenuTab","system|records","journal"],
           ["Expedition Log","Recent actions and encounter decisions","openSection","activity","journal"],
@@ -28801,6 +28909,7 @@
         completeSectorEvent,
         openExplorationEncounter,
         resolveExplorationEncounter,
+        chooseFieldThread,
         closeExplorationEncounter,
         claimDaily,
         saveGame,
