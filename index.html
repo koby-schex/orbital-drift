@@ -6094,6 +6094,40 @@
         max-width:100%!important;
       }
       /* END PASS 90 — PREMIUM MOBILE GAME PRESENTATION */
+
+      /* BEGIN PASS 91 — CINEMATIC INSTRUMENT FINISH */
+      #titleOverlay .title-screen {isolation:isolate;}
+      #titleOverlay .title-showcase {
+        filter:contrast(1.095) saturate(.82);
+        box-shadow:inset 0 0 95px rgba(1,4,9,.72),0 26px 80px rgba(0,0,0,.42)!important;
+      }
+      #titleOverlay .title-showcase::after {
+        content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+        background:linear-gradient(160deg,rgba(220,201,164,.08),transparent 28%,rgba(0,0,0,.12) 63%,rgba(1,5,12,.55));
+      }
+      .menu .card,.dialog .card,.menu .route-row {
+        background-image:linear-gradient(132deg,rgba(222,204,160,.07),transparent 29%,rgba(1,5,10,.17) 67%,rgba(0,0,0,.25))!important;
+        box-shadow:inset 0 1px rgba(226,214,181,.085),0 8px 22px rgba(0,0,0,.24)!important;
+      }
+      .menu button,.dialog button,#titleOverlay button {
+        transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,transform .14s ease!important;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .menu button:focus-visible,.dialog button:focus-visible,#titleOverlay button:focus-visible {
+        outline:2px solid rgba(235,209,156,.88)!important;outline-offset:2px!important;
+      }
+      .menu :is(.menu-nav,.route-row,.card),.dialog,.hud,.fuel-hud {text-rendering:optimizeLegibility;}
+      @media (hover:hover) and (pointer:fine) {
+        .menu button:hover,.dialog button:hover,#titleOverlay button:hover {
+          border-color:rgba(220,194,146,.61)!important;
+          box-shadow:inset 0 1px rgba(251,236,203,.16),0 5px 20px rgba(0,0,0,.35)!important;
+        }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        .menu button,.dialog button,#titleOverlay button {transition:none!important;}
+      }
+      /* END PASS 91 — CINEMATIC INSTRUMENT FINISH */
+
 </style>
   </head>
   <body>
@@ -24552,6 +24586,87 @@
       }
       // END PASS 90 — FILMIC DEPTH AND MATERIALS
 
+      // BEGIN PASS 91 — SEEDED REACH ARCHITECTURE
+      // Offline cached passes only. No extra entity or round celestial body is spawned.
+      // Settings provide bounded work on older iPhones and in Battery Saver.
+      function cinematicReachFidelity(settings={}){
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        const medium=settings.graphics==="Medium";
+        return {planes:low?2:medium?4:7,veils:low?1:medium?2:4,
+          facets:low?0:medium?3:6,ambient:!low};
+      }
+      function reachFidelityRandom(seed,index){
+        let v=(Math.imul((Number(seed)||1)^Math.imul(index+17,0x9e3779b1),0x85ebca6b))>>>0;
+        v^=v>>>13;v=Math.imul(v,0xc2b2ae35)>>>0;v^=v>>>16;
+        return (v>>>0)/4294967295;
+      }
+      function paintCinematicReachArchitecture(c,w,h,sys,settings={}){
+        if(!(w>0&&h>0))return;
+        const q=cinematicReachFidelity(settings),m=abyssalProfile(sys,settings),
+          seed=Number(sys?.seed)||1,span=Math.max(w,h);
+        c.save();
+        try{
+          // Differentiated silhouettes follow the system's procedural signature.
+          // Each plane is rendered with a near-face, occluded side and etched edge.
+          for(let i=0;i<q.planes;i++){
+            const d=reachFidelityRandom(seed,i+7),e=reachFidelityRandom(seed,i+71);
+            const x=w*(.05+d*.9),y=h*(.1+e*.8),scale=span*(.07+reachFidelityRandom(seed,i+129)*.14),
+              flip=i%2?-1:1,angle=(reachFidelityRandom(seed,i+211)-.5)*.85;
+            c.save();c.translate(x,y);c.rotate(angle);
+            const face=c.createLinearGradient(-scale,-scale,scale,scale);
+            face.addColorStop(0,rgba(m.light,.12));face.addColorStop(.32,rgba(m.dust,.055));
+            face.addColorStop(1,"rgba(1,4,10,.025)");
+            c.fillStyle=face;c.beginPath();
+            c.moveTo(-scale*.57,-scale*.88);c.lineTo(scale*.05,-scale*1.24);
+            c.lineTo(scale*.57,-scale*.43);c.lineTo(scale*.12,scale*.91);
+            c.lineTo(-scale*.42,scale*.47);c.closePath();c.fill();
+            c.fillStyle="rgba(0,3,9,.18)";c.beginPath();
+            c.moveTo(scale*.57,-scale*.43);c.lineTo(scale*.89,-scale*.12);
+            c.lineTo(scale*.41,scale*1.12);c.lineTo(scale*.12,scale*.91);c.closePath();c.fill();
+            c.strokeStyle=rgba(m.light,.12);c.lineWidth=Math.max(.55,scale*.008);
+            c.beginPath();c.moveTo(-scale*.57,-scale*.88);c.lineTo(scale*.05,-scale*1.24);
+            c.lineTo(scale*.57,-scale*.43);c.stroke();
+            c.strokeStyle=rgba(m.dust,.065);c.beginPath();
+            c.moveTo(scale*.57,-scale*.43);c.lineTo(scale*.12,scale*.91);c.stroke();
+            c.restore();
+          }
+          // Soft environmental layers imply depth without obscuring interactive bodies.
+          for(let i=0;i<q.veils;i++){
+            const y=h*(.18+reachFidelityRandom(seed,i+311)*.68),
+              x=w*(.15+reachFidelityRandom(seed,i+401)*.7);
+            const veil=c.createRadialGradient(x,y,0,x,y,span*(.25+i*.065));
+            veil.addColorStop(0,rgba(m.dust,.025));
+            veil.addColorStop(.42,rgba(m.light,.015));
+            veil.addColorStop(1,"rgba(0,0,0,0)");
+            c.fillStyle=veil;c.fillRect(0,0,w,h);
+          }
+        }finally{c.restore();}
+      }
+      function paintCinematicFormationFacets(c,b,x,y,r,settings={}){
+        const q=cinematicReachFidelity(settings);
+        if(!b||b.type==="star"||r<18||!q.facets)return;
+        const seed=Number(b.featureSeed)||1;
+        c.save();
+        try{
+          betweenContourPath(c,b,x,y,r);c.clip();
+          for(let i=0;i<q.facets;i++){
+            const fx=x+(reachFidelityRandom(seed,i+43)-.5)*r*1.45,
+              fy=y+(reachFidelityRandom(seed,i+91)-.5)*r*1.4,
+              size=r*(.16+reachFidelityRandom(seed,i+117)*.32),
+              lit=i%3===0;
+            const g=c.createLinearGradient(fx-size,fy-size,fx+size,fy+size);
+            g.addColorStop(0,lit?"rgba(233,216,185,.13)":"rgba(170,195,193,.065)");
+            g.addColorStop(.55,"rgba(31,51,64,.025)");
+            g.addColorStop(1,"rgba(0,4,11,.16)");
+            c.fillStyle=g;c.beginPath();c.moveTo(fx-size,fy-size*.55);
+            c.lineTo(fx+size*.35,fy-size);c.lineTo(fx+size,fy+size*.3);
+            c.lineTo(fx-size*.28,fy+size);c.closePath();c.fill();
+          }
+        }finally{c.restore();}
+      }
+      // END PASS 91 — SEEDED REACH ARCHITECTURE
+
+
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -24609,6 +24724,7 @@
         paintBetweenReach(c,width,height,betweenReachArt(game.system,systemVisualThemeIndex(game.system)),sectorVisualTheme(),game.settings);
         paintImmersionSky(c,width,height,game.system,sectorVisualTheme(),game.settings);c.restore();
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
+        paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
         vignette.addColorStop(0, "rgba(0,3,9,0)"); vignette.addColorStop(1, "rgba(0,3,9,.4)");
         c.fillStyle = vignette; c.fillRect(0, 0, width, height);
@@ -25291,6 +25407,7 @@
         ctx.restore();
         paintFormationDepth(ctx,b,p.x,p.y,r);
         paintPremiumFormationMaterial(ctx,b,p.x,p.y,r,game.settings);
+        paintCinematicFormationFacets(ctx,b,p.x,p.y,r,game.settings);
         paintMineralSections(ctx,b,p.x,p.y,r,game.settings);
         paintAbyssRim(ctx,b,p.x,p.y,r);
         if(f&&r>8&&game.settings?.graphics!=="Low"&&["dust halo","inclined rings","split rings"].includes(f.feature)&&b.pattern!=="rings"){
