@@ -13557,7 +13557,9 @@
       function normalizePioneerRecovery(value) {
         if (!value || !["outbound", "service", "returning"].includes(value.phase)) return null;
         const fields = ["time", "duration", "x", "y", "vx", "vy", "startX", "startY", "lastX", "lastY"];
-        if (!fields.every(key=>Number.isFinite(value[key])) || value.time < 0 || value.duration <= 0)
+        if (!fields.every(key=>Number.isFinite(value[key])) ||
+            !["targetX","targetY","heading"].every(key=>value[key]===undefined||Number.isFinite(value[key])) ||
+            value.time < 0 || value.duration <= 0)
           return null;
         const duration=pioneerRecoverySeconds(value.phase);
         // Preserve elapsed fraction when a long-running legacy rescue is loaded.
