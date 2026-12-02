@@ -31,7 +31,7 @@ const angleDiff=(a,b)=>{let d=((a-b+Math.PI)%(2*Math.PI))-Math.PI;return d< -Mat
 const state={value:rescue};
 const rescueUpdate=new Function("game","clamp","angleDiff","toast","frigateHomePosition",
  "placeShipAtFrigate","saveGame","state",
- "let pioneerRescue=state.value;\n"+extract("updatePioneerRescue","solarCrash")+
+ "let pioneerRescue=state.value;\n"+extract("pioneerRecoverySeconds","updateShip")+extract("updatePioneerRescue","solarCrash")+
  "\nreturn dt=>{updatePioneerRescue(dt);state.value=pioneerRescue;};")(
  game,clamp,angleDiff,()=>{},()=>({x:0,y:0}),()=>dockCount++,()=>saveCount++,state);
 rescueUpdate(20);
