@@ -13374,8 +13374,9 @@
                 trail: [],
                 maxFuel: cls.maxFuel,
                 maxBoost: d.ship.maxBoost || 100,
-                boost: d.ship.boost ?? 100,
-                hull: d.ship.hull ?? HULL_MAX,
+                boost: clamp(d.ship.boost ?? 100,0,d.ship.maxBoost || 100),
+                fuel: clamp(d.ship.fuel,0,cls.maxFuel),
+                hull: clamp(d.ship.hull ?? HULL_MAX,0,HULL_MAX),
               }
             : null;
           if (!game.ship) resetShip();
@@ -13523,8 +13524,11 @@
             data.version > SAVE_VERSION || !object(data.resources) ||
             !Object.values(data.resources).every((v) => finite(v) && v >= 0) ||
             !object(data.ship) || !["x", "y", "vx", "vy", "fuel"].every((k) => finite(data.ship[k])) ||
+            data.ship.fuel < 0 ||
+            !["maxFuel", "maxBoost"].every(k=>data.ship[k]===undefined||(finite(data.ship[k])&&data.ship[k]>0)) ||
+            !["boost", "hull"].every(k=>data.ship[k]===undefined||(finite(data.ship[k])&&data.ship[k]>=0)) ||
             !Array.isArray(data.bodyStates) || !data.bodyStates.length) return false;
-        if (!data.bodyStates.every((s) => object(s) && Array.isArray(s.bodies) && s.bodies.length>0 &&
+        if (data.bodyStates.length > 4096 || !data.bodyStates.every((s) => object(s) && Array.isArray(s.bodies) && s.bodies.length>0 &&
             (s.generationVersion===undefined||[1,2,3].includes(s.generationVersion)) && s.bodies.every((b) => object(b) && typeof b.name === "string"))) return false;
         // Reject nested corruption before mutating the active journey. Missing optional
         // fields remain legal for older save versions.
@@ -13549,12 +13553,21 @@
           if (data[key] !== undefined && !Array.isArray(data[key])) return false;
         return true;
       }
-      function hydratePioneerRescue(value) {
+      // BEGIN PASS 95 — LEGACY RECOVERY SAFETY
+      function normalizePioneerRecovery(value) {
         if (!value || !["outbound", "service", "returning"].includes(value.phase)) return null;
         const fields = ["time", "duration", "x", "y", "vx", "vy", "startX", "startY", "lastX", "lastY"];
-        if (!fields.every((key) => Number.isFinite(value[key])) || value.time < 0 || value.duration <= 0)
+        if (!fields.every(key=>Number.isFinite(value[key])) || value.time < 0 || value.duration <= 0)
           return null;
-        return { ...value };
+        const duration=pioneerRecoverySeconds(value.phase);
+        // Preserve elapsed fraction when a long-running legacy rescue is loaded.
+        // Current short rescues round-trip without restarting or accelerating.
+        const time=Math.min(duration,Math.max(0,value.time/value.duration*duration));
+        return {...value,duration,time};
+      }
+      // END PASS 95 — LEGACY RECOVERY SAFETY
+      function hydratePioneerRescue(value) {
+        return normalizePioneerRecovery(value);
       }
       function exportSaveFile() {
         if (!saveGame(false)) return;
@@ -15547,7 +15560,7 @@
         }
         if (touch.active) {
           const a = Math.atan2(touch.y, touch.x);
-          s.angle += angleDiff(a, s.angle) * flightTurnBlend(dt);
+          s.angle += angleDiff(a, s.angle) * flightTurnBlend(dt, Math.hypot(touch.x, touch.y));
         }
         if (keys.has("a")) s.angle -= cls.turn * dt;
         if (keys.has("d")) s.angle += cls.turn * dt;
