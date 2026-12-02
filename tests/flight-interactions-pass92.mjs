@@ -18,7 +18,7 @@ assert.ok(flightBrakeRetention(14,.2,2)<flightBrakeRetention(4,.2,2));
 assert.ok(flightBrakeRetention(12,.2,100)>=.12);
 assert.equal(["outbound","service","returning"].map(pioneerRecoverySeconds).join(","),"7,3,7");
 assert.equal(pioneerRecoverySeconds("unknown"),0);
-assert.match(html,/s\.angle \+= angleDiff\(a, s\.angle\) \* flightTurnBlend\(dt\)/);
+assert.match(html,/s\.angle \+= angleDiff\(a, s\.angle\) \* flightTurnBlend\(dt, Math\.hypot\(touch\.x, touch\.y\)\)/);
 assert.match(html,/const brake = flightBrakeRetention\(Math\.hypot\(s\.vx,s\.vy\),cls\.brake,dt\)/);
 assert.match(html,/Math\.abs\(tan\)<\.08 \? \(s\.lockDirection===-1\?-1:1\)/);
 assert.match(html,/duration: pioneerRecoverySeconds\("outbound"\)/);
