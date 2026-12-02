@@ -15080,10 +15080,8 @@
         if(!p)return "";
         return card("Field method · "+esc(p.name),
           '<div class="log"><b>'+esc(p.focus)+'</b><span>'+esc(p.cue)+
-          '</span><span>First survey of each formation: +'+
-          (["Rare","Exotic","Mythic"].includes(system?.rarity)?"3":"2")+
-          ' '+esc(label(p.resource))+
-          '. Rare finds may include an additional research sample. These are expedition interpretations, not established Ninefold cosmology.</span></div>');
+          '</span><span>First survey: +2 '+esc(label(p.resource))+
+          ' (+3 for Rare, Exotic or Mythic findings). Rare finds can also include a small research sample. These are expedition interpretations, not established Ninefold cosmology.</span></div>');
       }
       // END PASS 93 — DISTINCT REACH FIELD RESEARCH
       function frontierSurveyBonus(b,system) {
