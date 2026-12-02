@@ -6218,7 +6218,6 @@
         overflow:hidden;
       }
       button.orbit-release.show,button.brake.show{display:flex!important;}
-      button.touch{display:flex!important;}
       button.orbit-release{width:max(78px,var(--releaseSize))!important;min-width:78px!important;}
       button.brake{width:max(68px,var(--brakeSize))!important;min-width:68px!important;}
       button.touch{min-width:78px!important;}
@@ -6226,6 +6225,7 @@
         background:linear-gradient(180deg,#0a121a,#080e17)!important;
       }
       @media(max-width:900px){
+        button.touch{display:flex!important;}
         /* Full-width, native-feeling command sheet, not a floating desktop window. */
         .menu{
           left:0!important;right:0!important;top:auto!important;
