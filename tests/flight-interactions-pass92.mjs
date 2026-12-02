@@ -16,7 +16,7 @@ assert.ok(flightTurnBlend(2)>flightTurnBlend(1));
 assert.equal(flightBrakeRetention(5,0,1),1);
 assert.ok(flightBrakeRetention(14,.2,2)<flightBrakeRetention(4,.2,2));
 assert.ok(flightBrakeRetention(12,.2,100)>=.12);
-assert.deepEqual(["outbound","service","returning"].map(pioneerRecoverySeconds),[7,3,7]);
+assert.equal(["outbound","service","returning"].map(pioneerRecoverySeconds).join(","),"7,3,7");
 assert.equal(pioneerRecoverySeconds("unknown"),0);
 assert.match(html,/s\.angle \+= angleDiff\(a, s\.angle\) \* flightTurnBlend\(dt\)/);
 assert.match(html,/const brake = flightBrakeRetention\(Math\.hypot\(s\.vx,s\.vy\),cls\.brake,dt\)/);
