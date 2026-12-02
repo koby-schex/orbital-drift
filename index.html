@@ -6202,7 +6202,6 @@
       /* Explicit single-line labels: earlier menu typography must never split them. */
       button.orbit-release,button.brake,button.touch{
         box-sizing:border-box!important;
-        display:none;
         align-items:center;justify-content:center;
         white-space:nowrap!important;
         overflow-wrap:normal!important;
@@ -6218,9 +6217,8 @@
         text-overflow:clip;
         overflow:hidden;
       }
-      button.orbit-release.show,button.brake.show,button.touch.show{
-        display:flex!important;
-      }
+      button.orbit-release.show,button.brake.show{display:flex!important;}
+      button.touch{display:flex!important;}
       button.orbit-release{width:max(78px,var(--releaseSize))!important;min-width:78px!important;}
       button.brake{width:max(68px,var(--brakeSize))!important;min-width:68px!important;}
       button.touch{min-width:78px!important;}
@@ -23350,7 +23348,7 @@
             canShowOrbit && !!game.ship?.orbitLocked,
           );
           const charge = Math.round(orbitMomentum(s.lockCharge));
-          ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE\n"+charge+"%" : "LOCK";
+          ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE" : "LOCK";
           ui.orbitRelease.style.setProperty("--orbit-charge",charge+"%");
           ui.touchThrust.textContent = "THRUST";
           ui.touchThrust.setAttribute("aria-label",s.orbitLocked?"Thrust in orbit without fuel":"Thrust vessel");
