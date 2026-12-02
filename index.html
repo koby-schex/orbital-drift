@@ -15038,6 +15038,52 @@
         saveGame(false);
         renderMenu();
       }
+
+      // BEGIN PASS 93 — DISTINCT REACH FIELD RESEARCH
+      // Observational protocols are generated from existing archetypes and body
+      // traits; no new Ninefold species, cosmology, or saved schema is introduced.
+      const REACH_FIELD_PROTOCOLS=Object.freeze({
+        innerForge:{name:"Thermal seam mapping",cue:"Compare stable and fluctuating heat signatures before approaching a seam.",resource:"Alloy"},
+        gasFrontier:{name:"Drift-layer sampling",cue:"Sample the outer lanes and preserve pressure-change observations.",resource:"Helium3"},
+        crystalReach:{name:"Prismatic interference survey",cue:"Trace intersecting reflections without assuming they share an origin.",resource:"Crystal"},
+        bioCluster:{name:"Living-pattern watch",cue:"Record growth-like activity at a distance before attempting contact.",resource:"BioGel"},
+        ancientArchive:{name:"Inscription comparison",cue:"Chart repeated markings and preserve uncertain translations.",resource:"DataCores"},
+        voidRim:{name:"Silence gradient study",cue:"Contrast quiet regions and sparse signals across multiple passes.",resource:"DataCores"},
+        parallel:{name:"Crossing divergence study",cue:"Compare parallel observations without treating one reading as definitive.",resource:"Crystal"},
+        cosmicSpirit:{name:"Unclassified contact watch",cue:"Preserve a cautious record of unusual presence; no cause is established.",resource:"DataCores"}
+      });
+      function reachFieldProtocol(system){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key;
+        const protocol=REACH_FIELD_PROTOCOLS[family];
+        if(!protocol)return null;
+        const seed=Math.abs(Number(system.seed)||1);
+        const mode=(Math.imul(seed^0x4e494e45,1597334677)>>>0)%3;
+        return {key:family,name:protocol.name,cue:protocol.cue,
+          resource:protocol.resource,mode,
+          focus:["Material traces","Pattern continuity","Boundary readings"][mode]};
+      }
+      function reachFieldResearchBonus(b,system){
+        if(!b||b.type==="star"||!system||system.isTutorial)return {};
+        const p=reachFieldProtocol(system);
+        if(!p)return {};
+        // Every *first* survey receives a modest discipline-specific return.
+        // Rare findings add a little research, not repeatable wealth.
+        const rare=["Rare","Exotic","Mythic"].includes(b.rarity);
+        const amount=rare?3:2;
+        const out={[p.resource]:amount};
+        if(rare&&p.resource!=="DataCores")out.DataCores=1;
+        return out;
+      }
+      function reachFieldProtocolHtml(system=game.system){
+        const p=reachFieldProtocol(system);
+        if(!p)return "";
+        return card("Field method · "+esc(p.name),
+          '<div class="log"><b>'+esc(p.focus)+'</b><span>'+esc(p.cue)+
+          '</span><span>First survey: +2 '+esc(label(p.resource))+
+          ' (+3 for Rare, Exotic or Mythic findings). Rare finds can also include a small research sample. These are expedition interpretations, not established Ninefold cosmology.</span></div>');
+      }
+      // END PASS 93 — DISTINCT REACH FIELD RESEARCH
       function frontierSurveyBonus(b,system) {
         if (!b||b.type==="star"||!system||system.isTutorial) return {};
         const bonus=({Unusual:{DataCores:1},Rare:{DataCores:3,Crystal:3},Exotic:{DataCores:7,Crystal:5},
@@ -15072,6 +15118,8 @@
         if(pulse)for(const [key,amount] of Object.entries(pulse.bonus))reward[key]=(reward[key]||0)+amount;
         const frontierBonus=frontierSurveyBonus(b,game.system);
         Object.entries(frontierBonus).forEach(([k,v])=>reward[k]=(reward[k]||0)+v);
+        const fieldResearch=reachFieldResearchBonus(b,game.system);
+        Object.entries(fieldResearch).forEach(([k,v])=>reward[k]=(reward[k]||0)+v);
         return reward;
       }
       function markIceWorldEncountered(b) {
@@ -15158,6 +15206,7 @@
             game.system.specialType || game.system.archetype?.key || "unknown",
           archetypeName:
             game.system.archetype?.name || game.system.name || "Unknown Frontier",
+          fieldMethod: surveyed ? reachFieldProtocol(game.system)?.name || null : null,
           modifierName: game.system.modifier?.name || "Calm Drift",
           hazard: surveyed ? b.hazard : "Unknown",
           captured: game.captured.has(b.name),
@@ -21474,6 +21523,7 @@
         else if (tab === "travel") {
           html +=
             livingReachPulseHtml() +
+            reachFieldProtocolHtml() +
             majorThreatHtml() +
             livingSystemEventHtml() +
             card(
@@ -22275,6 +22325,7 @@
           ) +
           card("Ninefold context",esc(ninefoldFieldTheme(game.system).parts[1]),btn("Read Field Archive","openSection","ninefold")) +
           livingReachPulseHtml() +
+          reachFieldProtocolHtml() +
           secondaryDetails("Field research methods",card("Observation protocols","Arcana is an established part of the Ninefold. A strange instrument reading is not by itself evidence of Arcana, and no field study resolves its ultimate source.",Object.values(BETWEEN_FAMILY_STUDIES).map(([title,desc])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
           mysteryArchiveHtml() +
           discoveryCollectionsHtml() +
@@ -22301,7 +22352,7 @@
                     (e.surveyed
                       ? esc(e.biome) + " • " + esc(label(e.resource))
                       : "Close survey required for classification") +
-                    "</span>"+(e.surveyed&&e.planetaryFeature?"<span>"+esc(e.planetaryFeature)+"</span>":"")+(e.surveyed&&e.civilization?"<span>"+esc(e.civilization)+" · Independent civilization"+(e.culturalAccord?" · "+esc(e.culturalAccord):"")+"</span>":"")+"<span>Status: " +
+                    "</span>"+(e.surveyed&&e.fieldMethod?"<span>Field study: "+esc(e.fieldMethod)+"</span>":"")+(e.surveyed&&e.planetaryFeature?"<span>"+esc(e.planetaryFeature)+"</span>":"")+(e.surveyed&&e.civilization?"<span>"+esc(e.civilization)+" · Independent civilization"+(e.culturalAccord?" · "+esc(e.culturalAccord):"")+"</span>":"")+"<span>Status: " +
                     (e.captured ? "Captured" : e.surveyed ? "Surveyed" : "Detected") +
                     " • Level " +
                     (e.level || 0) +
