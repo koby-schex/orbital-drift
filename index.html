@@ -6082,6 +6082,17 @@
           animation:none!important;transition:none!important;
         }
       }
+      /* Pass 90 unusual-length fallback: only after the live viewport detects overflow. */
+      .menu button.premium-label-compact,.dialog button.premium-label-compact {
+        font-size:clamp(10px,2.8vw,12px)!important;
+        line-height:1.2!important;
+        padding:8px 10px!important;
+        white-space:normal!important;
+        overflow-wrap:anywhere!important;
+        height:auto!important;
+        min-height:44px!important;
+        max-width:100%!important;
+      }
       /* END PASS 90 — PREMIUM MOBILE GAME PRESENTATION */
 </style>
   </head>
@@ -19191,6 +19202,35 @@
       function backToMainMenu() {
         openSection("hub");
       }
+      // BEGIN PASS 90 — VISIBLE LABEL SAFETY
+      // CSS is the primary solution; this catches unusual dynamic localization
+      // and very narrow display cases without measuring every flight frame.
+      function premiumOverflowingLabel(el){
+        if(!el||el.clientWidth<=0||el.clientHeight<=0)return false;
+        return el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2;
+      }
+      function premiumFitVisibleLabels(root){
+        if(!root?.querySelectorAll)return 0;
+        let adjusted=0;
+        for(const el of root.querySelectorAll("button")){
+          if(el.hidden||el.disabled)continue;
+          el.classList.remove("premium-label-compact");
+          if(!premiumOverflowingLabel(el))continue;
+          el.classList.add("premium-label-compact");
+          adjusted++;
+        }
+        return adjusted;
+      }
+      function queuePremiumLabelCheck(root){
+        if(!root||root.__premiumLabelPending)return;
+        root.__premiumLabelPending=true;
+        requestAnimationFrame(()=>{
+          root.__premiumLabelPending=false;
+          if(root.isConnected)premiumFitVisibleLabels(root);
+        });
+      }
+      // END PASS 90 — VISIBLE LABEL SAFETY
+
       function renderMenu() {
         if (!activeMenu || !ui.menu.classList.contains("open")) return;
         activeMenu = normalizeMenuName(activeMenu);
@@ -19239,6 +19279,7 @@
           requestAnimationFrame(()=>{if(ui.menu.classList.contains("open"))ui.menuContent.classList.add("menu-content-enter");});
         }
         queueSkinPreviews();
+        queuePremiumLabelCheck(ui.menu);
       }
       function menuRouteTitle(route){
         const labels={hub:"Command",explore:"Explore",hangar:"Vessel & designs",journal:"Journey",resources:"Cargo",planets:"Formations",upgrades:"Upgrades",frigate:game.frigate?.built?"Pioneer":"Pioneer project",cosmetics:"Appearance",system:"Reach",echoes:"Orbital Echoes",codex:"Field Codex",concord:"Concord",civilizations:"Civilizations",activity:"Expedition Log",guide:"Flight Manual",help:"Help",ninefold:"Ninefold Field Archive",fieldthreads:"Expedition Threads"};
@@ -29887,6 +29928,7 @@
         ui.pauseOverlay.classList.add("show");
         hydratePauseSettings();
         updateSaveStatus();
+        queuePremiumLabelCheck(ui.pauseOverlay);
       }
       function hydratePauseSettings() {
         const set = (id, val) => {
@@ -30060,6 +30102,7 @@
           journey.hidden = !has;
           journey.textContent = has ? fieldVesselName(meta.shipName) + " • " + betweenSectorName(meta.sector) : "";
         }
+        queuePremiumLabelCheck(ui.titleOverlay);
       }
       function replayTips() {
         if (!hasActiveJourney) return startNew();
