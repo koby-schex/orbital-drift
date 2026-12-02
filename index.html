@@ -6128,6 +6128,25 @@
       }
       /* END PASS 91 — CINEMATIC INSTRUMENT FINISH */
 
+      /* BEGIN PASS 92 — COMPACT SAFE FLIGHT ZONES */
+      @media(max-width:900px){
+        /* The fuel gauge remains below the joystick even at large control size. */
+        .stick{bottom:calc(132px + var(--safeBottom))!important;}
+        body.joystick-large .stick{bottom:calc(148px + var(--safeBottom))!important;}
+        .fuel-hud{
+          bottom:calc(10px + var(--safeBottom))!important;
+          max-height:82px;overflow:hidden;
+          box-sizing:border-box;
+        }
+        .fuel-hud .fuel-top{gap:4px!important;}
+      }
+      @media(max-width:360px){
+        .fuel-hud{max-width:calc(100vw - 210px)!important;padding:6px 8px!important;}
+        .fuel-hud strong{font-size:11px!important;}
+      }
+      /* END PASS 92 — COMPACT SAFE FLIGHT ZONES */
+
+
 </style>
   </head>
   <body>
@@ -15247,7 +15266,7 @@
           lockBody: name,
           lockAngle: a,
           lockRadius: clamp(d, rad + 78, rad + 155),
-          lockDirection: tan >= 0 ? 1 : -1,
+          lockDirection: Math.abs(tan)<.08 ? (s.lockDirection===-1?-1:1) : (tan > 0 ? 1 : -1),
           lockCharge: 0,
         });
         if (b.type !== "frigate") selectedPlanetName = b.name;
@@ -15397,6 +15416,22 @@
           s.driftCharge = Math.max(0, (s.driftCharge || 0) - 0.012 * dt);
         }
       }
+
+      // BEGIN PASS 92 — FLIGHT RESPONSE AND FAST RECOVERY
+      // Keep input gain bounded across dropped frames, without changing saves.
+      function flightTurnBlend(dt,sensitivity=1){
+        const d=Math.max(0,Number(dt)||0);
+        return Math.min(.42,1-Math.pow(1-.13*Math.max(.5,Math.min(1.5,sensitivity)),d));
+      }
+      function flightBrakeRetention(speed,brakePower,dt){
+        const d=Math.max(0,Math.min(12,Number(dt)||0));
+        const power=Math.max(0,Number(brakePower)||0)*(1+clamp((Math.max(0,speed)-4)/8,0,1)*.5);
+        return Math.max(.12,Math.exp(-power*d));
+      }
+      function pioneerRecoverySeconds(phase){
+        return phase==="outbound"?7:phase==="service"?3:phase==="returning"?7:0;
+      }
+      // END PASS 92 — FLIGHT RESPONSE AND FAST RECOVERY
       function updateShip(dt) {
         const s = game.ship,
           cls = shipStats();
@@ -15410,7 +15445,7 @@
         }
         if (touch.active) {
           const a = Math.atan2(touch.y, touch.x);
-          s.angle += angleDiff(a, s.angle) * 0.13 * dt;
+          s.angle += angleDiff(a, s.angle) * flightTurnBlend(dt);
         }
         if (keys.has("a")) s.angle -= cls.turn * dt;
         if (keys.has("d")) s.angle += cls.turn * dt;
@@ -15437,7 +15472,7 @@
           s.fuel > 0 &&
           !s.orbitLocked
         ) {
-          const brake = Math.max(0.78, 1 - cls.brake * (1+clamp((Math.hypot(s.vx,s.vy)-4)/8,0,1)*.5) * dt);
+          const brake = flightBrakeRetention(Math.hypot(s.vx,s.vy),cls.brake,dt);
           s.vx *= brake;
           s.vy *= brake;
           s.fuel = Math.max(0, s.fuel - 0.035 * dt);
@@ -18060,7 +18095,7 @@
         pioneerRescue = {
           phase: "outbound",
           time: 0,
-          duration: 48,
+          duration: pioneerRecoverySeconds("outbound"),
           x: home.x,
           y: home.y,
           vx: home.vx,
@@ -18097,7 +18132,7 @@
           if (q0 >= 1) {
             rescue.phase = "service";
             rescue.time = 0;
-            rescue.duration = 18;
+            rescue.duration = pioneerRecoverySeconds("service");
             const a = Math.atan2(s.y - rescue.y, s.x - rescue.x);
             Object.assign(s, {
               orbitLocked: true,
@@ -18115,7 +18150,7 @@
           if (rescue.time >= rescue.duration) {
             rescue.phase = "returning";
             rescue.time = 0;
-            rescue.duration = 50;
+            rescue.duration = pioneerRecoverySeconds("returning");
             rescue.startX = rescue.x;
             rescue.startY = rescue.y;
             s.fuel = s.maxFuel;
