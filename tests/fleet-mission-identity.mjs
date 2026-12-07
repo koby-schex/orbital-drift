@@ -27,11 +27,11 @@ let saves = 0;
 const fakeNow = 1730000000000;
 const startMission = new Function(
   "game", "Date", "ensureFleet", "toast", "activeMissionLimit", "fleetShipTypes",
-  "missionDuration", "missionReward", "addActivity", "saveGame", "renderMenu",
+  "missionDuration", "missionReward", "fleetCulturalSupport", "addActivity", "saveGame", "renderMenu",
   code + "\nreturn startFleetMission;"
 )(
   game, {now: () => fakeNow}, () => {}, () => {}, () => 3,
-  {probe: {mission:"exploration"}}, () => 15, () => ({DataCores: 9}),
+  {probe: {mission:"exploration"}}, () => 15, () => ({DataCores: 9}), () => null,
   () => {}, () => saves++, () => {}
 );
 

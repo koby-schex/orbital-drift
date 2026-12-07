@@ -21,7 +21,7 @@ const smart=new Function("game","nearestSurveyTarget","nearestRefuelTarget",
 const action=smart();
 assert.equal(action.label,"Review Fleet Rewards");
 action.run();
-assert.equal(opened,"fleet");
+assert.equal(opened,"missions");
 
 // A tutorial objective must remain the top recommendation even when fuel is low.
 const tutorial={ship:{fuel:1,maxFuel:100},system:{isTutorial:true},missionStage:6};
