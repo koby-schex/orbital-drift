@@ -6,7 +6,7 @@ const ship = html.slice(html.indexOf("function updateShip(dt)"), html.indexOf("f
 assert.match(rescue, /duration: pioneerRecoverySeconds\("outbound"\),/);
 assert.match(rescue, /rescue\.duration = pioneerRecoverySeconds\("service"\);/);
 assert.match(rescue, /rescue\.duration = pioneerRecoverySeconds\("returning"\);/);
-assert.match(ship, /if \(pioneerRescue\) \{\s*updatePioneerRescue\(dt\);\s*if \(pioneerRescue\) \{\s*updateOrbit\(dt\);\s*return;/);
+assert.match(ship, /if \(pioneerRescue\) \{\s*updatePioneerRescue\(dt\);[\s\S]*?if \(pioneerRescue\) updateOrbit\(dt\);\s*return;/, "Recovery must isolate input and skip normal flight even when docking ends this frame");
 assert.match(html, /if \(pioneerRescue\) return toast\("Emergency recovery in progress\."\)/);
 assert.match(html, /"Lock orbit around " \+ lockName/);
 assert.match(html, /"Rescue • " \+ Math\.round\(fuelPct\)/);
