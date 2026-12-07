@@ -10814,7 +10814,7 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [] });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [] });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
@@ -10823,11 +10823,13 @@
           fieldFlights: hydrateReachFlightStudies(raw.fieldFlights),
           pendingLead: hydrateCrossingLead(raw.pendingLead),
           fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
+          fieldIntelligence: hydrateFieldIntelligence(raw.fieldIntelligence),
+          fieldIntelligenceHistory: hydrateFieldIntelligenceHistory(raw.fieldIntelligenceHistory),
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads))
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory))
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -15560,6 +15562,7 @@
         // Claim markers precede all payouts: re-entry and restored saves cannot
         // mint the same family or milestone rewards more than once.
         keys.push(status.familyKey);
+        offerFieldIntelligence(status.family,systemEventKey(system));
         const study=REACH_FLIGHT_STUDIES[status.family],
           reward={DataCores:8};
         if(study.resource!=="DataCores")reward[study.resource]=4;
@@ -15603,6 +15606,77 @@
           '. Milestone rewards are one-time research grants.</span></div></details>';
       }
       // END PASS 115 — CROSS-REACH FIELD SYNTHESIS
+      // BEGIN PASS 116 — FIELD INTELLIGENCE THREADS
+      const FIELD_INTELLIGENCE_GUIDANCE=Object.freeze({
+        innerForge:"Compare the heat-lattice record with a signal in another reach.",
+        gasFrontier:"Test the pressure-current chart against unfamiliar boundary readings.",
+        crystalReach:"Compare the refractive record with a different kind of crossing.",
+        bioCluster:"Verify the protected living-pattern observation against a remote signal.",
+        ancientArchive:"Check a preserved inscription sequence against independent traces.",
+        voidRim:"Use a second signal to verify the silence-gradient baseline.",
+        parallel:"Compare the phase record with a reading beyond the mirrored reach.",
+        cosmicSpirit:"Seek an independent reading before interpreting the luminous trace."
+      });
+      function hydrateFieldIntelligence(raw){
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+        const source=String(raw.source||""),sourceKey=String(raw.sourceKey||"");
+        if(!Object.hasOwn(FIELD_INTELLIGENCE_GUIDANCE,source)||!sourceKey||
+           sourceKey.length>90)return null;
+        return {source,sourceKey,note:FIELD_INTELLIGENCE_GUIDANCE[source]};
+      }
+      function hydrateFieldIntelligenceHistory(raw){
+        if(!Array.isArray(raw))return [];
+        return raw.filter(e=>e&&typeof e==="object"&&
+            Object.hasOwn(FIELD_INTELLIGENCE_GUIDANCE,e.source)&&
+            Object.hasOwn(FIELD_INTELLIGENCE_GUIDANCE,e.destination)&&
+            e.source!==e.destination&&
+            typeof e.sourceKey==="string"&&e.sourceKey.length<=90)
+          .slice(-24).map(e=>({source:e.source,destination:e.destination,
+            sourceKey:e.sourceKey}));
+      }
+      function offerFieldIntelligence(family,systemKey){
+        const state=worldEventState();
+        if(state.fieldIntelligence||!Object.hasOwn(FIELD_INTELLIGENCE_GUIDANCE,family))
+          return null;
+        const lead=hydrateFieldIntelligence({source:family,sourceKey:String(systemKey)});
+        if(!lead)return null;
+        state.fieldIntelligence=lead;
+        return lead;
+      }
+      function resolveFieldIntelligence(system){
+        if(!system||system.isTutorial)return null;
+        const state=worldEventState(),lead=state.fieldIntelligence,
+          target=system.specialType||system.archetype?.key;
+        if(!lead||!Object.hasOwn(FIELD_INTELLIGENCE_GUIDANCE,target)||
+           target===lead.source||String(systemEventKey(system))===lead.sourceKey)return null;
+        // A signal in an independently observed family is the verification
+        // gate. The pending lead is cleared before its reward can be claimed.
+        state.fieldIntelligence=null;
+        state.fieldIntelligenceHistory.push({
+          source:lead.source,destination:target,sourceKey:lead.sourceKey
+        });
+        state.fieldIntelligenceHistory=state.fieldIntelligenceHistory.slice(-24);
+        const reward={DataCores:6},
+          local=REACH_FLIGHT_STUDIES[target]?.resource;
+        if(local&&local!=="DataCores")reward[local]=3;
+        return {lead,destination:target,reward};
+      }
+      function fieldIntelligenceHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const state=worldEventState(),lead=state.fieldIntelligence,
+          history=state.fieldIntelligenceHistory||[];
+        if(!lead&&!history.length)return "";
+        const body=lead
+          ? '<b>Active follow-up</b><span>'+esc(lead.note)+
+            '</span><span>Cross to a different reach family and decode its unknown signal. No additional flight controls are needed.</span>'
+          : '<b>No follow-up pending</b><span>Complete another combined field report to prepare a new independent reading.</span>';
+        return '<details class="field-brief"><summary>Field intelligence · '+
+          history.length+' verified'+(lead?" · follow-up ready":"")+
+          '</summary><div class="log">'+body+
+          '<span>Verified cross-reach comparisons: '+history.length+
+          ' · independent signal decoding grants a modest one-time research sample.</span></div></details>';
+      }
+      // END PASS 116 — FIELD INTELLIGENCE THREADS
       function reachFieldProtocolHtml(system=game.system){
         const p=reachFieldProtocol(system);
         if(!p)return "";
@@ -18088,6 +18162,9 @@
         if(pulse)for(const [resource,amount] of Object.entries(pulse.signal))reward[resource]=(reward[resource]||0)+amount;
         const crossLead=resolveCrossingLead(game.system);
         if(crossLead)for(const [resource,amount] of Object.entries(crossLead.reward))reward[resource]=(reward[resource]||0)+amount;
+        const intelligence=resolveFieldIntelligence(game.system);
+        if(intelligence)for(const [resource,amount] of Object.entries(intelligence.reward))
+          reward[resource]=(reward[resource]||0)+amount;
         const fieldSignal=fieldThreadChoice("relics");
         if(fieldSignal?.key==="instruments")reward.DataCores=(reward.DataCores||0)+2;
         if(fieldSignal?.key==="containment")reward.Crystal=(reward.Crystal||0)+2;
@@ -18110,6 +18187,8 @@
           profile.name + " signal",
         );
         if(crossLead)addActivity("discovery","Cross-reach lead resolved",crossLead.lead.note+" • "+fmt(crossLead.reward));
+        if(intelligence)addActivity("discovery","Independent field reading verified",
+          intelligence.lead.source+" → "+intelligence.destination+" • "+fmt(intelligence.reward));
         addActivity(
           "discovery",
           profile.name + " decoded",
@@ -20592,7 +20671,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -22418,6 +22497,7 @@
           html +=
             livingReachPulseHtml() +
             fieldSynthesisHtml() +
+            fieldIntelligenceHtml() +
             livingReachDossierHtml() +
             reachFlightStudyHtml() +
             reachFieldProtocolHtml() +
