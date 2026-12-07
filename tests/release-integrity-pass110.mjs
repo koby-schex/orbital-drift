@@ -30,4 +30,33 @@ assert.match(daily,/if\(!Number.isFinite\(value\)\|\|value<=0\)return/);
 assert.match(html,/out.missions = Array.isArray\(out.missions\)/);
 assert.match(html,/fleetMissionClock\(m\)/);
 assert.match(html,/SAVE_VERSION = 20/);
+// End-to-end isolated daily advance → save → single claim, including invalid increments.
+const op={id:"daily-1",type:"sector",goal:2,progress:0,complete:false,claimed:false,
+  title:"Chart routes",reward:{Alloy:12,DataCores:3,Unknown:999}};
+const state={dailyOps:{ops:[op]},resources:{Alloy:0,DataCores:0},captainLog:{dailyCompleted:0}};
+let saves=0,rewardsNotified=0;
+const dailyCode=html.slice(html.indexOf("      function trackDaily("),html.indexOf("      function pilotScore("));
+const dailyActions=new Function("game","ensureDailyOps","safeDailyProgress","verifiedDailyReward",
+ "saveGame","playSound","toast","addActivity","checkMilestones","fmt","renderMenu",
+ dailyCode+"\nreturn {trackDaily,claimDaily};")(
+ state,()=>state.dailyOps,safeDailyProgress,verifiedDailyReward,()=>{saves++;},
+ ()=>{},()=>{rewardsNotified++;},()=>{},()=>{},x=>JSON.stringify(x),()=>{});
+dailyActions.trackDaily("sector",NaN);
+dailyActions.trackDaily("sector",-8);
+assert.equal(op.progress,0,"Invalid task progress must have no effect");
+dailyActions.trackDaily("sector",1);
+assert.equal(op.progress,1);assert.equal(saves,1,"Partial objective is saved");
+dailyActions.trackDaily("sector",1);
+assert.equal(op.complete,true);
+dailyActions.trackDaily("sector",10);
+assert.equal(op.progress,2,"Completed objective cannot overcount");
+dailyActions.claimDaily("daily-1");
+assert.equal(state.resources.Alloy,12);
+assert.equal(state.resources.DataCores,3);
+assert.equal(state.resources.Unknown,undefined);
+assert.equal(state.captainLog.dailyCompleted,1);
+dailyActions.claimDaily("daily-1");
+assert.equal(state.resources.Alloy,12,"A repeated claim never pays again");
+assert.equal(state.captainLog.dailyCompleted,1);
+
 console.log("Pass 110: daily reward allowlist, finite progress, offline fleet clocks, persistence and backward compatibility passed.");
