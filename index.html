@@ -15336,10 +15336,10 @@
           (entry) => entry && entry.system === system.name && entry.surveyed === true,
         );
         const distinct = new Map(surveyed.map((entry) => [entry.key || entry.name, entry]));
-        const methods = new Set([...distinct.values()].map((entry) => entry.fieldMethod).filter(Boolean));
+        const environments = new Set([...distinct.values()].map((entry) => entry.biome || entry.className).filter(Boolean));
         const claims = [];
         for (const [count, cores] of [[3, 5], [5, 8]]) {
-          if (distinct.size < count || (count === 5 && methods.size < 2)) continue;
+          if (distinct.size < count || (count === 5 && environments.size < 2)) continue;
           const key = "field-milestone:" + String(system.seed ?? system.name) + ":" + count;
           if (vault.discoveryKeys.includes(key)) continue;
           vault.discoveryKeys.push(key);
