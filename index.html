@@ -24,6 +24,23 @@
     <link rel="apple-touch-icon" href="./assets/orbital-drift-icon-192.png" />
     <title>Ninefold: Between the Nine</title>
     <style>
+      .expedition-brief {
+        border: 1px solid rgba(164,190,218,.26);
+        border-radius: 18px;
+        padding: clamp(12px,3.2vw,19px);
+        margin: 12px 0 16px;
+        background: linear-gradient(140deg,rgba(36,53,77,.78),rgba(7,13,27,.91));
+        overflow-wrap: anywhere;
+      }
+      .expedition-brief h3 { font-size: clamp(16px,4.4vw,20px);line-height:1.2;margin:8px 0; }
+      .expedition-brief p { font-size: 13px;line-height:1.5;color:var(--muted);margin:0 0 12px; }
+      .expedition-brief .route-row { min-height: 52px; }
+      .expedition-brief .log { font-size:12px;margin:10px 0 0; }
+      .expedition-brief .field-brief { margin-top:10px; }
+      @media (max-width:430px) {
+        .expedition-brief { border-radius:14px;padding:12px; }
+        .expedition-brief .route-copy small {font-size:11px;}
+      }
       :root {
         --panel: rgba(6, 10, 23, 0.82);
         --panel2: rgba(255, 255, 255, 0.075);
@@ -20786,15 +20803,110 @@
       }
       // END PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
 
+      // BEGIN PASS 120 — LIVING EXPEDITION BRIEF
+      // Advisory-only priorities. Never auto-jump, teleport, award items or
+      // override the existing onboarding and combat decision systems.
+      const EXPEDITION_REACH_NOTES=Object.freeze({
+        innerForge:"Track the migrating heat margins; their materials retain patterns from recent crossings.",
+        gasFrontier:"Pressure corridors drift between suspended layers. Compare routes before choosing a lane.",
+        crystalReach:"Refraction distorts apparent distances. Separate observed readings from speculation.",
+        bioCluster:"Living gradients change across neighboring formations. Protect habitats during sampling.",
+        ancientArchive:"Fragments rarely arrive in sequence. Preserve uncertainty in every transcription.",
+        voidRim:"A quiet reading needs independent confirmation. Silence is not evidence of safety.",
+        parallel:"Paired impressions can disagree. Record both without deciding which is original.",
+        cosmicSpirit:"Luminous traces appear and fade without explanation. Avoid assigning a cause."
+      });
+      function chooseExpeditionPriority(ctx){
+        if(!ctx||ctx.tutorial)return null;
+        const target=(key,title,detail,section,tab)=>({key,title,detail,section,tab});
+        if(ctx.signalAvailable&&!ctx.signalScanned)
+          return target("signal","Decode the unknown signal","Approach the signal and use the scanner to uncover the encounter.","system","travel");
+        if(ctx.signalAvailable&&ctx.signalScanned&&!ctx.signalComplete)
+          return target("encounter","Respond to the decoded contact","Approach the signal source and choose how the expedition responds.","system","travel");
+        if(ctx.intelligenceReady)
+          return target("intelligence","Verify a distant field lead","Decode a signal in a different reach family to compare the findings.","system","travel");
+        if(ctx.echoReady&&ctx.livingActive)
+          return target("echo","Compare your earlier decision","Choose a response to the living-reach event and record the difference.","system","travel");
+        if(ctx.livingActive)
+          return target("living","Investigate the living reach","Review the local event and decide whether to intervene.","system","travel");
+        if(ctx.unsurveyed>0&&!ctx.dossierDone)
+          return target("survey","Survey a new formation","Approach an unrecorded formation and complete a close scan.","planets",null);
+        if(!ctx.flightDone)
+          return target("flight","Complete the local flight study","Fly the reach-specific maneuver in clear space; see the flight method below.","system","travel");
+        if(!ctx.dossierDone&&ctx.unsurveyed>0)
+          return target("dossier","Finish the survey assignment","Document more formations to complete this reach's field report.","planets",null);
+        if(ctx.signalAvailable&&!ctx.signalComplete)
+          return target("signal","Investigate the outstanding signal","Complete the unexplained signal encounter before crossing.","system","travel");
+        return target("crossing","Chart a different reach","Your current field notes are filed. Cross into a new reach for fresh observations.","system","travel");
+      }
+      function expeditionPriorityContext(system=game.system){
+        if(!system||system.isTutorial)return {tutorial:true};
+        const world=worldEventState(),family=system.specialType||system.archetype?.key,
+          dossier=livingReachDossier(system),
+          flight=world.fieldFlights?.[systemEventKey(system)],
+          event=game.sectorEvent,
+          living=world.records?.[systemEventKey(system)],
+          unanswered=(system.bodies||[]).filter(b=>b.type!=="star"&&!b.discoveryRewardClaimed).length,
+          lead=world.fieldIntelligence,
+          echo=world.decisionEcho;
+        return {
+          tutorial:false,family,
+          signalAvailable:!!event&&!event.complete,
+          signalScanned:!!event?.mysteryScanned,
+          signalComplete:!!event?.complete,
+          intelligenceReady:!!lead&&lead.source!==family,
+          echoReady:!!echo&&echo.source!==systemEventKey(system),
+          livingActive:living?.status==="active",
+          unsurveyed:unanswered,
+          flightDone:flight?.claimed===true,
+          dossierDone:dossier?.claimed===true
+        };
+      }
+      function expeditionBriefHtml(system=game.system,expanded=false){
+        if(!system||system.isTutorial)return "";
+        const context=expeditionPriorityContext(system),
+          priority=chooseExpeditionPriority(context);
+        if(!priority)return "";
+        const note=EXPEDITION_REACH_NOTES[context.family]||
+          "Preserve field observations before interpreting an unfamiliar reach.",
+          dossier=livingReachDossier(system),
+          study=REACH_FLIGHT_STUDIES[context.family],
+          flight=worldEventState().fieldFlights?.[systemEventKey(system)],
+          progress=Math.max(0,Math.min(100,Math.floor(Number(flight?.progress)||0))),
+          flightText=flight?.claimed?"Filed":study?progress+"%":"Uncharted",
+          surveyText=dossier?.claimed?"Filed":dossier?Math.min(dossier.value,dossier.goal)+" / "+dossier.goal:"Uncharted";
+        return '<section class="expedition-brief" aria-label="Current expedition priorities">'+
+          '<span class="screen-eyebrow">EXPEDITION BRIEF · '+esc(fieldReachProfile(system).name)+'</span>'+
+          '<h3>'+esc(priority.title)+'</h3><p>'+esc(priority.detail)+'</p>'+
+          routeRow("View next activity","Open the relevant exploration controls",
+            priority.section==="system"?"setMenuTab":"openSection",
+            priority.section==="system"?"system|travel":"planets","route")+
+          '<div class="log"><span>Flight observations: '+esc(flightText)+
+          ' · Formation research: '+esc(surveyText)+'</span></div>'+
+          '<details class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
+          '<div class="log"><span>'+esc(note)+'</span>'+
+          (study?'<span>Flight method: '+esc(study.task)+'</span>':"")+
+          (dossier?'<span>Survey task: '+esc(dossier.label)+'</span>':"")+
+          '<span>Optional observations; these descriptions do not establish new Ninefold lore.</span></div>'+
+          '</details></section>';
+      }
+      function expeditionResearchArchiveHtml(){
+        return '<details class="field-brief"><summary>All research records & active leads</summary>'+
+          crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+
+          decisionEchoHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+
+          '</details>';
+      }
+      // END PASS 120 — LIVING EXPEDITION BRIEF
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
         ui.menuContent.innerHTML=guidedTutorialCard()+
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
-          '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
+          (game.system.isTutorial
+            ? '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'
+            : expeditionBriefHtml())+
           expeditionPurposeHtml()+
-          crossReachDiscoveryHtml()+
-          livingReachDossierHtml()+
+          expeditionResearchArchiveHtml()+
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
@@ -20815,7 +20927,8 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+decisionEchoHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+expeditionBriefHtml()+expeditionResearchArchiveHtml()+
+          (game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -22646,15 +22759,13 @@
         else if(tab==="milestones")html=milestoneHtml();
         else if (tab === "travel") {
           html +=
+            expeditionBriefHtml() +
             livingReachPulseHtml() +
-            fieldSynthesisHtml() +
-            fieldIntelligenceHtml() +
-            decisionEchoHtml() +
-            livingReachDossierHtml() +
-            reachFlightStudyHtml() +
-            reachFieldProtocolHtml() +
             majorThreatHtml() +
             livingSystemEventHtml() +
+            expeditionResearchArchiveHtml() +
+            '<details class="field-brief"><summary>Detailed field method</summary>'+
+              reachFieldProtocolHtml()+'</details>' +
             card(
               "Current reach",
               esc(betweenSectorName(game.system.name)) +
