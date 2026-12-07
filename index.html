@@ -12148,6 +12148,13 @@
         if(!b.memory)b.memory=defaultMemory();
         if(c.stage===1)spend(c.cost);
         b.memory.firstContact=c.stage+1;
+        // A newly ratified accord produces one bounded exchange of records.
+        // Persist the claim on the world itself; revisits cannot repeat it.
+        if(b.memory.firstContact===3 && !b.memory.accordResearchClaimed){
+          b.memory.accordResearchClaimed=true;
+          game.resources.DataCores=(game.resources.DataCores||0)+8;
+          addActivity("discovery","Cultural archive exchanged",c.name+" • +8 DataCores");
+        }
         recordCodex(b,"cultural contact");
         const next=civilizationProfile(b);
         addActivity("discovery",c.name+" · "+next.stageName,c.principle);
@@ -15320,6 +15327,31 @@
         saveGame(false);
         return filtered;
       }
+      // Finite, system-scoped field milestones reuse the existing persisted
+      // Codex and Vault discovery keys. Old saves never need migration.
+      function awardFieldSurveyMilestones() {
+        if (game.system?.isTutorial) return [];
+        const vault = vaultState(), system = game.system;
+        const surveyed = Object.values(game.codex || {}).filter(
+          (entry) => entry && entry.system === system.name && entry.surveyed === true,
+        );
+        const distinct = new Map(surveyed.map((entry) => [entry.key || entry.name, entry]));
+        const methods = new Set([...distinct.values()].map((entry) => entry.fieldMethod).filter(Boolean));
+        const claims = [];
+        for (const [count, cores] of [[3, 5], [5, 8]]) {
+          if (distinct.size < count || (count === 5 && methods.size < 2)) continue;
+          const key = "field-milestone:" + String(system.seed ?? system.name) + ":" + count;
+          if (vault.discoveryKeys.includes(key)) continue;
+          vault.discoveryKeys.push(key);
+          // A fixed, bounded award prevents repeated scans, relaunches or
+          // regenerated systems from turning exploration into infinite farming.
+          game.resources.DataCores = (game.resources.DataCores || 0) + cores;
+          claims.push({ count, cores });
+          addActivity("discovery", count === 3 ? "Reach survey triangulated" : "Reach research diversified",
+            count + " unique formations • +" + cores + " DataCores");
+        }
+        return claims;
+      }
       function recordCodex(b, event = "updated") {
         if (!b || b.type === "star") return;
         const key = game.system.name + "|" + b.name,
@@ -15744,7 +15776,12 @@
               (b.capturable ? " • Suitable for capture" : " • Survey-only world"),
           );
         }
-        if(firstSurvey){recordCulturalSurvey(b);saveGame(false);}
+        if(firstSurvey){
+          recordCulturalSurvey(b);
+          const milestones = awardFieldSurveyMilestones();
+          if (milestones.length) toast("Field research milestone • +" + milestones.reduce((sum, m) => sum + m.cores, 0) + " DataCores.");
+          saveGame(false);
+        }
         if(game.system.isTutorial)showDiscovery(b, reward);
         if(ui.menu?.classList.contains("open"))renderMenu();
       }
