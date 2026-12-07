@@ -10814,7 +10814,7 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [] });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [] });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
@@ -10825,11 +10825,13 @@
           fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
           fieldIntelligence: hydrateFieldIntelligence(raw.fieldIntelligence),
           fieldIntelligenceHistory: hydrateFieldIntelligenceHistory(raw.fieldIntelligenceHistory),
+          decisionEcho: hydrateDecisionEcho(raw.decisionEcho),
+          decisionEchoHistory: hydrateDecisionEchoHistory(raw.decisionEchoHistory),
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory))
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory))
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -17831,6 +17833,82 @@
           lead.kind==="inquiry"?{Crystal:3,DataCores:5}:{Alloy:5,DataCores:3};
         return {lead,reward};
       }
+      // BEGIN PASS 119 — LONG-TAIL ENCOUNTER DECISION ECHOES
+      // Expedition precedent: procedural record of an approach, not an assertion
+      // that independent inhabitants share knowledge or behave deterministically.
+      const DECISION_ECHO_STYLES=Object.freeze([
+        {name:"Initiative",note:"A direct response is documented. Compare it with a later field decision."},
+        {name:"Coordination",note:"A coordinated response is documented. Test its relevance in another reach."},
+        {name:"Restraint",note:"A cautious response is documented. Preserve the alternative for a later encounter."}
+      ]);
+      function hydrateDecisionEcho(raw){
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+        const source=String(raw.source||""),id=String(raw.id||"");
+        const approach=Number(raw.approach);
+        if(!source||source.length>90||!id||id.length>160||
+          !Number.isInteger(approach)||approach<0||approach>2)return null;
+        return {source,id,approach};
+      }
+      function hydrateDecisionEchoHistory(raw){
+        if(!Array.isArray(raw))return [];
+        return raw.filter(e=>e&&typeof e==="object"&&
+          typeof e.id==="string"&&e.id.length<=160&&
+          typeof e.source==="string"&&e.source.length<=90&&
+          typeof e.destination==="string"&&e.destination.length<=90&&
+          Number.isInteger(e.approach)&&e.approach>=0&&e.approach<=2)
+          .slice(-24).map(e=>({id:e.id,source:e.source,
+            destination:e.destination,approach:e.approach,matched:!!e.matched}));
+      }
+      function offerDecisionEcho(decision,approach,sourceSystem){
+        const state=worldEventState();
+        if(state.decisionEcho||!decision?.id)return null;
+        const candidate=hydrateDecisionEcho({
+          source:systemEventKey(sourceSystem),id:String(decision.id),
+          approach:Math.min(2,Math.max(0,Number(approach)))});
+        if(candidate)state.decisionEcho=candidate;
+        return candidate;
+      }
+      function decisionEchoOpportunity(system,choiceIndex,state){
+        const echo=state?.decisionEcho;
+        if(!echo||!system||system.isTutorial||systemEventKey(system)===echo.source)
+          return null;
+        if(!Number.isInteger(choiceIndex)||choiceIndex<0)return null;
+        const style=DECISION_ECHO_STYLES[echo.approach];
+        if(!style)return null;
+        const matched=Math.min(2,choiceIndex)===echo.approach;
+        const reward=matched?{DataCores:5,Crystal:2}:{DataCores:2};
+        return {echo,style,matched,reward,
+          description:matched?"Earlier approach confirmed":"Alternative approach compared"};
+      }
+      function resolveDecisionEcho(system,choiceIndex){
+        const state=worldEventState(),
+          opportunity=decisionEchoOpportunity(system,choiceIndex,state);
+        if(!opportunity)return null;
+        state.decisionEcho=null;
+        state.decisionEchoHistory.push({
+          id:opportunity.echo.id,source:opportunity.echo.source,
+          destination:systemEventKey(system),approach:opportunity.echo.approach,
+          matched:opportunity.matched});
+        state.decisionEchoHistory=state.decisionEchoHistory.slice(-24);
+        return opportunity;
+      }
+      function decisionEchoHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const state=worldEventState(),echo=state.decisionEcho,
+          history=state.decisionEchoHistory||[];
+        if(!echo&&!history.length)return "";
+        const ready=echo&&echo.source!==systemEventKey(system);
+        const summary=echo
+          ? DECISION_ECHO_STYLES[echo.approach].note+
+            (ready?" Resolve any living-reach event here to compare approaches.":
+              " Cross to another reach to compare approaches.")
+          : "No pending comparison. Future exploration decisions may create another record.";
+        return '<details class="field-brief"><summary>Decision echoes · '+
+          history.length+' compared'+(ready?" · comparison ready":"")+
+          '</summary><div class="log"><b>'+esc(echo?"Open decision precedent":"Field archive")+
+          '</b><span>'+esc(summary)+'</span><span>Following the same approach yields +5 DataCores and +2 Crystal; a different approach yields +2 DataCores. One use per recorded decision.</span></div></details>';
+      }
+      // END PASS 119 — LONG-TAIL ENCOUNTER DECISION ECHOES
       // END LIVING BETWEEN
 
       // BEGIN PASS 112 — REACH-SPECIFIC LIVING EVENT CONSEQUENCES
@@ -17909,12 +17987,17 @@
         const family=event.reachFamily||vaultFamily();
         const {reward,response}=livingEventChoiceReward(choice,family,selected,
           crewRolePower("Expedition Envoy"),fieldThreadChoice("witness")?.key==="shelter");
+        const decisionEcho=resolveDecisionEcho(game.system,selected);
+        if(decisionEcho)for(const [resource,amount] of Object.entries(decisionEcho.reward))
+          reward[resource]=(reward[resource]||0)+amount;
         grantReward(reward, event.name);
         event.status = "resolved";
         event.choice = choice.label;
         event.result = choice.result;
         event.reward = reward;
         if(response)event.fieldResponse={name:response.name,mode:response.mode,detail:response.detail};
+        if(decisionEcho)event.decisionEcho={name:decisionEcho.style.name,
+          matched:decisionEcho.matched,description:decisionEcho.description};
         event.resolvedAt = Date.now();
         worldEventState().history.unshift({ ...structuredClone(event) });
         game.captainLog.livingEventsResolved =
@@ -17923,7 +18006,9 @@
         markMeaningfulMoment("living-event");
         addActivity("discovery", event.name + " resolved", choice.result + " • " + fmt(reward));
         showMissionPanel(event.name, choice.result, [["Decision", choice.label], ["Reward", fmt(reward)],
-          ...(response?[["Field response",response.name+" · "+response.mode]]:[]),["System", event.system]]);
+          ...(response?[["Field response",response.name+" · "+response.mode]]:[]),
+          ...(decisionEcho?[["Decision echo",decisionEcho.description+" · "+fmt(decisionEcho.reward)]]:[]),
+          ["System", event.system]]);
         if (!expeditionState().active && !game.majorThreat && rand(mixSeed(game.system.seed, event.resolvedAt)) < 0.12)
           spawnAmbientThreat();
         saveGame(false);
@@ -18630,7 +18715,8 @@
         state.decisions.unshift(decision);
         state.decisions = state.decisions.slice(0, 60);
         playSound("encounter");
-        const nextLead=offerCrossingLead(decision);
+        const nextLead=offerCrossingLead(decision),
+          nextEcho=offerDecisionEcho(decision,Number(choiceIndex),game.system);
         const mystery = currentMysteryRecord();
         if (mystery) {
           mystery.resolved = true;
@@ -18688,6 +18774,7 @@
           ["Captain's Log", "Encounter archived"],
           ...(fieldEvidence?[["Field evidence",fieldEvidence.name+" · +3 "+label(Object.keys(fieldEvidence.reward)[0])]]:[]),
           ...(nextLead?[["Next investigation","A cross-reach lead is recorded. Decode a signal in a different reach."]]:[]),
+          ...(nextEcho?[["Decision echo","Your response approach can be compared in a later living-reach event."]]:[]),
           [
             "Mystery Insight",
             usedInsight
@@ -20728,7 +20815,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+decisionEchoHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -21912,14 +21999,21 @@
                   .map((choice, index) => {
                     const preview=livingEventChoiceReward(choice,event.reachFamily||vaultFamily(),index,
                       crewRolePower("Expedition Envoy"),fieldThreadChoice("witness")?.key==="shelter");
-                    return btn(choice.label+" • "+fmt(preview.reward),"resolveLivingSystemEvent",index)
+                    const echo=decisionEchoOpportunity(game.system,index,worldEventState());
+                    const previewReward={...preview.reward};
+                    if(echo)for(const [resource,amount] of Object.entries(echo.reward))
+                      previewReward[resource]=(previewReward[resource]||0)+amount;
+                    return btn(choice.label+" • "+fmt(previewReward),"resolveLivingSystemEvent",index)+
+                      (echo?'<span class="muted" style="display:block;margin:0 0 8px;font-size:12px;">'+
+                        esc("Decision echo · "+echo.description)+"</span>":"")
                       +(preview.response?'<span class="muted" style="display:block;margin:0 0 8px;font-size:12px;">'
                         +esc(preview.response.name+" · "+preview.response.mode)+"</span>":"");
                   })
                   .join("") +
                 "</div>"
               : '<span>Decision: ' + esc(event.choice) + " • Reward: " + esc(fmt(event.reward))
-                +(event.fieldResponse?" • "+esc(event.fieldResponse.name+" · "+event.fieldResponse.mode):"") + "</span>") +
+                +(event.fieldResponse?" • "+esc(event.fieldResponse.name+" · "+event.fieldResponse.mode):"")+
+                (event.decisionEcho?" • "+esc(event.decisionEcho.description):"") + "</span>") +
             "</div>",
         );
       }
@@ -22555,6 +22649,7 @@
             livingReachPulseHtml() +
             fieldSynthesisHtml() +
             fieldIntelligenceHtml() +
+            decisionEchoHtml() +
             livingReachDossierHtml() +
             reachFlightStudyHtml() +
             reachFieldProtocolHtml() +
