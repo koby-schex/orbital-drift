@@ -10831,7 +10831,7 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [] });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {} });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
@@ -10844,11 +10844,12 @@
           fieldIntelligenceHistory: hydrateFieldIntelligenceHistory(raw.fieldIntelligenceHistory),
           decisionEcho: hydrateDecisionEcho(raw.decisionEcho),
           decisionEchoHistory: hydrateDecisionEchoHistory(raw.decisionEchoHistory),
+          expeditionChains: hydrateExpeditionChains(raw.expeditionChains),
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory))
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory) || !game.worldEvents.expeditionChains)
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -20803,6 +20804,72 @@
       }
       // END PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
 
+      // BEGIN PASS 121 — LIVING EXPEDITION CHAINS
+      const EXPEDITION_CHAIN_FAMILIES=Object.freeze({
+        innerForge:"Thermal Boundary",gasFrontier:"Pressure Passage",
+        crystalReach:"Resonance Inquiry",bioCluster:"Living Passage",
+        ancientArchive:"Fragment Inquiry",voidRim:"Silent Margin",
+        parallel:"Paired Impressions",cosmicSpirit:"Luminous Trace"
+      });
+      function hydrateExpeditionChains(raw){
+        const result={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return result;
+        for(const family of Object.keys(EXPEDITION_CHAIN_FAMILIES))
+          if(raw[family]===true)result[family]=true;
+        return result;
+      }
+      function livingExpeditionChain(system=game.system){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key;
+        if(!Object.prototype.hasOwnProperty.call(EXPEDITION_CHAIN_FAMILIES,family))return null;
+        const world=worldEventState(),dossier=livingReachDossier(system),
+          study=world.fieldFlights?.[systemEventKey(system)],
+          stages=[
+            {label:"File a local formation dossier",done:dossier?.claimed===true},
+            {label:"File the local flight study",done:study?.claimed===true}
+          ],
+          encounter=!!game.sectorEvent?.complete,pioneer=!!game.frigate?.built;
+        return {family,name:EXPEDITION_CHAIN_FAMILIES[family],
+          approach:Math.abs(Number(system.seed)||0)%3,stages,
+          ready:stages.every(stage=>stage.done),
+          claimed:world.expeditionChains?.[family]===true,
+          encounter,pioneer,reward:8+(encounter?2:0)+(pioneer?2:0)};
+      }
+      function claimLivingExpeditionChain(){
+        const chain=livingExpeditionChain();
+        if(!chain||!chain.ready||chain.claimed)return false;
+        const state=worldEventState();
+        if(state.expeditionChains[chain.family]===true)return false;
+        state.expeditionChains[chain.family]=true;
+        game.resources.DataCores=(game.resources.DataCores||0)+chain.reward;
+        addActivity("discovery",chain.name+" expedition filed",
+          "Reach-family distinction • "+chain.reward+" DataCores");
+        saveGame(false,true);
+        renderMenu();
+        toast("Expedition filed · +"+chain.reward+" DataCores");
+        return true;
+      }
+      function livingExpeditionChainHtml(system=game.system){
+        const chain=livingExpeditionChain(system);
+        if(!chain)return "";
+        const methods=[
+          "Preserve an independent field reading",
+          "Compare observations from separate formations",
+          "Verify uncertain readings before interpretation"
+        ];
+        return '<details class="field-brief"><summary>Living expedition · '+
+          esc(chain.name)+(chain.claimed?" ✓":"")+'</summary><div class="log">'+
+          '<b>'+esc(methods[chain.approach])+'</b>'+
+          chain.stages.map(stage=>'<span>'+(stage.done?"✓ ":"○ ")+esc(stage.label)+'</span>').join("")+
+          '<span>Optional decoded encounter: '+(chain.encounter?"recorded (+2)":"not recorded")+'</span>'+
+          '<span>Pioneer research support: '+(chain.pioneer?"available (+2)":"not yet available")+'</span>'+
+          '<span>Reward: '+chain.reward+' DataCores, once per reach family</span></div>'+
+          (chain.claimed?'<p>Filed. This distinction is already secured.</p>':
+            chain.ready?'<div class="actions">'+btn("File expedition","claimLivingExpeditionChain")+'</div>':
+            '<p>Complete both existing field activities to file this expedition.</p>')+
+          '</details>';
+      }
+      // END PASS 121 — LIVING EXPEDITION CHAINS
       // BEGIN PASS 120 — LIVING EXPEDITION BRIEF
       // Advisory-only priorities. Never auto-jump, teleport, award items or
       // override the existing onboarding and combat decision systems.
@@ -20881,6 +20948,7 @@
           routeRow("View next activity","Open the relevant exploration controls",
             priority.section==="system"?"setMenuTab":"openSection",
             priority.section==="system"?"system|travel":"planets","route")+
+          livingExpeditionChainHtml(system)+
           '<div class="log"><span>Flight observations: '+esc(flightText)+
           ' · Formation research: '+esc(surveyText)+'</span></div>'+
           '<details class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
@@ -31621,6 +31689,7 @@
         }).catch(() => toast("Privacy options are not available in this region or build."));
       }
       Object.assign(window, {
+        claimLivingExpeditionChain,
         setMenuTab,
         setFrigateTarget,
         closeMenuAction,

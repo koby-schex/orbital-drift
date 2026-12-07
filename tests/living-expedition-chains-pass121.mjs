@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const code=html.split("// BEGIN PASS 121 — LIVING EXPEDITION CHAINS")[1]?.split("// END PASS 121 — LIVING EXPEDITION CHAINS")[0];
+assert.ok(code);
+const world={expeditionChains:{},fieldFlights:{"13":{claimed:false},"14":{claimed:true}}};
+const game={system:{specialType:"crystalReach",seed:13,isTutorial:false},sectorEvent:{complete:false},frigate:{built:false},resources:{DataCores:0}};
+let saved=0;
+const fake={game,Object,Array,Math,Number,String,worldEventState:()=>world,systemEventKey:s=>String(s.seed),
+  livingReachDossier:()=>({claimed:true}),esc:String,btn:text=>text,addActivity:()=>{},saveGame:()=>saved++,renderMenu:()=>{},toast:()=>{}};
+const api=vm.runInNewContext(code+"\n({EXPEDITION_CHAIN_FAMILIES,hydrateExpeditionChains,livingExpeditionChain,claimLivingExpeditionChain,livingExpeditionChainHtml})",fake);
+assert.equal(Object.keys(api.EXPEDITION_CHAIN_FAMILIES).length,8);
+assert.equal(api.claimLivingExpeditionChain(),false);
+world.fieldFlights["13"].claimed=true;
+assert.equal(api.claimLivingExpeditionChain(),true);
+assert.equal(game.resources.DataCores,8);
+assert.equal(api.claimLivingExpeditionChain(),false);
+assert.equal(saved,1);
+world.expeditionChains={};game.system.seed=14;game.frigate.built=true;game.sectorEvent.complete=true;
+assert.equal(api.claimLivingExpeditionChain(),true);
+assert.equal(game.resources.DataCores,20);
+assert.equal(api.hydrateExpeditionChains({crystalReach:true,invalid:true}).invalid,undefined);
+game.system.isTutorial=true;
+assert.equal(api.claimLivingExpeditionChain(),false);
+assert.match(html,/expeditionChains: hydrateExpeditionChains/);
+assert.match(html,/livingExpeditionChainHtml\(system\)/);
+assert.match(html,/claimLivingExpeditionChain,/);
+for(const [,script] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))
+  assert.doesNotThrow(()=>new Function(script));
+console.log("Pass 121 expedition chains validated");
