@@ -23631,6 +23631,8 @@
           };
         if (orbitingFrigate() && game.ship.fuel < game.ship.maxFuel * 0.94)
           return { label: "Refuel at Pioneer", run: refuel, show: true };
+        if (orbitingFrigate() && fleetReadyCount() > 0)
+          return { label: "Review Fleet Rewards", run: () => openFrigateTab("fleet"), show: true };
         if (orbitingFrigate())
           return {
             label: "Jump Outward",
