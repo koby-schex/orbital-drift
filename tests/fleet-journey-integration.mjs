@@ -56,8 +56,8 @@ assert.equal(saves, 2);
 
 const launchCode = gameFunction("startFleetMission", "startFleetMissionPair");
 const launch = new Function(...commonNames, "activeMissionLimit", "missionDuration",
-  "missionReward", "addActivity", launchCode + "\nreturn startFleetMission;")(
-  ...commonValues, () => 2, () => 10, () => ({DataCores: 7}), () => {}
+  "missionReward", "fleetCulturalSupport", "addActivity", launchCode + "\nreturn startFleetMission;")(
+  ...commonValues, () => 2, () => 10, () => ({DataCores: 7}), () => null, () => {}
 );
 launch("fm-1", ids[0]);
 launch("fm-2", ids[1]);
