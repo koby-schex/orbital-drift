@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbital-drift-v0.26.0-between13";
+const CACHE_NAME = "orbital-drift-v0.26.0-between14";
 const CORE_ASSETS = [
   "./assets/threshold-vista.svg",
   "./assets/between-shelves.svg",
@@ -18,10 +18,12 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
+  // Keep the previous version available if a required asset fails to download.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)),
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(() => self.skipWaiting()),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -38,32 +40,48 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Navigation fallback applies only to pages owned by this app. Other apps,
+// external links and network endpoints must remain under normal browser control.
+function withinAppScope(request) {
+  const url = new URL(request.url);
+  const scope = new URL(self.registration.scope);
+  return url.origin === scope.origin && url.pathname.startsWith(scope.pathname);
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || !withinAppScope(event.request)) return;
+  const scope = self.registration.scope;
   if (event.request.mode === "navigate") {
-    const navigation =
-      fetch(event.request)
-        .then(async (response) => {
-          const cache = await caches.open(CACHE_NAME);
-          if (!response.ok) return (await cache.match("./index.html")) || response;
-          try { await cache.put("./index.html", response.clone()); } catch (error) {}
-          return response;
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_NAME);
-          return (await cache.match("./index.html")) || Response.error();
-        });
+    const navigation = fetch(event.request).then(async (response) => {
+      if (!response.ok || response.type === "opaque" || response.redirected ||
+          new URL(response.url || event.request.url).origin !== new URL(scope).origin) {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match("./index.html")) || response;
+      }
+      // An update can succeed online even when the device cannot cache it.
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put("./index.html", response.clone());
+      } catch (error) {
+        // Cache quota/private browsing failures are non-fatal.
+      }
+      return response;
+    }).catch(async () => {
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match("./index.html")) || Response.error();
+      } catch (error) {
+        return Response.error();
+      }
+    });
     event.respondWith(navigation);
-    event.waitUntil(navigation.then(() => {}));
     return;
   }
-  // Only cache our own explicit app shell resources. Do not intercept third-party
-  // requests or future API endpoints, which may contain private or dynamic data.
+
+  // Explicit same-origin shell assets only; never cache dynamic/private URLs.
   const requestUrl = new URL(event.request.url);
-  const scope = self.registration.scope;
-  const isCoreAsset =
-    requestUrl.origin === new URL(scope).origin &&
-    CORE_ASSETS.some((asset) => new URL(asset, scope).pathname === requestUrl.pathname);
+  const isCoreAsset = CORE_ASSETS.some((asset) =>
+    new URL(asset, scope).pathname === requestUrl.pathname);
   if (!isCoreAsset) return;
 
   event.respondWith(
@@ -71,10 +89,8 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(event.request);
       if (cached) return cached;
       const response = await fetch(event.request);
-      if (response.ok) {
-        try {
-          await cache.put(event.request, response.clone());
-        } catch (error) {
+      if (response.ok && response.type !== "opaque") {
+        try { await cache.put(event.request, response.clone()); } catch (error) {
           // Storage quota/private-mode failures must not break online gameplay.
         }
       }
