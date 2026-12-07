@@ -8,6 +8,9 @@ assert.ok(section,"Reach research helpers must be bundled offline");
 const {reachFieldProtocol,reachFieldResearchBonus,reachFieldProtocolHtml,REACH_FIELD_PROTOCOLS}=
   vm.runInNewContext(section+"\n({reachFieldProtocol,reachFieldResearchBonus,reachFieldProtocolHtml,REACH_FIELD_PROTOCOLS})",{
     card:(title,body)=>title+" "+body,esc:x=>String(x),label:x=>x,
+    // Pass 113 added optional environmental guidance to the protocol card.
+    // Supply its dependency in this isolated VM, as the browser does.
+    REACH_FLIGHT_CONDITIONS:{innerForge:{name:"Thermal outflow",hint:"Test guidance"}},
     game:{system:{seed:100,archetype:{key:"innerForge"}}}
   });
 const expected={innerForge:"Alloy",gasFrontier:"Helium3",crystalReach:"Crystal",
