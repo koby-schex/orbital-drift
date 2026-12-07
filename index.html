@@ -20001,6 +20001,7 @@
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
           '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
           expeditionPurposeHtml()+
+          '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
             ["Explore","Formations, signals, discoveries and crossings","openSection","explore","explore"],
