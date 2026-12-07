@@ -36,5 +36,6 @@ for(const name of ["between-shelves.svg","between-fold.svg","between-veil.svg","
   assert.ok(existsSync(new URL("assets/"+name,root)));assert.ok(sw.includes(name));assert.ok(html.includes(name));
 }
 for(const s of ['SAVE_VERSION = 20','SAVE_KEY = "orbital-drift-save-v12"','name: "Sol System"','name: "Earth"','name: "Mars"','function toggleOrbit(','function completeCulturalCommitment(','function charterConcordWorld(','function jumpSystem(','function orbitMomentum('])assert.ok(html.includes(s),s);
-assert.match(html,/Your vessel has already passed through a crossing near World Five/);
+assert.match(html,/A small expedition crossed into the Between near the Fractured Meridian/);
+assert.match(html,/First Anchorage is your protected starting point, not a planet in outer space/);
 console.log("Between the Nine presentation: stable identities, deterministic bounded geometry, canonical wording safeguards, offline assets and new brand metadata passed.");

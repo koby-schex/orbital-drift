@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const begin=html.indexOf("      const onboardingSteps = ["),
+  end=html.indexOf("      function tutorialObjective(",begin);
+assert.ok(begin>0&&end>begin,"Tutorial progression remains present");
+const defs=vm.runInNewContext(html.slice(begin,end)+"\n({onboardingSteps,tutorialObjectives})",{});
+assert.equal(defs.tutorialObjectives.length,7,"Existing seven tutorial milestones and save-stage indexes preserved");
+assert.deepEqual(Array.from(defs.tutorialObjectives,x=>x.target),["Mars","Earth","Mars","Venus","Earth","__FRIGATE__","__FRIGATE__"]);
+assert.deepEqual(Array.from(defs.tutorialObjectives,x=>x.menu),["planets","upgrades","upgrades","planets","frigate","frigate","frigate"]);
+assert.equal(defs.onboardingSteps.length,5);
+assert.match(defs.onboardingSteps[0][1],/Fractured Meridian/);
+assert.match(defs.onboardingSteps[0][1],/purpose/i);
+for(const [i,step] of defs.tutorialObjectives.entries()){
+ assert.match(step.text,/WHY:/,"Every training step needs player motivation: "+i);
+ assert.ok(step.text.length<450,"Tutorial text should fit a small device: "+i);
+}
+const brief=html.slice(html.indexOf("// BEGIN PASS 103 — NONBLOCKING EXPEDITION ORIENTATION"),html.indexOf("// END PASS 103 — NONBLOCKING EXPEDITION ORIENTATION"));
+assert.match(brief,/Expedition purpose & next systems/);
+for(const term of ["Fleet missions","Crew roles","Expeditions","Vault research","Base upgrades"])assert.ok(brief.includes(term));
+assert.match(html,/expeditionPurposeHtml\(\)\s*\+/);
+assert.match(html,/pioneerFirstStepsHtml\(\)\s*\+/);
+assert.match(html,/pioneer-preview-fold/);
+const js=html.slice(html.indexOf("// BEGIN PASS 103 — REACH SIGNATURES"),html.indexOf("// END PASS 103 — REACH SIGNATURES"));
+assert.ok(js.includes("function reachSceneSignature")&&js.includes("function paintReachSignature"));
+const {reachSceneSignature,paintReachSignature}=vm.runInNewContext(js+"\n({reachSceneSignature,paintReachSignature})",{Math});
+const a=reachSceneSignature({seed:201}),b=reachSceneSignature({seed:202});
+assert.equal(JSON.stringify(a),JSON.stringify(reachSceneSignature({seed:201})),"Seeded scenes are deterministic");
+assert.notEqual(JSON.stringify(a),JSON.stringify(b),"Adjacent reaches must vary visually");
+const grad={addColorStop(){}};
+let strokes=0,restores=0,saves=0;
+const ctx={save(){saves++},restore(){restores++},createRadialGradient(){return grad},createLinearGradient(){return grad},fillRect(){},beginPath(){},moveTo(){},bezierCurveTo(){},stroke(){strokes++},set fillStyle(v){assert.ok(v)},set strokeStyle(v){assert.ok(v)},set lineWidth(v){assert.ok(v>0)},set lineCap(v){assert.ok(v)}};
+paintReachSignature(ctx,390,844,{seed:302,archetype:{key:"innerForge"}},{graphics:"High"});
+assert.equal(strokes,3);
+paintReachSignature(ctx,390,844,{seed:302,archetype:{key:"innerForge"}},{graphics:"Low"});
+assert.equal(strokes,4,"Low quality gets one extra cached geometry stroke");
+paintReachSignature(ctx,390,844,{seed:302,isTutorial:true},{graphics:"High"});
+assert.equal(strokes,4,"Tutorial visuals unchanged");
+assert.equal(saves,restores,"Canvas state balanced");
+assert.match(html,/paintReachSignature\(c,width,height,game\.system,game\.settings\)/);
+const styles=html.slice(html.indexOf("/* BEGIN PASS 103 — QUIET NATIVE MOBILE COMMAND */"),html.indexOf("/* END PASS 103 — QUIET NATIVE MOBILE COMMAND */"));
+for(const fragment of [".objective-pill.field-quiet",".hud .mission,.hud .tracker",".field-brief-links",".menu .route-row",".dock {display:none!important;}"])assert.ok(styles.includes(fragment),"Mobile layout missing: "+fragment);
+assert.match(html,/ui\.objectivePill\.classList\.toggle\("field-quiet",!contextual\)/);
+assert.match(html,/SAVE_VERSION = 20/,"Save version unchanged");
+console.log("Pass 103: story-backed seven-stage tutorial, Pioneer explainers, seeded reach variety and quiet flight UI passed.");

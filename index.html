@@ -6303,6 +6303,38 @@
       }
       /* END PASS 100 — MOBILE INSTRUMENT HIERARCHY */
 
+      /* BEGIN PASS 103 — QUIET NATIVE MOBILE COMMAND */
+      .field-brief {margin:9px 0;padding:11px 12px;border:1px solid rgba(192,177,147,.26);
+        border-radius:11px;background:linear-gradient(150deg,rgba(18,28,37,.96),rgba(7,14,23,.92));}
+      .field-brief summary,.pioneer-preview-fold summary {cursor:pointer;color:#e4d2ae;font-weight:700;font-size:13px;min-height:36px;display:list-item;align-content:center;}
+      .field-brief p {font-size:12px;line-height:1.5;color:#c2cbd0;margin:9px 0;}
+      .field-brief-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;}
+      .field-brief-links button {min-width:0!important;min-height:44px!important;font-size:11px!important;padding:8px!important;}
+      .pioneer-preview-fold {margin:8px 0 0;}
+      @media(max-width:900px){
+        .dock {display:none!important;}
+        .hud:not(.collapsed) {width:min(296px,calc(100vw - 100px))!important;max-height:32dvh;overflow-y:auto;}
+        .hud .mission,.hud .tracker {display:none!important;}
+        .objective-pill.field-quiet {display:none!important;}
+        .objective-pill {top:calc(58px + var(--safeTop));padding:6px 10px!important;
+          width:min(270px,calc(100vw - 145px))!important;min-height:38px;box-shadow:0 3px 15px rgba(0,0,0,.26)!important;}
+        .objective-pill #objectivePillSub {display:none!important;}
+        .menu .route-row {min-height:48px!important;padding:9px 11px!important;}
+        .menu .card,.menu .pioneer-hero,.menu .pioneer-flight-deck {padding:11px!important;}
+        .menu .pioneer-command-landing .cosmetic-preview-live {max-height:180px;overflow:hidden;}
+        .menu .pioneer-deck-directory .directory-heading {margin:10px 0 5px;}
+      }
+      @media(max-width:390px){
+        .field-brief-links {grid-template-columns:1fr;}
+        .objective-pill {width:min(185px,calc(100vw - 150px))!important;}
+      }
+      @media(prefers-reduced-motion:reduce){.field-brief summary,.pioneer-preview-fold summary{transition:none!important;}}
+      /* END PASS 103 — QUIET NATIVE MOBILE COMMAND */
+      /* BEGIN PASS 103 — PIONEER WAYFINDING */
+      .pioneer-subnav {display:flex;align-items:center;gap:10px;padding:4px 0 11px;min-width:0;}
+      .pioneer-subnav button {min-height:44px!important;flex:0 0 auto;max-width:55%;font-size:11px!important;padding:9px 12px!important;}
+      .pioneer-subnav span {min-width:0;font-size:12px;color:#c9bb9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      /* END PASS 103 — PIONEER WAYFINDING */
 </style>
   </head>
   <body>
@@ -10389,73 +10421,73 @@
 ];
       const onboardingSteps = [
   [
-    "The Between",
-    "Your vessel has already passed through a crossing near World Five. You are in the Between, not above a world. You begin safely locked to First Anchorage."
+    "The assignment",
+    "A small expedition crossed into the Between near the Fractured Meridian. The crossing was possible; the return route was not. You are its pilot. Your purpose is simple: establish a safe passage, recover knowledge, and keep the expedition alive. You are not here to conquer the Nine Worlds."
   ],
   [
-    "Depart First Anchorage",
-    "Hold THRUST to build orbital momentum without fuel. Release toward the Redglass Shelf marker. Steer with the joystick; BRAKE before approaching the formation."
+    "Learn the vessel",
+    "First Anchorage is your protected starting point, not a planet in outer space. LOCK to a nearby formation. THRUST while locked builds momentum without fuel; RELEASE sends you along that path. Steer with the joystick and BRAKE before docking."
   ],
   [
-    "Survey and claim",
-    "Tap LOCK when available, then Scan. Once a survey is complete, use Claim on eligible uninhabited formations. Independent inhabited sites remain protected."
+    "Discover, then decide",
+    "A survey identifies resources and records a formation in your field archive. Some uninhabited formations may be claimed to supply the expedition; independent inhabited sites are protected. You choose which discoveries are worth pursuing."
   ],
   [
-    "Support your expedition",
-    "Claimed formations produce materials. Open Menu → Cargo to gather them. Vessel & designs contains your vessel and formation upgrades."
+    "Build a mobile home",
+    "Gather output in Cargo and spend materials on vessel and formation upgrades. Your first goal is to build the Pioneer: a mobile base with fleet missions, crew, research storage, expeditions and future crossings."
   ],
   [
-    "The Pioneer",
-    "Complete training to build your mobile base. Lock to the Pioneer and use Cross Outward to visit an uncharted reach. Your discoveries will be recorded in the Field Codex and Vault."
+    "Beyond the first crossing",
+    "Your first outward jump begins the open expedition. The Pioneer provides optional leads: explore formations, recover signals, research findings, build a supply network and meet cultures. There is no mandatory conquest or single story route."
   ]
 ];
       const tutorialObjectives = [
   {
     "title": "First passage",
     "action": "Claim Redglass Shelf",
-    "text": "Hold THRUST while locked to First Anchorage to build momentum without using fuel. Aim your departure toward Redglass Shelf and tap RELEASE. Follow the marker, BRAKE, then LOCK. Scan the formation before claiming it.",
+    "text": "WHY: We need a supply foothold. From First Anchorage, hold THRUST while locked to gain orbital momentum for free, then RELEASE toward Redglass Shelf. Steer, BRAKE on approach, LOCK, Scan and Claim. That claim becomes your first working outpost.",
     "menu": "planets",
     "target": "Mars"
   },
   {
     "title": "Vessel systems",
     "action": "Upgrade the Starling",
-    "text": "Return to First Anchorage and tap LOCK. Open Menu → Vessel & designs → Vessel upgrades. Choose an affordable improvement at the factory.",
+    "text": "WHY: Better propulsion and handling will make longer passages safer. Return to First Anchorage and LOCK. Open Command → Vessel & designs → Vessel upgrades. Purchase one affordable improvement at the factory.",
     "menu": "upgrades",
     "target": "Earth"
   },
   {
     "title": "Working outpost",
     "action": "Develop Redglass Shelf",
-    "text": "Return to Redglass Shelf and lock orbit. Open Menu → Vessel & designs → Formation upgrades. Raise Redglass Shelf to level 2. Gather settlement output in Cargo if needed.",
+    "text": "WHY: Outposts produce materials for future travel and research. Return to Redglass Shelf, LOCK, and open Command → Vessel & designs → Formation upgrades. Develop the shelf to level 2; collect accumulated output in Cargo if supplies are low.",
     "menu": "upgrades",
     "target": "Mars"
   },
   {
     "title": "Field observation",
     "action": "Survey Violet Furnace",
-    "text": "Follow the Violet Furnace marker. When the Scan action appears, tap it to record the formation. You do not need to claim this site.",
+    "text": "WHY: Not every formation should be claimed. Follow Violet Furnace, then Scan when in range. Record its field properties without occupying it. Observations also build the Field Codex and unlock research milestones.",
     "menu": "planets",
     "target": "Venus"
   },
   {
     "title": "Expedition foundation",
     "action": "Build the Pioneer",
-    "text": "Return to First Anchorage and lock orbit. Open Menu → Pioneer project and build the Pioneer. Your training reserve covers construction.",
+    "text": "WHY: One small vessel cannot sustain a long expedition. Return to First Anchorage and LOCK. Open Command → Pioneer to construct your mobile headquarters; the protected training reserve covers missing materials.",
     "menu": "frigate",
     "target": "Earth"
   },
   {
     "title": "Rendezvous",
     "action": "Dock with the Pioneer",
-    "text": "Follow the Pioneer marker, approach slowly and tap LOCK. You are ready to cross when your vessel is orbiting the Pioneer.",
+    "text": "WHY: The Pioneer becomes your refueling point and crossing hub. Follow its marker, approach slowly and tap LOCK. From Command → Pioneer you can access crew, fleet missions, research Vault, expeditions and upgrades.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   },
   {
     "title": "Beyond First Reach",
     "action": "Open your first crossing",
-    "text": "While locked to the Pioneer, tap Cross Outward. Your next reach is unexplored.",
+    "text": "WHY: Your expedition can now leave the protected anchorage. While LOCKED to the Pioneer, choose Cross Outward. Beyond the first crossing, activities are optional: study unfamiliar formations, rescue signals, equip crew, dispatch fleet missions, and establish cultural accords.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   }
@@ -19939,13 +19971,42 @@
       }
       // END NINEFOLD EXPEDITION THREADS
 
+      // BEGIN PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
+      // Post-Pioneer mechanics are introduced on demand. This intentionally
+      // does not mutate stages or show another flight-blocking tutorial modal.
+      function expeditionPurposeHtml(){
+        const training=!!game.system?.isTutorial,
+          archiveCount=Object.keys(game.codex||{}).length;
+        if(training) return '<details class="field-brief"><summary>Why are we here?</summary><p>The crossing near World Five was successful, but the return route is uncertain. Establish an anchored supply chain, survey safe passages and build the Pioneer before exploring further.</p></details>';
+        return '<details class="field-brief"><summary>Expedition purpose & next systems</summary>'+
+          '<p>You crossed into the Between near the Fractured Meridian. The expedition is gathering a reliable field record and a network of safe passages. You decide which leads to follow.</p>'+
+          '<div class="field-brief-links">'+
+          btn("Survey & discover","openSection","explore")+
+          btn("Fleet & crew","openFrigateTab","fleet")+
+          btn("Expedition leads","openFrigateTab","expeditions")+
+          btn("Archive & research","openFrigateTab","vault")+
+          btn("Culture & contact","openSection","civilizations")+
+          btn("Flight manual","openSection","guide")+
+          '</div><p>'+archiveCount+' field records saved. None of these activities require constant notifications or a forced story path.</p></details>';
+      }
+      function pioneerFirstStepsHtml(){
+        return '<details class="field-brief"><summary>How the Pioneer works</summary>'+
+          '<p>The Pioneer is your mobile base: Dock to refuel and cross into new reaches. Fleet escorts run timed missions; Crew improves specialties; Expeditions provide optional objectives; the Vault archives unusual discoveries. Base upgrades improve these systems. Independent cultures remain independent.</p>'+
+          '<div class="field-brief-links">'+btn("Fleet missions","openFrigateTab","missions")+
+          btn("Crew roles","openFrigateTab","crew")+btn("Expeditions","openFrigateTab","expeditions")+
+          btn("Vault research","openFrigateTab","vault")+btn("Base upgrades","openFrigateTab","upgrades")+
+          '</div></details>';
+      }
+      // END PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
+
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
         ui.menuContent.innerHTML=guidedTutorialCard()+
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
           '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
-          ninefoldIdentityBrief()+
+          expeditionPurposeHtml()+
+          '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
             ["Explore","Formations, signals, discoveries and crossings","openSection","explore","explore"],
@@ -21318,8 +21379,9 @@
           '</h4></div><span class="tag rarity-unusual">' +
           (orbitingFrigate() ? "Docked" : "Remote") +
           '</span></div><p>Mobile headquarters • '+esc(game.system?.name||"Uncharted")+'</p>' +
+          '<details class="pioneer-preview-fold"><summary>View Pioneer hull</summary>' +
           cosmeticPreviewHtml("frigate", game.frigate.skin, "Pioneer") +
-          '</div>' +
+          '</details></div>' +
           '<div class="pioneer-flight-deck"><span class="command-kicker">FLIGHT DECK</span><h4>What would you like to do?</h4><p>'+
           (orbitingFrigate()?"Docked and ready. Replenish supplies or begin an expedition.":"Remote link active. Locate and lock orbit for onboard services.")+
           '</p><div class="pioneer-primary-actions">'+
@@ -21327,7 +21389,8 @@
           (orbitingFrigate()&&game.ship.fuel<game.ship.maxFuel*.94?btn("Refuel Starling","refuel"):"")+
           ""+
           '</div></div>'+
-          '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer directory</h4>'+
+          pioneerFirstStepsHtml()+
+          '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
           '<details class="pioneer-command-details"><summary>Base details and settings</summary>' +
@@ -21412,6 +21475,12 @@
         else if (tab === "cosmetics")
           html += routeDirectory([["Pioneer designs","Browse and equip hulls","setMenuTab","cosmetics|frigate","pioneer"],["Fleet designs","Customize escorts","setMenuTab","cosmetics|fleet","fleet"],["All designs","Starling, trails and complete sets","openSection","cosmetics","layers"]]);
         else html += overview;
+        if(tab!=="overview"){
+          const sectionLabel={expeditions:"Expeditions",crew:"Crew",fleet:"Fleet",shipyard:"Shipyard",
+            missions:"Fleet missions",history:"Fleet history",vault:"Vault",upgrades:"Base upgrades",cosmetics:"Appearance"}[tab]||"Pioneer";
+          html='<div class="pioneer-subnav">'+btn("Pioneer overview","openFrigateTab","overview")+
+            '<span>'+esc(sectionLabel)+'</span></div>'+html;
+        }
         ui.menuContent.innerHTML = html;
       }
       function cosmeticPreviewHtml(kind, key, label = "Live hull preview") {
@@ -23562,6 +23631,8 @@
         if (ui.objectivePill && ui.objectivePillTitle && ui.objectivePillSub) {
           const tutor = !!game.system.isTutorial && game.missionStage < tutorialObjectives.length && game.settings.tutorialTips!=="Off";
           ui.objectivePill.classList.toggle("training",tutor);
+          const contextual = tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
+          ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
           ui.objectivePillTitle.textContent = betweenDisplayText(nba.title);
           ui.objectivePillSub.textContent = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub) : nba.sub);
@@ -25015,6 +25086,7 @@
         const seed=Number(system?.seed)||1,quality=settings.graphics||"High",
           low=quality==="Low"||settings.performanceMode==="Battery Saver";
         return {family,form:forms[family]??5,seed,
+          variant:(Math.imul((seed^0x71b39d)>>>0,2654435761)>>>0)%5,
           count:low?3:quality==="Medium"?6:10,
           sheets:low?1:quality==="Medium"?2:3,
           highlight:low?.11:.24};
@@ -25033,11 +25105,11 @@
             const anchorY=h*(.26+depth*.52),scale=1.1-depth*.56;
             for(let i=0;i<count;i++){
               const n=layer*43+i*7,side=i%2?-1:1,
-                x=w*(.5+side*(.18+r(n)*.55)),
-                y=anchorY+(r(n+1)-.5)*h*.5,
+                x=w*(.5+side*(.14+r(n)*.52+p.variant*.021)),
+                y=anchorY+(r(n+1)-.5)*h*(.38+p.variant*.035),
                 width=span*(.11+r(n+2)*.22)*scale,
                 height=span*(.18+r(n+3)*.34)*scale,
-                lean=(r(n+4)-.5)*width*.4;
+                lean=(r(n+4)-.5)*width*(.25+p.variant*.055);
               const profile=p.form,points=[];
               if(profile===2||profile===6){
                 // Prism plates and crossing seams.
@@ -25088,6 +25160,46 @@
         }finally{c.restore();}
       }
       // END PASS 96 — FLIGHT REALM ARCHITECTURE
+      // BEGIN PASS 103 — REACH SIGNATURES (COSMETIC, SAVE-NEUTRAL)
+      function reachSceneSignature(system){
+        const seed=Number(system?.seed)||1,
+          hash=Math.imul((seed^0x71b39d)>>>0,2654435761)>>>0;
+        return {variant:hash%5,slant:((hash>>>8)%101-50)/100,
+          aperture:((hash>>>17)%100)/100,glow:((hash>>>24)%96)/96};
+      }
+      function paintReachSignature(c,w,h,system,settings={}){
+        if(!system||system.isTutorial||!w||!h)return;
+        const p=reachSceneSignature(system),
+          low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver",
+          span=Math.max(w,h),edge=p.variant%2===0?w*.14:w*.85,
+          cy=h*(.24+p.aperture*.52),count=low?1:settings.graphics==="Medium"?2:3,
+          hue=[31,183,260,114,328][p.variant]+Math.round(p.glow*18);
+        c.save();
+        try{
+          const fog=c.createRadialGradient(edge,cy,0,edge,cy,span*(.4+p.aperture*.22));
+          fog.addColorStop(0,"hsla("+hue+",46%,28%,.14)");
+          fog.addColorStop(.48,"hsla("+hue+",40%,16%,.055)");
+          fog.addColorStop(1,"rgba(0,0,0,0)");
+          c.fillStyle=fog;c.fillRect(0,0,w,h);c.lineCap="round";
+          for(let i=0;i<count;i++){
+            const side=p.variant%2===0?-1:1,baseX=side===-1?-w*.1:w*1.1,
+              y=h*(.11+i*.32+p.slant*.075),
+              reach=w*(.24+i*.08+p.aperture*.09),
+              endX=baseX-side*reach,line=c.createLinearGradient(baseX,y,endX,y+h*.08);
+            line.addColorStop(0,"hsla("+hue+",38%,76%,0)");
+            line.addColorStop(.5,"hsla("+hue+",38%,76%,"+(low?.06:.11)+")");
+            line.addColorStop(1,"hsla("+hue+",38%,76%,0)");
+            c.strokeStyle=line;c.lineWidth=.7+i*.28;c.beginPath();c.moveTo(baseX,y);
+            if(p.variant===1||p.variant===3)
+              c.bezierCurveTo(baseX-side*reach*.28,y-h*.24,endX+side*reach*.3,y+h*.18,endX,y+h*(.02+p.slant*.07));
+            else
+              c.bezierCurveTo(baseX-side*reach*.34,y+h*.2,endX+side*reach*.26,y-h*.13,endX,y+h*(.02+p.slant*.07));
+            c.stroke();
+          }
+        }finally{c.restore();}
+      }
+      // END PASS 103 — REACH SIGNATURES
+
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -25145,6 +25257,7 @@
         paintBetweenReach(c,width,height,betweenReachArt(game.system,systemVisualThemeIndex(game.system)),sectorVisualTheme(),game.settings);
         paintImmersionSky(c,width,height,game.system,sectorVisualTheme(),game.settings);c.restore();
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
+        paintReachSignature(c,width,height,game.system,game.settings);
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
         if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
