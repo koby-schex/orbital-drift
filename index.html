@@ -6198,6 +6198,71 @@
       }
       /* END PASS 94 — NATIVE COMMAND SURFACES */
 
+      /* BEGIN PASS 96 — TOUCH-FIRST FLIGHT AND COMMAND LAYOUT */
+      /* Explicit single-line labels: earlier menu typography must never split them. */
+      button.orbit-release,button.brake,button.touch{
+        box-sizing:border-box!important;
+        align-items:center;justify-content:center;
+        white-space:nowrap!important;
+        overflow-wrap:normal!important;
+        word-break:keep-all!important;
+        hyphens:none!important;
+        text-align:center!important;
+        line-height:1!important;
+        letter-spacing:.025em!important;
+        padding:0 5px!important;
+        font-size:clamp(10px,2.7vw,12px)!important;
+        font-weight:750!important;
+        font-variant-ligatures:none;
+        text-overflow:clip;
+        overflow:hidden;
+      }
+      button.orbit-release.show,button.brake.show{display:flex!important;}
+      button.orbit-release{width:max(78px,var(--releaseSize))!important;min-width:78px!important;}
+      button.brake{width:max(68px,var(--brakeSize))!important;min-width:68px!important;}
+      button.touch{min-width:78px!important;}
+      body.menu-open .menu,body.menu-section-open .menu{
+        background:linear-gradient(180deg,#0a121a,#080e17)!important;
+      }
+      @media(max-width:900px){
+        button.touch{display:flex!important;}
+        /* Full-width, native-feeling command sheet, not a floating desktop window. */
+        .menu{
+          left:0!important;right:0!important;top:auto!important;
+          bottom:0!important;width:100vw!important;max-width:none!important;
+          max-height:calc(100dvh - var(--safeTop) - 10px)!important;
+          border-radius:16px 16px 0 0!important;
+          padding:0 14px calc(14px + var(--safeBottom))!important;
+          overflow-x:hidden!important;overscroll-behavior:contain;
+        }
+        .menu-head{
+          margin:0 -14px 4px!important;
+          padding:15px 14px 11px!important;
+          position:sticky!important;top:0!important;
+          border-radius:16px 16px 0 0!important;
+        }
+        .menu-nav{margin:0 -14px!important;padding:7px 14px!important;}
+        .menu .content{padding-top:8px!important;}
+        .menu .route-row{min-height:58px!important;}
+        .menu .route-row,.menu .card,.menu .log{overflow-wrap:anywhere;}
+        .menu :is(button,h3,.route-row,.card,.log){
+          max-width:100%;min-width:0;box-sizing:border-box;
+        }
+        button.orbit-release{right:12px!important;}
+        button.touch{right:12px!important;}
+        button.brake{right:98px!important;}
+      }
+      @media(max-width:380px){
+        button.orbit-release{font-size:10px!important;width:76px!important;min-width:76px!important;}
+        button.brake{font-size:10px!important;width:66px!important;min-width:66px!important;right:94px!important;}
+        button.touch{font-size:10px!important;min-width:76px!important;}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .menu{transition:none!important;}
+      }
+      /* END PASS 96 — TOUCH-FIRST FLIGHT AND COMMAND LAYOUT */
+
+
 
 
 </style>
@@ -23283,7 +23348,7 @@
             canShowOrbit && !!game.ship?.orbitLocked,
           );
           const charge = Math.round(orbitMomentum(s.lockCharge));
-          ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE\n"+charge+"%" : "LOCK";
+          ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE" : "LOCK";
           ui.orbitRelease.style.setProperty("--orbit-charge",charge+"%");
           ui.touchThrust.textContent = "THRUST";
           ui.touchThrust.setAttribute("aria-label",s.orbitLocked?"Thrust in orbit without fuel":"Thrust vessel");
@@ -24821,6 +24886,90 @@
       // END PASS 91 — SEEDED REACH ARCHITECTURE
 
 
+
+      // BEGIN PASS 96 — FLIGHT REALM ARCHITECTURE
+      // Distinct interstitial silhouettes are baked into cached sky canvases.
+      // No added planets, canon objects, gameplay collisions or frame-by-frame geometry.
+      function flightRealmArchitectureProfile(system,settings={}){
+        const family=system?.specialType||system?.archetype?.key||"voidRim";
+        const forms={innerForge:0,gasFrontier:1,crystalReach:2,bioCluster:3,
+          ancientArchive:4,voidRim:5,parallel:6,cosmicSpirit:7};
+        const seed=Number(system?.seed)||1,quality=settings.graphics||"High",
+          low=quality==="Low"||settings.performanceMode==="Battery Saver";
+        return {family,form:forms[family]??5,seed,
+          count:low?3:quality==="Medium"?6:10,
+          sheets:low?1:quality==="Medium"?2:3,
+          highlight:low?.11:.24};
+      }
+      function paintFlightRealmArchitecture(c,w,h,system,settings={}){
+        if(!system||!w||!h)return;
+        const p=flightRealmArchitectureProfile(system,settings),
+          r=(n)=>reachFidelityRandom(p.seed,n+3019),
+          span=Math.max(w,h);
+        c.save();
+        try{
+          // Each depth sheet uses a different perspective origin and scale;
+          // lateral openings preserve navigational visibility around the ship.
+          for(let layer=p.sheets-1;layer>=0;layer--){
+            const depth=layer/(p.sheets||1),count=Math.max(2,Math.ceil(p.count/(layer+1)));
+            const anchorY=h*(.26+depth*.52),scale=1.1-depth*.56;
+            for(let i=0;i<count;i++){
+              const n=layer*43+i*7,side=i%2?-1:1,
+                x=w*(.5+side*(.18+r(n)*.55)),
+                y=anchorY+(r(n+1)-.5)*h*.5,
+                width=span*(.11+r(n+2)*.22)*scale,
+                height=span*(.18+r(n+3)*.34)*scale,
+                lean=(r(n+4)-.5)*width*.4;
+              const profile=p.form,points=[];
+              if(profile===2||profile===6){
+                // Prism plates and crossing seams.
+                points.push([-width*.65,height*.24],[-width*.3,-height*.6],
+                  [width*.16,-height],[width*.58,-height*.15],[width*.45,height*.65],
+                  [-width*.08,height*.9]);
+              }else if(profile===3||profile===7){
+                // Suspended membranes: curved and asymmetric, never round planets.
+                points.push([-width*.9,height*.12],[-width*.55,-height*.68],
+                  [width*.12,-height*.85],[width*.74,-height*.31],
+                  [width*.42,height*.43],[-width*.24,height*.67]);
+              }else if(profile===4){
+                // Layered, unclassified archive terraces.
+                points.push([-width*.88,height*.63],[-width*.78,-height*.28],
+                  [-width*.34,-height*.28],[-width*.34,-height*.75],
+                  [width*.17,-height*.75],[width*.17,-height*.4],
+                  [width*.75,-height*.4],[width*.8,height*.62]);
+              }else if(profile===1){
+                points.push([-width,height*.15],[-width*.67,-height*.2],
+                  [width*.3,-height*.38],[width*.9,-height*.02],
+                  [width*.44,height*.34],[-width*.38,height*.7]);
+              }else if(profile===5){
+                points.push([-width*.9,height*.2],[-width*.15,-height*.7],
+                  [width*.25,-height*.52],[width*.65,height*.75]);
+              }else{
+                points.push([-width*.85,height*.7],[-width*.65,-height*.2],
+                  [-width*.16,-height*.85],[width*.22,-height*.62],
+                  [width*.84,height*.17],[width*.47,height*.84]);
+              }
+              c.save();c.translate(x,y);c.rotate(lean/width*.16);
+              const shade=c.createLinearGradient(-width,-height,width,height);
+              shade.addColorStop(0,layer===0?"rgba(131,144,148,.29)":"rgba(77,89,105,.15)");
+              shade.addColorStop(.37,"rgba(13,24,36,.36)");
+              shade.addColorStop(1,"rgba(1,5,13,.89)");
+              c.beginPath();points.forEach(([px,py],j)=>j?c.lineTo(px,py):c.moveTo(px,py));
+              c.closePath();c.fillStyle=shade;c.fill();
+              c.strokeStyle=layer===0?"rgba(199,180,143,.21)":"rgba(132,160,164,.11)";
+              c.lineWidth=Math.max(.6,span*.00065);c.stroke();
+              if(p.form!==5){
+                c.beginPath();c.moveTo(points[0][0],points[0][1]);
+                c.lineTo(points[2][0],points[2][1]);
+                c.lineTo(points[4][0],points[4][1]);
+                c.strokeStyle="rgba(211,195,163,.12)";c.stroke();
+              }
+              c.restore();
+            }
+          }
+        }finally{c.restore();}
+      }
+      // END PASS 96 — FLIGHT REALM ARCHITECTURE
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -24879,6 +25028,7 @@
         paintImmersionSky(c,width,height,game.system,sectorVisualTheme(),game.settings);c.restore();
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
+        if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
         vignette.addColorStop(0, "rgba(0,3,9,0)"); vignette.addColorStop(1, "rgba(0,3,9,.4)");
         c.fillStyle = vignette; c.fillRect(0, 0, width, height);
