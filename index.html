@@ -25086,7 +25086,7 @@
         const seed=Number(system?.seed)||1,quality=settings.graphics||"High",
           low=quality==="Low"||settings.performanceMode==="Battery Saver";
         return {family,form:forms[family]??5,seed,
-          variant:reachSceneSignature(system).variant,
+          variant:(Math.imul((seed^0x71b39d)>>>0,2654435761)>>>0)%5,
           count:low?3:quality==="Medium"?6:10,
           sheets:low?1:quality==="Medium"?2:3,
           highlight:low?.11:.24};
