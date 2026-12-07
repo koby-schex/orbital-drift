@@ -18414,6 +18414,38 @@
         }
         return out;
       }
+      // BEGIN PASS 117 — EVIDENCE-INFORMED ENCOUNTERS
+      const ENCOUNTER_FIELD_EVIDENCE=Object.freeze({
+        innerForge:{name:"Thermal context",resource:"Alloy"},
+        gasFrontier:{name:"Current context",resource:"Helium3"},
+        crystalReach:{name:"Refraction context",resource:"Crystal"},
+        bioCluster:{name:"Living-pattern context",resource:"BioGel"},
+        ancientArchive:{name:"Archive context",resource:"DataCores"},
+        voidRim:{name:"Silence context",resource:"DataCores"},
+        parallel:{name:"Phase context",resource:"Crystal"},
+        cosmicSpirit:{name:"Luminous context",resource:"DataCores"}
+      });
+      function encounterFieldEvidence(system,history){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key,
+          spec=ENCOUNTER_FIELD_EVIDENCE[family];
+        if(!spec||!Array.isArray(history))return null;
+        if(!history.some(record=>record&&record.destination===family&&
+          record.source!==family&&Object.hasOwn(ENCOUNTER_FIELD_EVIDENCE,record.source)))
+          return null;
+        return {family,name:spec.name,reward:{[spec.resource]:3}};
+      }
+      function applyEncounterFieldEvidence(reward,evidence){
+        const result={...reward};
+        if(!evidence)return result;
+        for(const [key,value] of Object.entries(evidence.reward)){
+          const n=Number(value);
+          if(Number.isFinite(n)&&n>0&&n<=3)
+            result[key]=Math.max(0,Number(result[key])||0)+n;
+        }
+        return result;
+      }
+      // END PASS 117 — EVIDENCE-INFORMED ENCOUNTERS
       function openExplorationEncounter() {
         const n = nearestSectorEvent();
         if (!n || n.d > 115) return toast("Move closer to the signal.");
@@ -18445,7 +18477,8 @@
           template.chapter || "Exploration Encounter";
         ui.encounterTitle.textContent = betweenDisplayText(template.title);
         ui.encounterSummary.textContent = betweenDisplayText(template.summary);
-        const rep = Number(encounterState().reputation[template.faction] || 0);
+        const rep = Number(encounterState().reputation[template.faction] || 0),
+          fieldEvidence=encounterFieldEvidence(game.system,worldEventState().fieldIntelligenceHistory);
         ui.encounterContext.innerHTML =
           '<div class="chip"><b>Sector</b><br>' +
           esc(betweenSectorName(game.system.name)) +
@@ -18459,7 +18492,10 @@
           ) +
           '</div><div class="chip"><b>Decoded Mystery</b><br>' +
           esc(profile?.name || "Unknown Signal") +
-          "</div>";
+          "</div>" +
+          (fieldEvidence?'<div class="chip"><b>Verified Field Evidence</b><br>'+
+            esc(fieldEvidence.name+" · +3 "+label(Object.keys(fieldEvidence.reward)[0]))+
+            "</div>":"");
         ui.encounterChoices.innerHTML = template.choices
           .map((choice, index) => {
             const requirement = encounterRequirementState(choice.requirement),
@@ -18468,7 +18504,8 @@
                 Number(profile?.insightChoice) === Number(index),
               reason = requirement.met
                 ? encounterRewardPreview(choice) +
-                  (insight ? " • Decoded reward +25%" : "")
+                  (insight ? " • Decoded reward +25%" : "") +
+                  (fieldEvidence ? " • Verified field evidence: +3 "+label(Object.keys(fieldEvidence.reward)[0]) : "")
                 : "Locked • " + requirement.label;
             return (
               '<button class="encounter-choice ' +
@@ -18517,7 +18554,9 @@
             !!event.mysteryScanned &&
             Number(profile?.insightChoice) === Number(choiceIndex),
           baseReward = scaledEncounterReward(outcome.reward || {}),
-          reward = usedInsight ? scaleReward(baseReward, 1.25) : baseReward;
+          fieldEvidence=encounterFieldEvidence(game.system,worldEventState().fieldIntelligenceHistory),
+          reward = applyEncounterFieldEvidence(
+            usedInsight ? scaleReward(baseReward, 1.25) : baseReward,fieldEvidence);
         Object.entries(reward).forEach(
           ([key, amount]) =>
             (game.resources[key] = (game.resources[key] || 0) + amount),
@@ -18566,6 +18605,7 @@
           choice: choice.label,
           result: outcome.result || "Decision recorded.",
           reward,
+          fieldEvidence:fieldEvidence?.name||null,
           reputation: repChanges,
           sector: game.system.name,
           time: Date.now(),
@@ -18630,6 +18670,7 @@
                 : "No damage",
           ],
           ["Captain's Log", "Encounter archived"],
+          ...(fieldEvidence?[["Field evidence",fieldEvidence.name+" · +3 "+label(Object.keys(fieldEvidence.reward)[0])]]:[]),
           ...(nextLead?[["Next investigation","A cross-reach lead is recorded. Decode a signal in a different reach."]]:[]),
           [
             "Mystery Insight",
