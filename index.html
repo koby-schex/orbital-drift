@@ -18338,21 +18338,39 @@
         }
         return { met: true, label: "Available" };
       }
-      function encounterRewardPreview(choice) {
-        const reward = fmt(choice?.outcome?.reward || {}),
-          rep = Object.entries(choice?.outcome?.reputation || {})
-            .filter(([, value]) => value)
-            .map(
-              ([key, value]) =>
-                (encounterFactions[key]?.short || label(key)) +
-                " " +
-                (value > 0 ? "+" : "") +
-                value,
-            )
-            .join(" • ");
-        return [reward ? "Possible: " + reward : "No resource reward", rep]
-          .filter(Boolean)
-          .join(" • ");
+      // BEGIN PASS 118 — ENCOUNTER DECISION CLARITY
+      // One source of truth for actual rewards, displayed before the decision.
+      function encounterChoiceEffects(choice,decoded,evidence,scaleBase,scaleInsight,applyEvidence,coalitionProtection=false){
+        const outcome=choice?.outcome||{},
+          base=scaleBase(outcome.reward||{}),
+          reward=applyEvidence(decoded?scaleInsight(base,1.25):base,evidence),
+          cost=Object.fromEntries(Object.entries(choice?.cost||{})
+            .filter(([,v])=>Number.isFinite(v)&&v>0)),
+          reputation=Object.fromEntries(Object.entries(outcome.reputation||{})
+            .filter(([,v])=>Number.isFinite(v)&&v!==0)),
+          rawHull=Number(outcome.hullDelta||0),
+          hull=rawHull<0&&coalitionProtection?Math.ceil(rawHull*.5):rawHull,
+          fuelPct=Number.isFinite(outcome.fuelPct)?outcome.fuelPct:0;
+        return {reward,cost,reputation,hull,fuelPct,decoded};
+      }
+      function encounterChoiceSummary(effects){
+        const formatReputation=Object.entries(effects.reputation)
+          .map(([key,value])=>(encounterFactions[key]?.short||label(key))+
+            " "+(value>0?"+":"")+value).join(", ");
+        return [
+          Object.keys(effects.cost).length?"Cost: "+fmt(effects.cost):"",
+          Object.keys(effects.reward).length?"Reward: "+fmt(effects.reward):"No resource reward",
+          formatReputation?"Standing: "+formatReputation:"",
+          effects.hull?"Hull "+(effects.hull>0?"+":"")+effects.hull:"",
+          effects.fuelPct?"Fuel recovery: "+Math.round(effects.fuelPct*100)+"%":"",
+          effects.decoded?"Decoded insight: +1 faction standing":"",
+        ].filter(Boolean).join(" • ");
+      }
+      // END PASS 118 — ENCOUNTER DECISION CLARITY
+      function encounterRewardPreview(choice,decoded=false,evidence=null) {
+        return encounterChoiceSummary(encounterChoiceEffects(
+          choice,decoded,evidence,scaledEncounterReward,scaleReward,
+          applyEncounterFieldEvidence,encounterState().unlockedPerks.has("coalition")));
       }
       function reputationRank(value = 0) {
         if (value >= 8) return "Allied";
@@ -18503,9 +18521,8 @@
                 !!event.mysteryScanned &&
                 Number(profile?.insightChoice) === Number(index),
               reason = requirement.met
-                ? encounterRewardPreview(choice) +
-                  (insight ? " • Decoded reward +25%" : "") +
-                  (fieldEvidence ? " • Verified field evidence: +3 "+label(Object.keys(fieldEvidence.reward)[0]) : "")
+                ? encounterRewardPreview(choice,insight,fieldEvidence) +
+                  (fieldEvidence ? " • Verified field evidence included" : "")
                 : "Locked • " + requirement.label;
             return (
               '<button class="encounter-choice ' +
@@ -18553,17 +18570,16 @@
           usedInsight =
             !!event.mysteryScanned &&
             Number(profile?.insightChoice) === Number(choiceIndex),
-          baseReward = scaledEncounterReward(outcome.reward || {}),
           fieldEvidence=encounterFieldEvidence(game.system,worldEventState().fieldIntelligenceHistory),
-          reward = applyEncounterFieldEvidence(
-            usedInsight ? scaleReward(baseReward, 1.25) : baseReward,fieldEvidence);
+          effects=encounterChoiceEffects(choice,usedInsight,fieldEvidence,
+            scaledEncounterReward,scaleReward,applyEncounterFieldEvidence,
+            state.unlockedPerks.has("coalition")),
+          reward=effects.reward;
         Object.entries(reward).forEach(
           ([key, amount]) =>
             (game.resources[key] = (game.resources[key] || 0) + amount),
         );
-        let hullChange = Number(outcome.hullDelta || 0);
-        if (hullChange < 0 && state.unlockedPerks.has("coalition"))
-          hullChange = Math.ceil(hullChange * 0.5);
+        let hullChange=effects.hull;
         if (hullChange && game.ship)
           game.ship.hull = clamp(
             (game.ship.hull || HULL_MAX) + hullChange,
