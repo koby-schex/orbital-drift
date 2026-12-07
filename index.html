@@ -15500,6 +15500,7 @@
           addActivity("discovery",study.name+" completed",study.task+" • "+fmt(reward));
           toast("Flight study filed • "+fmt(reward));
           saveGame(false);
+          awardFieldSynthesis(system);
           return {completed:true,reward};
         }
         // Persist meaningful progress thresholds, not every animation frame.
@@ -15521,6 +15522,87 @@
           '. Optional field observation; no new lore assumptions.</span></div></details>';
       }
       // END PASS 114 — REACH FLIGHT STUDIES
+      // BEGIN PASS 115 — CROSS-REACH FIELD SYNTHESIS
+      // Cross-reference piloting and survey observations within the *same*
+      // reach. Family claims are unique across the journey, even if generated
+      // systems revisit the same biome.
+      const FIELD_SYNTHESIS_MILESTONES=Object.freeze([
+        {families:2,cores:12},
+        {families:4,cores:20},
+        {families:6,cores:32}
+      ]);
+      function fieldSynthesisStatus(system,flightRecords,discoveryKeys,dossier){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key;
+        if(!REACH_FLIGHT_STUDIES[family])return null;
+        const systemKey=systemEventKey(system),
+          flight=flightRecords?.[systemKey],
+          familyKey="field-synthesis-family:"+family,
+          completed=Array.isArray(discoveryKeys)&&discoveryKeys.includes(familyKey);
+        return {family,familyKey,flightDone:flight?.claimed===true,
+          dossierDone:dossier?.family===family&&dossier?.claimed===true,
+          completed};
+      }
+      function fieldSynthesisProgress(discoveryKeys){
+        const keys=new Set(Array.isArray(discoveryKeys)?discoveryKeys:[]);
+        const families=Object.keys(REACH_FLIGHT_STUDIES).filter(
+          family=>keys.has("field-synthesis-family:"+family));
+        const next=FIELD_SYNTHESIS_MILESTONES.find(
+          award=>!keys.has("field-synthesis-milestone:"+award.families))||null;
+        return {families,next};
+      }
+      function awardFieldSynthesis(system=game.system){
+        const vault=vaultState(),keys=vault.discoveryKeys,
+          status=fieldSynthesisStatus(system,worldEventState().fieldFlights,
+            keys,livingReachDossier(system));
+        if(!status||status.completed||!status.flightDone||!status.dossierDone)
+          return null;
+        // Claim markers precede all payouts: re-entry and restored saves cannot
+        // mint the same family or milestone rewards more than once.
+        keys.push(status.familyKey);
+        const study=REACH_FLIGHT_STUDIES[status.family],
+          reward={DataCores:8};
+        if(study.resource!=="DataCores")reward[study.resource]=4;
+        const progress=fieldSynthesisProgress(keys),milestones=[];
+        for(const item of FIELD_SYNTHESIS_MILESTONES){
+          if(progress.families.length<item.families)continue;
+          const marker="field-synthesis-milestone:"+item.families;
+          if(keys.includes(marker))continue;
+          keys.push(marker);
+          reward.DataCores+=item.cores;
+          milestones.push(item.families);
+        }
+        grantReward(reward,"Cross-reach field synthesis");
+        addActivity("discovery","Field synthesis · "+status.family,
+          "Flight and survey records reconciled • "+fmt(reward));
+        toast("Combined field report filed • "+fmt(reward));
+        saveGame(false);
+        return {family:status.family,reward,milestones};
+      }
+      function fieldSynthesisHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const vault=vaultState(),keys=vault.discoveryKeys,
+          dossier=livingReachDossier(system),
+          status=fieldSynthesisStatus(system,worldEventState().fieldFlights,keys,dossier);
+        if(!status)return "";
+        const progress=fieldSynthesisProgress(keys),
+          next=progress.next,
+          report=status.completed?"Family report archived":
+            (status.flightDone?"Flight recorded":"Complete the local flight study")+
+            " · "+(status.dossierDone?"Survey recorded":"Complete the local survey assignment"),
+          milestone=next
+            ? "Next milestone: "+progress.families.length+" / "+next.families+
+              " distinct families · +"+next.cores+" DataCores"
+            : "All cross-reach synthesis milestones archived";
+        return '<details class="field-brief"><summary>Combined field reports · '+
+          progress.families.length+' / 8 families'+(status.completed?" ✓":"")+
+          '</summary><div class="log"><b>'+esc(report)+'</b>'+
+          '<span>Complete the flight study and survey assignment in the same reach to file one family report. Other reaches of the same family do not repeat its reward.</span>'+
+          '<span>'+esc(milestone)+'</span>'+
+          '<span>Report reward: 8 DataCores'+(REACH_FLIGHT_STUDIES[status.family].resource==="DataCores"?"":" + 4 "+esc(label(REACH_FLIGHT_STUDIES[status.family].resource)))+
+          '. Milestone rewards are one-time research grants.</span></div></details>';
+      }
+      // END PASS 115 — CROSS-REACH FIELD SYNTHESIS
       function reachFieldProtocolHtml(system=game.system){
         const p=reachFieldProtocol(system);
         if(!p)return "";
@@ -15782,6 +15864,7 @@
           game.resources[resource]=(game.resources[resource]||0)+amount;
         addActivity("discovery",dossier.title+" completed",
           dossier.task+" field study • "+fmt(reward));
+        awardFieldSynthesis(game.system);
         return reward;
       }
       function livingReachDossierHtml(){
@@ -20509,7 +20592,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+fieldSynthesisHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -22334,6 +22417,7 @@
         else if (tab === "travel") {
           html +=
             livingReachPulseHtml() +
+            fieldSynthesisHtml() +
             livingReachDossierHtml() +
             reachFlightStudyHtml() +
             reachFieldProtocolHtml() +
