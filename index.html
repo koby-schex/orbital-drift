@@ -25310,6 +25310,97 @@
       }
       // END PASS 103 — REACH SIGNATURES
 
+      // BEGIN PASS 106 — DISTINCT DIMENSIONAL VISTAS
+      // Cached environmental forms. No physical bodies, collision geometry or
+      // new Ninefold cosmology is implied by these field observations.
+      const DIMENSIONAL_VISTA_FAMILIES=Object.freeze({
+        innerForge:{form:"strata",hue:27,light:39},
+        gasFrontier:{form:"currents",hue:203,light:54},
+        crystalReach:{form:"prisms",hue:265,light:64},
+        bioCluster:{form:"filaments",hue:145,light:43},
+        ancientArchive:{form:"terraces",hue:39,light:52},
+        voidRim:{form:"void",hue:223,light:41},
+        parallel:{form:"reflections",hue:178,light:53},
+        cosmicSpirit:{form:"corona",hue:291,light:62}
+      });
+      function dimensionalVistaProfile(system,settings={}){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key,
+          def=DIMENSIONAL_VISTA_FAMILIES[family];
+        if(!def)return null;
+        const seed=(Math.imul((Number(system.seed)||1)^0x66ab19d,2246822519)>>>0),
+          low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver",
+          medium=settings.graphics==="Medium";
+        return {...def,family,seed,count:low?2:medium?3:5,
+          strands:low?1:medium?2:4,span:.31+((seed>>>12)%41)/100};
+      }
+      function paintDimensionalVista(c,w,h,system,settings={}){
+        const p=dimensionalVistaProfile(system,settings);
+        if(!p||!(w>0&&h>0))return;
+        const r=(n)=>((Math.imul(p.seed^Math.imul(n+13,0x9e3779b1),1597334677)>>>0)/4294967296),
+          span=Math.max(w,h);
+        c.save();
+        try{
+          // A family-specific negative-space composition. Different reaches
+          // don't merely recolor the same silhouettes.
+          for(let i=0;i<p.count;i++){
+            const x=w*(.08+r(i*7)*.84),y=h*(.08+r(i*7+1)*.84),
+              sz=span*(.10+r(i*7+2)*p.span),
+              a=.045+r(i*7+3)*.065,
+              tone="hsla("+p.hue+",42%,"+p.light+"%,"+a+")";
+            c.save();c.translate(x,y);c.rotate((r(i*7+4)-.5)*2.4);
+            c.lineWidth=Math.max(.65,span*.00065);c.strokeStyle=tone;
+            c.fillStyle="hsla("+p.hue+",38%,"+p.light+"%,.026)";
+            c.beginPath();
+            if(p.form==="strata"||p.form==="terraces"){
+              const tiers=p.form==="terraces"?5:3;
+              for(let t=0;t<tiers;t++){
+                const yy=-sz*.6+t*sz*.25;
+                c.moveTo(-sz*(.8-t*.09),yy);
+                c.lineTo(sz*(.62-t*.06),yy-sz*.13);
+                c.lineTo(sz*(.43-t*.07),yy+sz*.085);
+              }
+            }else if(p.form==="prisms"){
+              c.moveTo(-sz*.58,sz*.38);c.lineTo(-sz*.28,-sz*.72);
+              c.lineTo(sz*.34,-sz*.93);c.lineTo(sz*.68,-sz*.08);
+              c.lineTo(sz*.25,sz*.8);c.closePath();
+              c.moveTo(-sz*.28,-sz*.72);c.lineTo(sz*.25,sz*.8);
+              c.moveTo(sz*.34,-sz*.93);c.lineTo(-sz*.58,sz*.38);
+            }else if(p.form==="void"){
+              c.ellipse(0,0,sz*.8,sz*.25,(r(i+29)-.5),0,Math.PI*2);
+              c.moveTo(-sz*.9,-sz*.25);c.lineTo(-sz*.64,-sz*.39);
+              c.moveTo(sz*.65,sz*.34);c.lineTo(sz*.92,sz*.45);
+            }else if(p.form==="reflections"){
+              for(const dir of [-1,1]){
+                c.moveTo(dir*sz*.06,-sz*.85);c.lineTo(dir*sz*.49,-sz*.26);
+                c.lineTo(dir*sz*.20,sz*.74);
+              }
+            }else if(p.form==="corona"){
+              c.ellipse(0,0,sz*.64,sz*.31,Math.PI/5,0,Math.PI*2);
+              c.moveTo(-sz*.8,-sz*.38);c.bezierCurveTo(-sz*.24,-sz*.9,sz*.55,-sz*.65,sz*.78,-sz*.08);
+            }else if(p.form==="filaments"){
+              c.moveTo(-sz*.6,sz*.6);c.bezierCurveTo(-sz*.9,-sz*.6,sz*.06,-sz*.8,sz*.55,-sz*.65);
+              c.moveTo(-sz*.19,sz*.18);c.bezierCurveTo(sz*.22,-sz*.17,sz*.8,sz*.23,sz*.78,sz*.68);
+            }else{
+              // Pressure corridors: wide arcs that narrow to a distant vanishing region.
+              c.moveTo(-sz*.95,-sz*.4);c.bezierCurveTo(-sz*.12,-sz*.8,sz*.76,-sz*.1,sz*.91,sz*.47);
+              c.moveTo(-sz*.87,-sz*.14);c.bezierCurveTo(-sz*.09,-sz*.41,sz*.55,sz*.22,sz*.83,sz*.62);
+            }
+            c.stroke();
+            if(p.form==="prisms")c.fill();
+            c.restore();
+          }
+          // Depth haze belongs to the cached sky, never the interactive field.
+          const ax=w*(.2+(p.seed%57)/100),ay=h*(.17+((p.seed>>>9)%59)/100);
+          const glow=c.createRadialGradient(ax,ay,0,ax,ay,span*.48);
+          glow.addColorStop(0,"hsla("+p.hue+",44%,"+p.light+"%,.095)");
+          glow.addColorStop(.55,"hsla("+p.hue+",35%,"+p.light+"%,.022)");
+          glow.addColorStop(1,"rgba(0,0,0,0)");
+          c.fillStyle=glow;c.fillRect(0,0,w,h);
+        }finally{c.restore();}
+      }
+      // END PASS 106 — DISTINCT DIMENSIONAL VISTAS
+
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -25368,6 +25459,7 @@
         paintImmersionSky(c,width,height,game.system,sectorVisualTheme(),game.settings);c.restore();
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
         paintReachSignature(c,width,height,game.system,game.settings);
+        paintDimensionalVista(c,width,height,game.system,game.settings);
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
         if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
@@ -25381,8 +25473,13 @@
         const image = cinematicSky();
         if (!image) return false;
         const reduced = game.settings?.motion === "Reduced",
-          x = reduced ? 0 : Math.sin(cam.x*.0007+t*.00032)*W*.06,
-          y = reduced ? 0 : Math.cos(cam.y*.00055-t*.00026)*H*.045;
+          familyProfile=dimensionalVistaProfile(game.system,game.settings),
+          // Different depth responses are purely visual. Reduced motion
+          // disables them; flight physics and input remain unchanged.
+          speed=Math.min(1,Math.hypot(Number(game.ship?.vx)||0,Number(game.ship?.vy)||0)/80),
+          drift=familyProfile?Math.min(.035,.008+speed*.015):0,
+          x = reduced ? 0 : Math.sin(cam.x*.0007+t*.00032)*W*(.06+drift),
+          y = reduced ? 0 : Math.cos(cam.y*.00055-t*.00026)*H*(.045+drift*.6);
         const entry = cinematicArt.images.get(cinematicArtKind()), fade = reduced ? 1 : clamp((performance.now() - (entry?.readyAt || 0)) / 700, 0, 1);
         ctx.save(); ctx.globalAlpha = 0.96 * fade;
         ctx.drawImage(image, -30 + x, -30 + y, W + 60, H + 60);
