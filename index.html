@@ -12950,8 +12950,8 @@
           targetIndex = outward
             ? chooseUnchartedSystemIndex()
             : Math.max(0, Math.floor(Number(i) || 0));
-        ensureSystemIndex(targetIndex);
-        if (outward) consumeFleetJumpBoosts();
+        // Validate the destination before consuming a one-use fleet boost
+        // or mutating any route state.
         if (
           i !== null &&
           systems[targetIndex]?.nonReturnable &&
@@ -12960,6 +12960,8 @@
           return toast(
             "Parallel systems cannot be revisited. Find another black hole to enter a new one.",
           );
+        ensureSystemIndex(targetIndex);
+        if (outward) consumeFleetJumpBoosts();
         resetFlightEffects();
         currentSystemIndex = targetIndex;
         game.system = ensureFrontierCapture(systems[currentSystemIndex]);
@@ -14205,7 +14207,9 @@
         startFleetMission(mid, sid);
       }
       function completeFleetMission(id) {
-        ensureFleet();
+        // The player may open an already-completed expedition immediately
+        // after a long offline session, before the next simulation tick.
+        updateFleetMissions();
         const m = game.fleet.missions.find((x) => x.id === id);
         if (!m) return toast("Fleet mission not found.");
         if (Date.now() < m.endAt) return toast("Mission still in progress.");
@@ -15710,7 +15714,7 @@
       function scanPlanet(target = null) {
         const n = nearestSurveyTarget(),
           b = typeof target === "string" ? body(target) : n.body;
-        if (!b || b.type === "star") return toast("No planetary world is in scanner range.");
+        if (!b || b.type === "star") return toast("No surveyable formation is in scanner range.");
         const range = dist(game.ship, b) - visualRadius(b);
         if (range > 230) return toast("Move within 230u of " + fieldBodyName(b.name) + " to complete a survey scan.");
         const wasDetected = b.discovered || game.discovered.has(b.name);
@@ -18828,12 +18832,6 @@
             (a, v) => a + Math.floor(v || 0),
             0,
           );
-        if (game.ship?.fuel / game.ship?.maxFuel < 0.22)
-          return {
-            title: "Refuel soon",
-            sub: n.body ? "Nearest: " + fieldBodyName(n.body.name) : "Find a claimed formation",
-            menu: "resources",
-          };
         if (
           game.system.isTutorial &&
           game.missionStage < tutorialObjectives.length
@@ -18865,6 +18863,13 @@
             sub = orbitingFrigate() ? "Crossing ready" : "Return to Pioneer orbit";
           return { title: objective.action, sub, menu: objective.menu };
         }
+        // Tutorial objectives must remain visible even on low fuel.
+        if (game.ship?.fuel / game.ship?.maxFuel < 0.22)
+          return {
+            title: "Refuel soon",
+            sub: n.body ? "Nearest: " + fieldBodyName(n.body.name) : "Find a claimed formation",
+            menu: "resources",
+          };
         const contact=nearestFrontierContact();
         if(contact&&contact.d<320&&!game.ship.orbitLocked)return {title:"Recover "+contact.contact.name,sub:Math.round(contact.d)+"u • teal radar marker",menu:"explore"};
         if (game.majorThreat?.status === "active")
@@ -23626,6 +23631,8 @@
           };
         if (orbitingFrigate() && game.ship.fuel < game.ship.maxFuel * 0.94)
           return { label: "Refuel at Pioneer", run: refuel, show: true };
+        if (orbitingFrigate() && fleetReadyCount() > 0)
+          return { label: "Review Fleet Rewards", run: () => openFrigateTab("fleet"), show: true };
         if (orbitingFrigate())
           return {
             label: "Jump Outward",

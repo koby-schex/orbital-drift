@@ -75,12 +75,12 @@ const finish = new Function(
   ...commonNames, "applyFleetBoosts", "trackExpeditionProgress", "markMeaningfulMoment",
   "trackDaily", "playSound", "feedbackPulse", "showMissionPanel", "fmt",
   "fleetBoostSummary", "generateFleetMissions", "addActivity", "grantCrewXp",
-  finishCode + "\nreturn completeFleetMission;"
+  "updateFleetMissions", finishCode + "\nreturn completeFleetMission;"
 )(
   ...commonValues, () => {},
   (type, amount) => {if(type === "fleet") fleetProgress += amount;},
   () => {}, () => {completedDaily++;}, () => {}, () => {}, () => {},
-  value => JSON.stringify(value), () => "", () => {}, () => {}, () => {}
+  value => JSON.stringify(value), () => "", () => {}, () => {}, () => {}, () => {}
 );
 const firstRun = game.fleet.missions[0].id;
 finish(firstRun);
