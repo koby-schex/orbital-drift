@@ -6303,6 +6303,33 @@
       }
       /* END PASS 100 — MOBILE INSTRUMENT HIERARCHY */
 
+      /* BEGIN PASS 103 — QUIET NATIVE MOBILE COMMAND */
+      .field-brief {margin:9px 0;padding:11px 12px;border:1px solid rgba(192,177,147,.26);
+        border-radius:11px;background:linear-gradient(150deg,rgba(18,28,37,.96),rgba(7,14,23,.92));}
+      .field-brief summary,.pioneer-preview-fold summary {cursor:pointer;color:#e4d2ae;font-weight:700;font-size:13px;min-height:36px;display:list-item;align-content:center;}
+      .field-brief p {font-size:12px;line-height:1.5;color:#c2cbd0;margin:9px 0;}
+      .field-brief-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;}
+      .field-brief-links button {min-width:0!important;min-height:44px!important;font-size:11px!important;padding:8px!important;}
+      .pioneer-preview-fold {margin:8px 0 0;}
+      @media(max-width:900px){
+        .dock {display:none!important;}
+        .hud:not(.collapsed) {width:min(296px,calc(100vw - 100px))!important;max-height:32dvh;overflow-y:auto;}
+        .hud .mission,.hud .tracker {display:none!important;}
+        .objective-pill.field-quiet {display:none!important;}
+        .objective-pill {top:calc(58px + var(--safeTop));padding:6px 10px!important;
+          width:min(270px,calc(100vw - 145px))!important;min-height:38px;box-shadow:0 3px 15px rgba(0,0,0,.26)!important;}
+        .objective-pill #objectivePillSub {display:none!important;}
+        .menu .route-row {min-height:48px!important;padding:9px 11px!important;}
+        .menu .card,.menu .pioneer-hero,.menu .pioneer-flight-deck {padding:11px!important;}
+        .menu .pioneer-command-landing .cosmetic-preview-live {max-height:180px;overflow:hidden;}
+        .menu .pioneer-deck-directory .directory-heading {margin:10px 0 5px;}
+      }
+      @media(max-width:390px){
+        .field-brief-links {grid-template-columns:1fr;}
+        .objective-pill {width:min(185px,calc(100vw - 150px))!important;}
+      }
+      @media(prefers-reduced-motion:reduce){.field-brief summary,.pioneer-preview-fold summary{transition:none!important;}}
+      /* END PASS 103 — QUIET NATIVE MOBILE COMMAND */
 </style>
   </head>
   <body>
@@ -23592,6 +23619,8 @@
         if (ui.objectivePill && ui.objectivePillTitle && ui.objectivePillSub) {
           const tutor = !!game.system.isTutorial && game.missionStage < tutorialObjectives.length && game.settings.tutorialTips!=="Off";
           ui.objectivePill.classList.toggle("training",tutor);
+          const contextual = tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
+          ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
           ui.objectivePillTitle.textContent = betweenDisplayText(nba.title);
           ui.objectivePillSub.textContent = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub) : nba.sub);
@@ -25045,6 +25074,7 @@
         const seed=Number(system?.seed)||1,quality=settings.graphics||"High",
           low=quality==="Low"||settings.performanceMode==="Battery Saver";
         return {family,form:forms[family]??5,seed,
+          variant:reachSceneSignature(system).variant,
           count:low?3:quality==="Medium"?6:10,
           sheets:low?1:quality==="Medium"?2:3,
           highlight:low?.11:.24};
@@ -25063,11 +25093,11 @@
             const anchorY=h*(.26+depth*.52),scale=1.1-depth*.56;
             for(let i=0;i<count;i++){
               const n=layer*43+i*7,side=i%2?-1:1,
-                x=w*(.5+side*(.18+r(n)*.55)),
-                y=anchorY+(r(n+1)-.5)*h*.5,
+                x=w*(.5+side*(.14+r(n)*.52+p.variant*.021)),
+                y=anchorY+(r(n+1)-.5)*h*(.38+p.variant*.035),
                 width=span*(.11+r(n+2)*.22)*scale,
                 height=span*(.18+r(n+3)*.34)*scale,
-                lean=(r(n+4)-.5)*width*.4;
+                lean=(r(n+4)-.5)*width*(.25+p.variant*.055);
               const profile=p.form,points=[];
               if(profile===2||profile===6){
                 // Prism plates and crossing seams.
@@ -25118,6 +25148,46 @@
         }finally{c.restore();}
       }
       // END PASS 96 — FLIGHT REALM ARCHITECTURE
+      // BEGIN PASS 103 — REACH SIGNATURES (COSMETIC, SAVE-NEUTRAL)
+      function reachSceneSignature(system){
+        const seed=Number(system?.seed)||1,
+          hash=Math.imul((seed^0x71b39d)>>>0,2654435761)>>>0;
+        return {variant:hash%5,slant:((hash>>>8)%101-50)/100,
+          aperture:((hash>>>17)%100)/100,glow:((hash>>>24)%96)/96};
+      }
+      function paintReachSignature(c,w,h,system,settings={}){
+        if(!system||system.isTutorial||!w||!h)return;
+        const p=reachSceneSignature(system),
+          low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver",
+          span=Math.max(w,h),edge=p.variant%2===0?w*.14:w*.85,
+          cy=h*(.24+p.aperture*.52),count=low?1:settings.graphics==="Medium"?2:3,
+          hue=[31,183,260,114,328][p.variant]+Math.round(p.glow*18);
+        c.save();
+        try{
+          const fog=c.createRadialGradient(edge,cy,0,edge,cy,span*(.4+p.aperture*.22));
+          fog.addColorStop(0,"hsla("+hue+",46%,28%,.14)");
+          fog.addColorStop(.48,"hsla("+hue+",40%,16%,.055)");
+          fog.addColorStop(1,"rgba(0,0,0,0)");
+          c.fillStyle=fog;c.fillRect(0,0,w,h);c.lineCap="round";
+          for(let i=0;i<count;i++){
+            const side=p.variant%2===0?-1:1,baseX=side===-1?-w*.1:w*1.1,
+              y=h*(.11+i*.32+p.slant*.075),
+              reach=w*(.24+i*.08+p.aperture*.09),
+              endX=baseX-side*reach,line=c.createLinearGradient(baseX,y,endX,y+h*.08);
+            line.addColorStop(0,"hsla("+hue+",38%,76%,0)");
+            line.addColorStop(.5,"hsla("+hue+",38%,76%,"+(low?.06:.11)+")");
+            line.addColorStop(1,"hsla("+hue+",38%,76%,0)");
+            c.strokeStyle=line;c.lineWidth=.7+i*.28;c.beginPath();c.moveTo(baseX,y);
+            if(p.variant===1||p.variant===3)
+              c.bezierCurveTo(baseX-side*reach*.28,y-h*.24,endX+side*reach*.3,y+h*.18,endX,y+h*(.02+p.slant*.07));
+            else
+              c.bezierCurveTo(baseX-side*reach*.34,y+h*.2,endX+side*reach*.26,y-h*.13,endX,y+h*(.02+p.slant*.07));
+            c.stroke();
+          }
+        }finally{c.restore();}
+      }
+      // END PASS 103 — REACH SIGNATURES
+
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -25175,6 +25245,7 @@
         paintBetweenReach(c,width,height,betweenReachArt(game.system,systemVisualThemeIndex(game.system)),sectorVisualTheme(),game.settings);
         paintImmersionSky(c,width,height,game.system,sectorVisualTheme(),game.settings);c.restore();
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
+        paintReachSignature(c,width,height,game.system,game.settings);
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
         if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
