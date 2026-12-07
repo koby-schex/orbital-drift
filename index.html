@@ -14285,11 +14285,15 @@
           delete s.departureAt;
           delete s.returnStartedAt;
         }
-        Object.entries(m.reward || {}).forEach(
+        // Persisted missions must not mint malformed or unknown resources.
+        const reward = Object.fromEntries(Object.entries(m.reward || {}).filter(
+          ([k,v]) => Object.prototype.hasOwnProperty.call(game.resources,k) && Number.isSafeInteger(v) && v > 0,
+        ));
+        Object.entries(reward).forEach(
           ([k, v]) => (game.resources[k] = (game.resources[k] || 0) + v),
         );
         applyFleetBoosts(m.boost, m.match);
-        game.fleet.completed.unshift({ ...m, claimedAt: Date.now() });
+        game.fleet.completed.unshift({ ...m, reward, claimedAt: Date.now() });
         game.fleet.completed = game.fleet.completed.slice(0, 12);
         game.fleet.stats.completed++;
         if (!game.retention.firstFleetAt) game.retention.firstFleetAt = Date.now();
@@ -14319,7 +14323,7 @@
               : "Use a matching ship type next time for faster completion and stronger rewards."),
           [
             ["Ship", m.shipName],
-            ["Reward", fmt(m.reward) || "None"],
+            ["Reward", fmt(reward) || "None"],
             ["Boost", fleetBoostSummary(m.boost, m.match)],
             ["Cultural support", m.culturalSupport || "None"],
             ["Completed", String(game.fleet.stats.completed)],
@@ -15202,20 +15206,23 @@
         if(updateProduction.fleetAt===undefined||now<updateProduction.fleetAt||now-updateProduction.fleetAt>=250){
           updateProduction.fleetAt=now;updateFleetMissions();
         }
-        if (paused || titleOpen || dt <= 0) return;
+        if (paused || titleOpen || !Number.isFinite(dt) || dt <= 0) return;
         let total = 0;
         for (const name of game.captured) {
           const b = body(name);
           if (!b || b.type === "star" || !b.developed) continue;
           const gain = productionRate(b) * dt;
-          if (gain <= 0) continue;
+          if (!Number.isFinite(gain) || gain <= 0) continue;
+          const prior = unclaimedProduction[b.resource];
           unclaimedProduction[b.resource] =
-            (unclaimedProduction[b.resource] || 0) + gain;
+            (Number.isFinite(prior) && prior >= 0 ? prior : 0) + gain;
           const rg = researchProductionRate(b) * dt;
-          if (rg > 0)
+          if (Number.isFinite(rg) && rg > 0) {
+            const previousData = unclaimedProduction.DataCores;
             unclaimedProduction.DataCores =
-              (unclaimedProduction.DataCores || 0) + rg;
-          total += gain + rg;
+              (Number.isFinite(previousData) && previousData >= 0 ? previousData : 0) + rg;
+          }
+          total += gain + (Number.isFinite(rg) && rg > 0 ? rg : 0);
         }
         if (total > 0) game.captainLog.resourcesProduced += total;
       }
@@ -18401,6 +18408,8 @@
         const rescue = pioneerRescue,
           s = game.ship;
         if (!rescue || !s) return;
+        // App resumes must not advance rescue using invalid simulation deltas.
+        if (!Number.isFinite(dt) || dt <= 0) return;
         rescue.time += dt;
         if (rescue.phase === "outbound") {
           const q0 = clamp(rescue.time / rescue.duration, 0, 1),
@@ -18439,14 +18448,20 @@
             toast("Refueled. Pioneer returning to orbit.");
           }
         } else if (rescue.phase === "returning") {
-          const home = frigateHomePosition(),
-            q0 = clamp(rescue.time / rescue.duration, 0, 1),
+          const home = frigateHomePosition();
+          if (!home) return;
+          const q0 = clamp(rescue.time / rescue.duration, 0, 1),
             q = q0 * q0 * (3 - 2 * q0);
           rescue.x = rescue.startX + (home.x - rescue.startX) * q;
           rescue.y = rescue.startY + (home.y - rescue.startY) * q;
           if (q0 >= 1) {
             pioneerRescue = null;
-            placeShipAtFrigate();
+            if (!placeShipAtFrigate()) {
+              s.orbitLocked = false;
+              s.lockBody = null;
+              s.vx = 0;
+              s.vy = 0;
+            }
             saveGame(false);
             toast("Rescue complete. Starling docked and ready.");
             return;
