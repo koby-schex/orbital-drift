@@ -10814,19 +10814,20 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, pendingLead: null, fulfilledLeads: [] });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [] });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
           history: Array.isArray(raw.history) ? raw.history.slice(0, 80) : [],
           reachPulses: hydrateReachPulses(raw.reachPulses),
+          fieldFlights: hydrateReachFlightStudies(raw.fieldFlights),
           pendingLead: hydrateCrossingLead(raw.pendingLead),
           fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !Array.isArray(game.worldEvents.fulfilledLeads))
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads))
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -15425,6 +15426,101 @@
         if(rare&&p.resource!=="DataCores")out.DataCores=1;
         return out;
       }
+      // BEGIN PASS 114 — REACH FLIGHT STUDIES
+      // Small observational flight objectives; descriptions are field methods,
+      // not declarations of new Ninefold cosmological laws.
+      const REACH_FLIGHT_STUDIES=Object.freeze({
+        innerForge:{name:"Thermal departure",task:"Fly outward along a clear lane",resource:"Alloy"},
+        gasFrontier:{name:"Current tracing",task:"Traverse a clear lane sideways to the center",resource:"Helium3"},
+        crystalReach:{name:"Prism carving",task:"Turn across your travel vector while cruising",resource:"Crystal"},
+        bioCluster:{name:"Gentle passage",task:"Maintain a steady, moderate cruising speed",resource:"BioGel"},
+        ancientArchive:{name:"Measured circuit",task:"Trace a calm, tangential route",resource:"DataCores"},
+        voidRim:{name:"Quiet descent",task:"Navigate inward from the distant boundary",resource:"DataCores"},
+        parallel:{name:"Phase countersteer",task:"Steer against your existing momentum",resource:"Crystal"},
+        cosmicSpirit:{name:"Unforced observation",task:"Glide without using thrust or brake",resource:"DataCores"}
+      });
+      function hydrateReachFlightStudies(raw){
+        const out={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+        for(const [key,entry] of Object.entries(raw).slice(-80)){
+          if(key.length>90||!entry||typeof entry!=="object")continue;
+          out[key]={
+            progress:Math.max(0,Math.min(100,Number.isFinite(entry.progress)?entry.progress:0)),
+            claimed:entry.claimed===true
+          };
+          if(out[key].claimed)out[key].progress=100;
+        }
+        return out;
+      }
+      function reachFlightStudyEligible(family,ship,thrust=false,brake=false){
+        if(!REACH_FLIGHT_STUDIES[family]||!ship)return false;
+        const {x,y,vx,vy,angle}=ship;
+        if(![x,y,vx,vy,angle].every(Number.isFinite))return false;
+        const radius=Math.hypot(x,y),speed=Math.hypot(vx,vy);
+        if(radius<320||speed<1.15)return false;
+        const radial=(x*vx+y*vy)/(radius*speed);
+        const tangent=Math.abs((x*vy-y*vx)/(radius*speed));
+        const slip=Math.abs(Math.atan2(Math.sin(angle-Math.atan2(vy,vx)),
+                                      Math.cos(angle-Math.atan2(vy,vx))));
+        switch(family){
+          case "innerForge":return speed>=2.1&&radial>.66;
+          case "gasFrontier":return speed>=2.2&&tangent>.72;
+          case "crystalReach":return speed>=1.7&&slip>.35&&slip<2.6;
+          case "bioCluster":return speed>=1.3&&speed<=2.7;
+          case "ancientArchive":return speed>=1.3&&speed<=2.7&&tangent>.7;
+          case "voidRim":return speed>=1.5&&radial<-.62;
+          case "parallel":return speed>=1.5&&slip>1.1;
+          case "cosmicSpirit":return speed>=1.2&&speed<=2.5&&!thrust&&!brake;
+          default:return false;
+        }
+      }
+      function reachFlightStudyStep(system,ship,dt,thrust=false,brake=false){
+        if(!system||system.isTutorial||!ship||ship.orbitLocked||pioneerRescue
+           ||!Number.isFinite(dt)||dt<=0)return null;
+        const family=system.specialType||system.archetype?.key,
+          study=REACH_FLIGHT_STUDIES[family];
+        if(!study)return null;
+        // Reuse the exact safe open-space eligibility used by the current system.
+        // Avoid rewarding orbital approaches or slow station-keeping.
+        if(!reachFlightCurrent(system,ship,t).x&&!reachFlightCurrent(system,ship,t).y)return null;
+        const state=worldEventState(),key=systemEventKey(system);
+        const existing=state.fieldFlights[key]||{progress:0,claimed:false};
+        if(existing.claimed)return null;
+        if(!reachFlightStudyEligible(family,ship,thrust,brake))return null;
+        const before=existing.progress||0,
+          after=Math.min(100,before+Math.min(3,dt)*.18);
+        existing.progress=after;
+        state.fieldFlights[key]=existing;
+        if(after>=100){
+          // Mark claimed before awarding or saving to prevent duplicate payouts.
+          existing.claimed=true;
+          const reward={[study.resource]:study.resource==="DataCores"?6:5};
+          if(study.resource!=="DataCores")reward.DataCores=2;
+          grantReward(reward,study.name);
+          addActivity("discovery",study.name+" completed",study.task+" • "+fmt(reward));
+          toast("Flight study filed • "+fmt(reward));
+          saveGame(false);
+          return {completed:true,reward};
+        }
+        // Persist meaningful progress thresholds, not every animation frame.
+        if(Math.floor(before/25)!==Math.floor(after/25))saveGame(false,true);
+        return {completed:false,progress:after};
+      }
+      function reachFlightStudyHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const family=system.specialType||system.archetype?.key,
+          study=REACH_FLIGHT_STUDIES[family];
+        if(!study)return "";
+        const state=worldEventState().fieldFlights[systemEventKey(system)]||{progress:0,claimed:false},
+          progress=Math.max(0,Math.min(100,Number(state.progress)||0)),
+          summary=state.claimed?"Research filed · reward secured":Math.floor(progress)+"% observed";
+        return '<details class="field-brief"><summary>Flight study · '+esc(study.name)+
+          (state.claimed?" ✓":"")+'</summary><div class="log"><b>'+esc(study.task)+
+          '</b><span>'+esc(summary)+'</span><span>Fly in open space, clear of formations; no extra flight buttons are needed.</span>'+
+          '<span>One-time reward: '+esc(study.resource==="DataCores"?"6 DataCores":"5 "+label(study.resource)+" + 2 DataCores")+
+          '. Optional field observation; no new lore assumptions.</span></div></details>';
+      }
+      // END PASS 114 — REACH FLIGHT STUDIES
       function reachFieldProtocolHtml(system=game.system){
         const p=reachFieldProtocol(system);
         if(!p)return "";
@@ -16073,6 +16169,9 @@
         }
         updateEcho(dt);
         updateAnomaly(dt);
+        reachFlightStudyStep(game.system,s,dt,
+          keys.has("w")||keys.has("touch")||keys.has("shift"),
+          keys.has("s")||keys.has("brake"));
         updateUpgradeEffects(dt);
         updateCaptureEffects(dt);
         const sp = Math.hypot(s.vx, s.vy);
@@ -20410,7 +20509,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+livingReachDossierHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -22236,6 +22335,7 @@
           html +=
             livingReachPulseHtml() +
             livingReachDossierHtml() +
+            reachFlightStudyHtml() +
             reachFieldProtocolHtml() +
             majorThreatHtml() +
             livingSystemEventHtml() +
