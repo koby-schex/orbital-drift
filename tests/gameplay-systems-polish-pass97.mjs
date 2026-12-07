@@ -28,7 +28,7 @@ const tutorial={ship:{fuel:1,maxFuel:100},system:{isTutorial:true},missionStage:
 const next=new Function("game","currentTarget","nearestBody","nearestEcho",
   "nearestSectorEvent","nearestBlackHole","unclaimedProduction",
   "tutorialObjectives","tutorialObjective","orbitingFrigate",
-  extract("nextBestAction","guidedTutorialCard")+"\nreturn nextBestAction;"
+  extract("nextBestAction","readyState")+"\nreturn nextBestAction;"
 )(
   tutorial,()=>null,()=>({body:null}),()=>null,()=>null,()=>null,
   {},Array.from({length:7},()=>({})),()=>({action:"Cross into the Between",menu:"system",title:"Pioneer crossing"}),()=>true
