@@ -22005,7 +22005,7 @@
                       previewReward[resource]=(previewReward[resource]||0)+amount;
                     return btn(choice.label+" • "+fmt(previewReward),"resolveLivingSystemEvent",index)+
                       (echo?'<span class="muted" style="display:block;margin:0 0 8px;font-size:12px;">'+
-                        esc("Decision echo · "+echo.description)+"</span>':"")
+                        esc("Decision echo · "+echo.description)+"</span>":"")
                       +(preview.response?'<span class="muted" style="display:block;margin:0 0 8px;font-size:12px;">'
                         +esc(preview.response.name+" · "+preview.response.mode)+"</span>":"");
                   })
