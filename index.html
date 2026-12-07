@@ -14144,6 +14144,20 @@
           ),
         );
       }
+      // Completed local cultural agreements can support a matching fleet
+      // assignment. The bonus is snapshotted when launched, never re-applied
+      // when an offline mission returns or its reward is claimed.
+      function fleetCulturalSupport(m) {
+        const route = { exploration: ["navigation", "research"], resource: ["harbor"], capture: [] };
+        const services = route[m?.type] || [];
+        if (!services.length || game.system?.isTutorial) return null;
+        for (const world of game.system?.bodies || []) {
+          const agreement = culturalCommitment(world);
+          if (!agreement?.complete || !services.includes(agreement.pact.service)) continue;
+          return { name: agreement.pact.name, service: agreement.pact.service, bonus: 0.08 };
+        }
+        return null;
+      }
       function missionReward(m, ship) {
         const match = ship && fleetShipTypes[ship.type]?.mission === m.type,
           bonus =
@@ -14151,7 +14165,8 @@
             (ship?.level || 1) * 2 +
             (game.frigate.scannerLevel || 0) * 3 +
             Math.min(18,crewDutyPower("fleet")*1.5);
-        return scaleReward(m.reward || {}, 1 + bonus / 100);
+        const cultural = fleetCulturalSupport(m);
+        return scaleReward(m.reward || {}, 1 + bonus / 100 + (cultural?.bonus || 0));
       }
       function startFleetMission(mid, sid) {
         ensureFleet();
@@ -14166,7 +14181,8 @@
           );
         const now = Date.now(),
           match = fleetShipTypes[s.type]?.mission === m.type,
-          dur = missionDuration(m, s);
+          dur = missionDuration(m, s),
+          cultural = fleetCulturalSupport(m);
         // A timestamp alone collides when two ships launch in the same millisecond.
         // Keep existing save IDs intact and guarantee each new run has a unique ID.
         const runBaseId = "run-" + now + "-" + s.id;
@@ -14187,6 +14203,7 @@
             endAt: now + dur * 1000,
             duration: dur,
             reward: missionReward(m, s),
+            culturalSupport: cultural?.name || null,
             boost: { ...(m.boost || {}) },
           };
         s.status = "launching";
@@ -14204,7 +14221,7 @@
         addActivity(
           "travel",
           "Fleet mission launched",
-          m.title + " • " + s.name + (match ? " matched role." : ""),
+          m.title + " • " + s.name + (match ? " matched role." : "") + (cultural ? " • Supported by " + cultural.name : ""),
         );
         saveGame(false);
         renderMenu();
@@ -14266,6 +14283,7 @@
             ["Ship", m.shipName],
             ["Reward", fmt(m.reward) || "None"],
             ["Boost", fleetBoostSummary(m.boost, m.match)],
+            ["Cultural support", m.culturalSupport || "None"],
             ["Completed", String(game.fleet.stats.completed)],
           ],
         );
@@ -14629,6 +14647,7 @@
                       : "Returns in " + timeLeft(m.endAt - Date.now())) +
                   " • Reward: " +
                   esc(fmt(m.reward)) +
+                  (m.culturalSupport ? " • " + esc("Cultural support: " + m.culturalSupport) : "") +
                   "</span><span>Boost: " +
                   esc(fleetBoostSummary(m.boost, m.match)) +
                   '</span><div class="actions">' +
@@ -14659,6 +14678,8 @@
                   esc(m.type) +
                   "</span></b><span>" +
                   esc(m.desc) +
+                  "</span><span>" +
+                  (fleetCulturalSupport(m) ? esc("Cultural fleet support: " + fleetCulturalSupport(m).name + " • +8% mission resources") : "Matching vessel improves time and rewards") +
                   "</span><span>Estimated base duration: " +
                   (m.baseDuration || 180) +
                   "s • Reward: " +
@@ -23669,7 +23690,7 @@
         if (orbitingFrigate() && game.ship.fuel < game.ship.maxFuel * 0.94)
           return { label: "Refuel at Pioneer", run: refuel, show: true };
         if (orbitingFrigate() && fleetReadyCount() > 0)
-          return { label: "Review Fleet Rewards", run: () => openFrigateTab("fleet"), show: true };
+          return { label: "Review Fleet Rewards", run: () => openFrigateTab("missions"), show: true };
         if (orbitingFrigate())
           return {
             label: "Jump Outward",
