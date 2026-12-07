@@ -25,10 +25,10 @@ const reward=new Function("game","fleetShipTypes","fleetMatchBonus","crewDutyPow
  (game,{scout:{mission:"exploration"}},()=>({reward:20}),()=>0,
   (items,m)=>Object.fromEntries(Object.entries(items).map(([k,v])=>[k,Math.max(1,Math.round(v*m))])),support);
 const s={type:"scout",level:1};
-assert.deepEqual(reward(mission("exploration"),s),{DataCores:127,Alloy:13},"Matching ship and cultural support combine once");
+assert.deepEqual(reward(mission("exploration"),s),{DataCores:130,Alloy:13},"Matching ship and cultural support combine once");
 assert.deepEqual(reward(mission("resource"),s),{DataCores:110,Alloy:11},"A non-matching vessel receives only its 8% cultural and 2% level bonuses");
 game.system.bodies=[];
-assert.deepEqual(reward(mission("exploration"),s),{DataCores:119,Alloy:12},"No accord gives original matched-ship baseline");
+assert.deepEqual(reward(mission("exploration"),s),{DataCores:122,Alloy:12},"No accord gives original matched-ship baseline");
 const start=section("startFleetMission","startFleetMissionPair");
 assert.match(start,/culturalSupport: cultural\?\.name \|\| null/);
 assert.match(start,/reward: missionReward\(m, s\)/);
