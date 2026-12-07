@@ -6335,6 +6335,50 @@
       .pioneer-subnav button {min-height:44px!important;flex:0 0 auto;max-width:55%;font-size:11px!important;padding:9px 12px!important;}
       .pioneer-subnav span {min-width:0;font-size:12px;color:#c9bb9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       /* END PASS 103 — PIONEER WAYFINDING */
+      /* BEGIN PASS 108 — TOUCH-FIRST COMMAND COHESION */
+      .menu-compact-detail {border:1px solid rgba(195,175,138,.22);border-radius:11px;background:rgba(12,19,27,.62);margin:7px 0;padding:0 11px;min-width:0;}
+      .menu-compact-detail summary {list-style-position:inside;display:list-item;cursor:pointer;min-height:44px;align-content:center;color:#e6d5b4;font-size:12px;font-weight:680;line-height:1.35;padding:9px 0;}
+      .menu-compact-detail summary:focus-visible {outline:2px solid #e8cb86;outline-offset:2px;border-radius:6px;}
+      .menu-compact-detail p {margin:0 0 11px;color:#c5cdd0;line-height:1.5;font-size:12px;overflow-wrap:anywhere;}
+      .menu-compact-detail[open] {border-color:rgba(216,190,142,.39);}
+      .pioneer-status-strip {display:flex;gap:7px;flex-wrap:wrap;padding:3px 0 10px;}
+      .pioneer-status-strip span {font-size:11px;color:#d9d2c4;padding:7px 9px;border-radius:9px;min-width:0;background:rgba(196,173,134,.07);border:1px solid rgba(196,173,134,.21);}
+      @media(max-width:900px){
+        .menu {left:0!important;right:0!important;top:0!important;bottom:0!important;transform-origin:50% 50%!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border-left:0!important;border-right:0!important;padding:calc(9px + var(--safeTop)) 12px calc(18px + var(--safeBottom))!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;}
+        .menu-head {top:calc(-9px - var(--safeTop))!important;margin:calc(-9px - var(--safeTop)) -12px 8px!important;padding:calc(9px + var(--safeTop)) 12px 9px!important;gap:7px!important;grid-template-columns:minmax(66px,auto) minmax(0,1fr) minmax(86px,auto)!important;}
+        .menu-head h3 {font-size:15px!important;min-width:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .menu-head button {min-height:44px!important;min-width:0!important;padding:8px!important;font-size:11px!important;white-space:nowrap!important;}
+        .menu-nav {top:calc(53px + var(--safeTop))!important;margin:0 -12px 8px!important;padding:6px 12px!important;}
+        .menu .content {min-width:0;padding-bottom:calc(24px + var(--safeBottom))!important;}
+        .menu .card,.menu .quest,.menu .log {min-width:0;max-width:100%;}
+        .menu .actions {display:flex;flex-wrap:wrap;gap:7px;}
+        .menu .actions>button,.menu .actions>.disabled-wrap {min-width:0;min-height:44px;}
+        .menu .fleet-launch-select {font-size:13px!important;font-weight:600!important;min-width:0!important;max-width:100%;min-height:48px!important;}
+        .menu select,.menu input,.menu textarea {max-width:100%;font-size:16px;}
+        .pioneer-primary-actions {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+        .pioneer-primary-actions button {font-size:12px!important;text-align:center!important;line-height:1.3;white-space:normal;min-height:50px;}
+        .pioneer-status-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+        .pioneer-status-strip span {text-align:center;font-size:10px;padding:7px 4px;}
+        .field-brief summary {min-height:44px!important;}
+        .route-row {overflow:hidden;}
+        .route-copy {min-width:0;overflow:hidden;}
+        .route-copy small {overflow-wrap:anywhere;}
+        .menu-compact-detail summary {min-height:48px;}
+      }
+      @media(max-width:380px){
+        .pioneer-status-strip {grid-template-columns:1fr 1fr;}
+        .pioneer-primary-actions {grid-template-columns:1fr!important;}
+        .menu-head h3 {font-size:13px!important;}
+        .menu .route-row {padding:9px!important;}
+      }
+      @media(max-width:900px) and (max-height:700px){
+        .menu-head {padding-bottom:7px!important;}
+        .menu-nav {top:calc(49px + var(--safeTop))!important;}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .menu-compact-detail,.menu-compact-detail summary {transition:none!important;}
+      }
+      /* END PASS 108 — TOUCH-FIRST COMMAND COHESION */
 </style>
   </head>
   <body>
@@ -14733,9 +14777,7 @@
                   esc(m.title) +
                   " " +
                   (m.match ? "★" : "") +
-                  "</b><span>" +
-                  esc(m.desc) +
-                  '</span><div class="progress"><div style="width:' +
+                  '</b><div class="progress"><div style="width:' +
                   prog +
                   '%"></div></div><span>' +
                   esc(m.shipName) +
@@ -14751,9 +14793,9 @@
                   esc(fmt(m.reward)) +
                   (m.culturalSupport ? " • " + esc("Cultural support: " + m.culturalSupport) : "") +
                   (m.fieldIntelligence ? " • " + esc("Field research: " + m.fieldIntelligence) : "") +
-                  "</span><span>Boost: " +
+                  '</span><details class="menu-compact-detail" data-disclosure-key="fleet-active:'+esc(m.id)+'"><summary>Mission details &amp; boosts</summary><p>'+esc(m.desc)+'</p><p>Boost: '+
                   esc(fleetBoostSummary(m.boost, m.match)) +
-                  '</span><div class="actions">' +
+                  '</p></details><div class="actions">' +
                   btnWhy(
                     ready ? "Receive mission report" : "Mission underway",
                     "completeFleetMission",
@@ -14780,17 +14822,13 @@
                   ' <span class="tag">' +
                   esc(m.type) +
                   "</span></b><span>" +
-                  esc(m.desc) +
-                  "</span><span>" +
                   (fleetCulturalSupport(m) ? esc("Cultural fleet support: " + fleetCulturalSupport(m).name + " • +8% mission resources") : "Matching vessel improves time and rewards") +
                   (fleetFieldIntelligence(m) ? " • " + esc("Local field research: +5% mission resources") : "") +
                   "</span><span>Estimated base duration: " +
                   (m.baseDuration || 180) +
                   "s • Reward: " +
                   esc(fmt(m.reward)) +
-                  "</span><span>" +
-                  esc((m.tags || []).join(" • ")) +
-                  '</span><div class="actions">' +
+                  '</span><details class="menu-compact-detail" data-disclosure-key="fleet-board:'+esc(m.id)+'"><summary>Mission brief &amp; specializations</summary><p>'+esc(m.desc)+'</p><p>'+esc((m.tags||[]).join(" • "))+'</p></details><div class="actions">' +
                   (canLaunch
                     ? fleetLaunchOptions(m)
                     : btnWhy(
@@ -19766,13 +19804,45 @@
       }
       // END PASS 90 — VISIBLE LABEL SAFETY
 
+      // BEGIN PASS 108 — MOBILE COMMAND CONTINUITY
+      function commandDisclosureKey(node,index=0){
+        const explicit=node?.getAttribute?.("data-disclosure-key");
+        if(explicit)return explicit;
+        const caption=String(node?.querySelector?.("summary")?.textContent||"").trim().replace(/\s+/g," ").toLowerCase();
+        return caption?caption+"#"+index:"detail#"+index;
+      }
+      function snapshotCommandDisclosures(root){
+        return root?.querySelectorAll?Array.from(root.querySelectorAll("details")).map((node,i)=>({key:commandDisclosureKey(node,i),open:!!node.open})):[];
+      }
+      function restoreCommandDisclosures(root,snapshot){
+        if(!root?.querySelectorAll||!Array.isArray(snapshot))return;
+        const state=new Map(snapshot.map(x=>[x.key,!!x.open]));
+        Array.from(root.querySelectorAll("details")).forEach((node,i)=>{
+          const key=commandDisclosureKey(node,i);if(state.has(key))node.open=state.get(key);
+        });
+      }
+      function commandMenuFocusKey(root){
+        const active=typeof document!=="undefined"?document.activeElement:null;
+        if(!active||!root?.contains?.(active)||!active.matches?.("button[data-action]"))return null;
+        return {action:active.getAttribute("data-action"),arg:active.getAttribute("data-arg")};
+      }
+      function restoreCommandMenuFocus(root,focus){
+        if(!root||!focus)return;
+        for(const button of root.querySelectorAll("button[data-action]")){
+          if(button.getAttribute("data-action")===focus.action&&button.getAttribute("data-arg")===focus.arg){
+            button.focus({preventScroll:true});break;
+          }
+        }
+      }
+      // END PASS 108 — MOBILE COMMAND CONTINUITY
       function renderMenu() {
         if (!activeMenu || !ui.menu.classList.contains("open")) return;
         activeMenu = normalizeMenuName(activeMenu);
         ui.menu.dataset.section = activeMenu;
         const key=activeMenu+"|"+(menuTabs[activeMenu]||""),samePage=renderMenu.lastSection===key,
           oldScroll=ui.menu.scrollTop||0,
-          expanded=samePage?Array.from(ui.menuContent.querySelectorAll("details")).map(d=>d.open):[];
+          expanded=samePage?snapshotCommandDisclosures(ui.menuContent):[],
+          focused=samePage?commandMenuFocusKey(ui.menuContent):null;
         ui.menuTitle.textContent = betweenDisplayText(menuRouteTitle(currentMenuRoute()));
         ui.menuBack.textContent="Back";
         ui.menuBack.disabled=menuHistory.length===0&&!titleMenuMode;
@@ -19806,7 +19876,7 @@
         betweenTranslateNode(ui.menuNav);
         hydrateSettingsControls();
         wireMenuButtons();
-        if(samePage){Array.from(ui.menuContent.querySelectorAll("details")).forEach((d,i)=>{if(expanded[i])d.open=true;});ui.menu.scrollTop=oldScroll;}
+        if(samePage){restoreCommandDisclosures(ui.menuContent,expanded);ui.menu.scrollTop=oldScroll;restoreCommandMenuFocus(ui.menuContent,focused);}else{ui.menu.scrollTop=0;}
         const sectionKey=activeMenu+"|"+(menuTabs[activeMenu]||"");
         if(renderMenu.lastSection!==sectionKey){
           renderMenu.lastSection=sectionKey;
@@ -21529,6 +21599,10 @@
           '</div></div>'+
           pioneerFirstStepsHtml()+
           (fleetFieldIntelligence({type:"exploration"})?'<details class="field-brief"><summary>Local research support active</summary><p>Completed field observations in this reach improve new exploration and anomaly fleet mission resources by 5%. Bonuses are fixed at launch and do not alter missions already underway.</p></details>':"")+
+          '<div class="pioneer-status-strip" aria-label="Pioneer operations">'+
+          '<span>'+readyFleet+' fleet reports ready</span>'+
+          '<span>'+game.fleet.missions.length+' missions active</span>'+
+          '<span>'+vaultSecuredEntries().length+' research records</span></div>'+
           '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
@@ -23277,11 +23351,7 @@
           items
             .map(
               (i) =>
-                '<div class="log"><b>' +
-                esc(i[0]) +
-                "</b><span>" +
-                esc(i[1]) +
-                "</span></div>",
+                '<details class="menu-compact-detail" data-disclosure-key="help:'+esc(i[0])+'"><summary>'+esc(i[0])+'</summary><p>'+esc(i[1])+'</p></details>',
             )
             .join("") +
           "</div>";
