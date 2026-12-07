@@ -35,7 +35,7 @@ assert.deepEqual(deleted,['orbital-drift-v0.24.0'], 'Updates must preserve unrel
 
 async function navigate() {
   let response; const tasks=[];
-  handlers.get('fetch')({request:{method:'GET',mode:'navigate'},
+  handlers.get('fetch')({request:{method:'GET',mode:'navigate',url:'https://example.com/orbital-drift/'},
     respondWith:task=>response=task, waitUntil:task=>tasks.push(task)});
   const result=await response; await Promise.all(tasks); return result;
 }
