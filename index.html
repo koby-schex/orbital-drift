@@ -19418,6 +19418,36 @@
         o.onended=()=>{a.voices.delete(voice);o.disconnect();g.disconnect();p?.disconnect();};
         o.start(when);o.stop(finish+.02);
       }
+      // BEGIN PASS 109 — DISTINCT REACH AUDIO
+      // Low-level original, non-rhythmic resonances, never more than one
+      // additional music voice per eligible bar. Reuses the existing bus.
+      const REACH_AUDIO_TONES=Object.freeze({
+        innerForge:["Ember Resonance",-12,2,"triangle"],
+        gasFrontier:["Pressure Choir",-5,3,"sine"],
+        crystalReach:["Glass Overtones",12,2,"sine"],
+        bioCluster:["Living Undertone",-7,3,"triangle"],
+        ancientArchive:["Far Memory",5,4,"sine"],
+        voidRim:["The Unheard",-19,4,"sine"],
+        parallel:["Doubled Reading",1,2,"triangle"],
+        cosmicSpirit:["Unanswered Light",19,3,"sine"]
+      });
+      function reachAudioTone(system=game.system,settings=game.settings){
+        if(!system||system.isTutorial||settings?.music!=="On"||
+           Number(settings?.musicVolume??.55)<=0)return null;
+        const family=system.specialType||system.archetype?.key;
+        const p=REACH_AUDIO_TONES[family];
+        return p?{family,name:p[0],shift:p[1],interval:p[2],wave:p[3]}:null;
+      }
+      function scheduleReachAudioTone(a,bar,when,index){
+        const p=reachAudioTone();
+        if(!p||!a||index%p.interval!==0)return false;
+        const pitch=ninefoldCinemaProfile(game.system,game.settings,currentLivingReachPulse()).pitch;
+        audioVoice(a,a.musicGain,audioHz(bar.chord[1]+p.shift+pitch),when+1.7,
+          Math.min(7,bar.duration-1),.009,{type:p.wave,attack:2.6,
+          pan:p.shift>0?.2:-.2,group:"music"});
+        return true;
+      }
+      // END PASS 109 — DISTINCT REACH AUDIO
       function startMusic(){
         const a=audio;if(!a||a.started)return;
         a.started=true;a.nextNote=a.ctx.currentTime+.08;scheduleMusic();
@@ -19441,6 +19471,7 @@
         });
         bar.melody.forEach((note,i)=>{if(note!==null)audioVoice(a,bus,audioHz(note+pitch),when+i,8,.018,{attack:2.8,pan:.28,group:"music"});});
         if(bar.shimmer)audioVoice(a,bus,audioHz(bar.chord[3]+12+pitch),when+2,10,.014,{attack:4,group:"music"});
+        scheduleReachAudioTone(a,bar,when,a.bar-1);
         a.nextNote=when+bar.duration;
       }
       function stopEngineAudio(){
@@ -25111,6 +25142,62 @@
         vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(.65,"rgba(0,0,0,.08)");vignette.addColorStop(1,"rgba(0,1,6,.65)");
         c.fillStyle=vignette;c.fillRect(0,0,w,h);c.restore();
       }
+      // BEGIN PASS 109 — LIVING BETWEEN ENVIRONMENTS
+      // Identifiable family-specific motion is strictly environmental.
+      // No new physical objects, collisions, lore assertions or resource costs.
+      const REACH_AMBIENT_FORMS=Object.freeze({
+        innerForge:["strata",31,.00020],gasFrontier:["current",195,.00037],
+        crystalReach:["prism",267,.00012],bioCluster:["tendril",146,.00028],
+        ancientArchive:["terrace",41,.00010],voidRim:["quiet",223,.000055],
+        parallel:["mirror",180,.00024],cosmicSpirit:["aurora",294,.00033]
+      });
+      function reachAmbientProfile(system=game.system,settings=game.settings){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key,
+          type=REACH_AMBIENT_FORMS[family];
+        if(!type)return null;
+        const low=settings?.graphics==="Low"||settings?.performanceMode==="Battery Saver",
+          reduced=low||settings?.motion==="Reduced";
+        return {family,form:type[0],hue:type[1],rate:type[2],
+          seed:(Math.imul((Number(system.seed)||1)^0x359d4a1b,1597334677)>>>0),
+          motion:!reduced,count:low?0:settings?.graphics==="Medium"?2:4};
+      }
+      function drawLivingReachAtmosphere(){
+        const p=reachAmbientProfile();
+        if(!p?.motion||!p.count||!W||!H)return;
+        const random=n=>(Math.imul((p.seed^Math.imul(n+7,2654435761))>>>0,2246822519)>>>0)/4294967296,
+          span=Math.max(W,H);
+        ctx.save();
+        try{
+          ctx.lineCap="round";
+          ctx.strokeStyle="hsla("+p.hue+",52%,77%,.07)";
+          for(let i=0;i<p.count;i++){
+            const k=i*11,x=W*(.13+random(k)*.74),y=H*(.14+random(k+1)*.7),
+              length=span*(.12+random(k+2)*.27),
+              phase=t*p.rate+random(k+3)*6.283,drift=Math.sin(phase)*span*.02;
+            ctx.lineWidth=.7+(i%2)*.3;ctx.beginPath();
+            if(p.form==="strata"||p.form==="terrace"){
+              ctx.moveTo(x-length*.5,y+drift);
+              ctx.lineTo(x+length*.45,y-length*(p.form==="strata"?.17:.02)+drift);
+            }else if(p.form==="prism"||p.form==="mirror"){
+              ctx.moveTo(x-length*.25,y+length*.28+drift);
+              ctx.lineTo(x+length*.1,y-length*.38+drift);
+              ctx.lineTo(x+length*.32,y+length*.12+drift);
+              if(p.form==="mirror"){ctx.moveTo(x+length*.25,y+length*.25-drift);
+                ctx.lineTo(x-length*.1,y-length*.38-drift);}
+            }else if(p.form==="quiet"){
+              ctx.ellipse(x,y+drift,length*.4,length*.07,phase*.03,0,Math.PI*1.5);
+            }else{
+              const bend=(p.form==="tendril"?.56:p.form==="aurora"?.39:.12)*length;
+              ctx.moveTo(x-length*.5,y+drift);
+              ctx.bezierCurveTo(x-length*.14,y-bend+drift,
+                x+length*.18,y+bend-drift,x+length*.5,y-drift);
+            }
+            ctx.stroke();
+          }
+        }finally{ctx.restore();}
+      }
+      // END PASS 109 — LIVING BETWEEN ENVIRONMENTS
       function drawAbyssMotion(){
         if(!game.system)return;
         const m=abyssalProfile(game.system,game.settings);if(!m.animate)return;
@@ -26098,6 +26185,7 @@
         drawReachDepth();
         drawFlightShear();
         drawAbyssMotion();
+        drawLivingReachAtmosphere();
         for (const galaxy of distantGalaxies) {
           ctx.save(); ctx.translate(galaxy.x+parallax.x*.6, galaxy.y+parallax.y*.6); ctx.rotate(galaxy.rot);
           ctx.scale(1, galaxy.ry / galaxy.rx);
@@ -28869,6 +28957,28 @@
         const q=clamp(elapsed/duration,0,1);
         return {active:q<1,fade:Math.pow(1-q,2),rays:visualDetailBudget(settings).jumpRays,progress:q};
       }
+      // BEGIN PASS 109 — CROSSING IDENTITY
+      // Transient arrival marks are drawn over the existing crossing effect.
+      function crossingIdentityProfile(system=game.system,settings=game.settings){
+        const p=reachAmbientProfile(system,settings);
+        return p?{family:p.family,hue:p.hue,
+          strokes:p.motion?(settings?.graphics==="Medium"?2:4):0}:null;
+      }
+      function drawCrossingIdentity(frame){
+        const p=crossingIdentityProfile();
+        if(!p?.strokes||!frame?.active)return;
+        const cx=W*.5,cy=H*.5,r=Math.max(W,H)*(.16+frame.progress*.36);
+        ctx.save();
+        try{
+          ctx.strokeStyle="hsla("+p.hue+",55%,75%,"+Math.min(.19,frame.fade*.16)+")";
+          ctx.lineWidth=Math.max(.65,Math.min(1.4,W*.002));
+          for(let i=0;i<p.strokes;i++){
+            const a=i/p.strokes*Math.PI*2+frame.progress*.35;
+            ctx.beginPath();ctx.arc(cx,cy,r+i*12,a,a+.36);ctx.stroke();
+          }
+        }finally{ctx.restore();}
+      }
+      // END PASS 109 — CROSSING IDENTITY
       function startJumpArrival() {
         // Jump is already committed; camera and visual state are transient only.
         cam.x=game.ship.x;cam.y=game.ship.y;
@@ -28889,6 +28999,7 @@
           }
         }
         ctx.restore();
+        drawCrossingIdentity(frame);
       }
       function drawScreenFX() {
         if (game.settings?.graphics === "Low") return;
