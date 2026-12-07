@@ -21,9 +21,9 @@ assert.equal(support(mission("capture")),null,"No support for combat/capture tas
 game.system.isTutorial=true;
 assert.equal(support(mission("exploration")),null,"Tutorial economy unchanged");
 game.system.isTutorial=false;
-const reward=new Function("game","fleetShipTypes","fleetMatchBonus","crewDutyPower","scaleReward","fleetCulturalSupport",section("missionReward","startFleetMission")+"\nreturn missionReward;")
+const reward=new Function("game","fleetShipTypes","fleetMatchBonus","crewDutyPower","scaleReward","fleetCulturalSupport","fleetFieldIntelligence",section("missionReward","startFleetMission")+"\nreturn missionReward;")
  (game,{scout:{mission:"exploration"}},()=>({reward:20}),()=>0,
-  (items,m)=>Object.fromEntries(Object.entries(items).map(([k,v])=>[k,Math.max(1,Math.round(v*m))])),support);
+  (items,m)=>Object.fromEntries(Object.entries(items).map(([k,v])=>[k,Math.max(1,Math.round(v*m))])),support,()=>null);
 const s={type:"scout",level:1};
 assert.deepEqual(reward(mission("exploration"),s),{DataCores:130,Alloy:13},"Matching ship and cultural support combine once");
 assert.deepEqual(reward(mission("resource"),s),{DataCores:110,Alloy:11},"A non-matching vessel receives only its 8% cultural and 2% level bonuses");

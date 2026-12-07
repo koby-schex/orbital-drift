@@ -14228,6 +14228,25 @@
         }
         return null;
       }
+      // BEGIN PASS 107 — PIONEER LOCAL RESEARCH INTELLIGENCE
+      // Field dossiers assist only relevant local missions. Rewards are
+      // snapshotted at launch, retaining offline/save compatibility.
+      function fleetFieldIntelligence(m, system=game.system) {
+        if (!m || !system || system.isTutorial ||
+            !["exploration","anomaly"].includes(m.type)) return null;
+        const dossier=livingReachDossier(system);
+        if (!dossier?.claimed) return null;
+        return {name:dossier.title,bonus:0.05,family:dossier.family};
+      }
+      function fleetDeploymentAdvice(m,ship) {
+        if(!m||!ship)return null;
+        const match=fleetShipTypes[ship.type]?.mission===m.type,
+          support=fleetCulturalSupport(m),intel=fleetFieldIntelligence(m);
+        return {match,shipName:ship.name,duration:missionDuration(m,ship),
+          reward:missionReward(m,ship),cultural:support?.name||null,
+          field:intel?.name||null};
+      }
+      // END PASS 107 — PIONEER LOCAL RESEARCH INTELLIGENCE
       function missionReward(m, ship) {
         const match = ship && fleetShipTypes[ship.type]?.mission === m.type,
           bonus =
@@ -14235,8 +14254,9 @@
             (ship?.level || 1) * 2 +
             (game.frigate.scannerLevel || 0) * 3 +
             Math.min(18,crewDutyPower("fleet")*1.5);
-        const cultural = fleetCulturalSupport(m);
-        return scaleReward(m.reward || {}, 1 + bonus / 100 + (cultural?.bonus || 0));
+        const cultural = fleetCulturalSupport(m),
+          field = fleetFieldIntelligence(m);
+        return scaleReward(m.reward || {}, 1 + bonus / 100 + (cultural?.bonus || 0) + (field?.bonus || 0));
       }
       function startFleetMission(mid, sid) {
         ensureFleet();
@@ -14252,7 +14272,8 @@
         const now = Date.now(),
           match = fleetShipTypes[s.type]?.mission === m.type,
           dur = missionDuration(m, s),
-          cultural = fleetCulturalSupport(m);
+          cultural = fleetCulturalSupport(m),
+          field = fleetFieldIntelligence(m);
         // A timestamp alone collides when two ships launch in the same millisecond.
         // Keep existing save IDs intact and guarantee each new run has a unique ID.
         const runBaseId = "run-" + now + "-" + s.id;
@@ -14274,6 +14295,7 @@
             duration: dur,
             reward: missionReward(m, s),
             culturalSupport: cultural?.name || null,
+            fieldIntelligence: field?.name || null,
             boost: { ...(m.boost || {}) },
           };
         s.status = "launching";
@@ -14291,7 +14313,7 @@
         addActivity(
           "travel",
           "Fleet mission launched",
-          m.title + " • " + s.name + (match ? " matched role." : "") + (cultural ? " • Supported by " + cultural.name : ""),
+          m.title + " • " + s.name + (match ? " matched role." : "") + (cultural ? " • Supported by " + cultural.name : "") + (field ? " • Local field intelligence: "+field.name : ""),
         );
         saveGame(false);
         renderMenu();
@@ -14358,6 +14380,7 @@
             ["Reward", fmt(reward) || "None"],
             ["Boost", fleetBoostSummary(m.boost, m.match)],
             ["Cultural support", m.culturalSupport || "None"],
+            ["Field intelligence", m.fieldIntelligence || "None"],
             ["Completed", String(game.fleet.stats.completed)],
           ],
         );
@@ -14540,7 +14563,11 @@
       }
       function fleetLaunchOptions(m) {
         ensureFleet();
-        const idle = game.fleet.ships.filter((s) => s.status === "idle");
+        const idle = game.fleet.ships.filter((s) => s.status === "idle").sort((a,b)=>{
+          const matchA=fleetShipTypes[a.type]?.mission===m.type?1:0,
+            matchB=fleetShipTypes[b.type]?.mission===m.type?1:0;
+          return matchB-matchA || missionDuration(m,a)-missionDuration(m,b);
+        });
         if (!idle.length)
           return '<div class="disabled-reason"><b>No idle fleet ships.</b> Build a ship or wait for one to return.</div>';
         return (
@@ -14552,7 +14579,8 @@
               const d = fleetShipTypes[s.type],
                 match = d?.mission === m.type,
                 dur = missionDuration(m, s),
-                reward = missionReward(m, s);
+                reward = missionReward(m, s),
+                advice = fleetDeploymentAdvice(m,s);
               return (
                 '<option value="' +
                 esc(m.id + "|" + s.id) +
@@ -14563,7 +14591,8 @@
                     " • " +
                     dur +
                     "s • " +
-                    fmt(reward),
+                    fmt(reward) +
+                    (advice.field ? " • field intelligence" : ""),
                 ) +
                 "</option>"
               );
@@ -14721,6 +14750,7 @@
                   " • Reward: " +
                   esc(fmt(m.reward)) +
                   (m.culturalSupport ? " • " + esc("Cultural support: " + m.culturalSupport) : "") +
+                  (m.fieldIntelligence ? " • " + esc("Field research: " + m.fieldIntelligence) : "") +
                   "</span><span>Boost: " +
                   esc(fleetBoostSummary(m.boost, m.match)) +
                   '</span><div class="actions">' +
@@ -14753,6 +14783,7 @@
                   esc(m.desc) +
                   "</span><span>" +
                   (fleetCulturalSupport(m) ? esc("Cultural fleet support: " + fleetCulturalSupport(m).name + " • +8% mission resources") : "Matching vessel improves time and rewards") +
+                  (fleetFieldIntelligence(m) ? " • " + esc("Local field research: +5% mission resources") : "") +
                   "</span><span>Estimated base duration: " +
                   (m.baseDuration || 180) +
                   "s • Reward: " +
@@ -21497,6 +21528,7 @@
           ""+
           '</div></div>'+
           pioneerFirstStepsHtml()+
+          (fleetFieldIntelligence({type:"exploration"})?'<details class="field-brief"><summary>Local research support active</summary><p>Completed field observations in this reach improve new exploration and anomaly fleet mission resources by 5%. Bonuses are fixed at launch and do not alter missions already underway.</p></details>':"")+
           '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
