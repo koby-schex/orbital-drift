@@ -15531,6 +15531,64 @@
       }
       // END PASS 104 — CROSS-REACH DISCOVERY PATH
 
+      // BEGIN PASS 105 — LIVING REACH EXPEDITION DOSSIERS
+      // An optional observation challenge in each reach, derived only from
+      // existing surveyed bodies and persisted once in Vault discoveryKeys.
+      const REACH_DOSSIERS=Object.freeze({
+        innerForge:["Trace thermal boundaries","Compare the margins of heated formations","Alloy"],
+        gasFrontier:["Map pressure corridors","Compare samples from separated weather layers","Helium3"],
+        crystalReach:["Read resonant strata","Locate variations in crystal structure","Crystal"],
+        bioCluster:["Document living gradients","Compare habitats without disturbing them","BioGel"],
+        ancientArchive:["Compare archival fragments","Preserve separate traces before interpretation","DataCores"],
+        voidRim:["Establish a quiet baseline","Test whether distant readings remain consistent","DataCores"],
+        parallel:["Check mirrored measurements","Verify apparent duplicates as separate observations","Crystal"],
+        cosmicSpirit:["Trace recurring light","Record independent luminous signatures","DataCores"]
+      });
+      function livingReachDossier(system=game.system,archive=game.codex){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key,def=REACH_DOSSIERS[family];
+        if(!def)return null;
+        const records=Object.values(archive||{}).filter(e=>e&&e.surveyed===true&&e.system===system.name&&e.fieldMethod);
+        const unique=new Map(records.map(e=>[e.key||e.name,e]));
+        const biomes=new Set([...unique.values()].map(e=>e.biome||e.className).filter(Boolean));
+        const rare=[...unique.values()].filter(e=>["Rare","Exotic","Mythic"].includes(e.rarity)).length;
+        const seed=String(system.seed??system.name),choice=(Math.abs(Number(system.seed)||0)%3);
+        // The chosen approach changes the task, not merely its label.
+        const targets=[
+          {name:"Breadth",label:"Survey 2 different formations",goal:2,value:unique.size},
+          {name:"Contrast",label:"Survey formations in 2 environments",goal:2,value:biomes.size},
+          {name:"Exceptional",label:"Find 1 rare formation (or survey 4)",goal:1,value:rare>=1?1:unique.size>=4?1:0}
+        ];
+        const task=targets[choice],key="living-dossier:"+seed+":"+family;
+        const claimed=(game.vault?.discoveryKeys||[]).includes(key);
+        return {family,title:def[0],detail:def[1],resource:def[2],
+          task:task.name,label:task.label,goal:task.goal,value:task.value,
+          complete:task.value>=task.goal,claimed,key};
+      }
+      function awardLivingReachDossier(){
+        const dossier=livingReachDossier();
+        if(!dossier||!dossier.complete||dossier.claimed)return null;
+        const vault=vaultState();
+        if(vault.discoveryKeys.includes(dossier.key))return null;
+        vault.discoveryKeys.push(dossier.key);
+        const reward={[dossier.resource]:5,DataCores:dossier.resource==="DataCores"?5:2};
+        for(const [resource,amount] of Object.entries(reward))
+          game.resources[resource]=(game.resources[resource]||0)+amount;
+        addActivity("discovery",dossier.title+" completed",
+          dossier.task+" field study • "+fmt(reward));
+        return reward;
+      }
+      function livingReachDossierHtml(){
+        const d=livingReachDossier();
+        if(!d)return "";
+        return '<details class="field-brief"><summary>Field assignment · '+esc(d.title)+(d.claimed?" ✓":"")+'</summary>'+
+          '<div class="log"><b>'+esc(d.detail)+'</b><span>'+esc(d.label)+': '+d.value+' / '+d.goal+
+          '</span><span>'+(d.claimed?"Research filed and supply recovered.":d.complete?"Complete a close survey to file the observations.":"Survey nearby formations to complete this optional assignment.")+
+          '</span><span>One-time reward: '+esc(d.resource==="DataCores"?"5 DataCores":"5 "+label(d.resource)+" + 2 DataCores")+
+          '. Observations do not establish a new law of the Ninefold.</span></div></details>';
+      }
+      // END PASS 105 — LIVING REACH EXPEDITION DOSSIERS
+
       function updateCodexForKnown() {
         for (const b of game.system?.bodies || [])
           if (
@@ -15923,6 +15981,8 @@
           if (milestones.length) toast("Field research milestone • +" + milestones.reduce((sum, m) => sum + m.cores, 0) + " DataCores.");
           const crossReach = awardCrossReachDiscoveryMilestones();
           if (crossReach.length) toast("Cross-reach research • +" + crossReach.reduce((sum, m) => sum + m.cores, 0) + " DataCores.");
+          const dossierReward=awardLivingReachDossier();
+          if(dossierReward) toast("Living reach field study completed • "+fmt(dossierReward)+".");
           saveGame(false);
         }
         if(game.system.isTutorial)showDiscovery(b, reward);
@@ -20052,6 +20112,7 @@
           '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
           expeditionPurposeHtml()+
           crossReachDiscoveryHtml()+
+          livingReachDossierHtml()+
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
@@ -20072,7 +20133,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+crossReachDiscoveryHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+livingReachDossierHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -21887,6 +21948,7 @@
         else if (tab === "travel") {
           html +=
             livingReachPulseHtml() +
+            livingReachDossierHtml() +
             reachFieldProtocolHtml() +
             majorThreatHtml() +
             livingSystemEventHtml() +
@@ -22690,6 +22752,7 @@
           card("Ninefold context",esc(ninefoldFieldTheme(game.system).parts[1]),btn("Read Field Archive","openSection","ninefold")) +
           livingReachPulseHtml() +
           reachFieldProtocolHtml() +
+          livingReachDossierHtml() +
           crossReachDiscoveryHtml() +
           secondaryDetails("Field research methods",card("Observation protocols","Arcana is an established part of the Ninefold. A strange instrument reading is not by itself evidence of Arcana, and no field study resolves its ultimate source.",Object.values(BETWEEN_FAMILY_STUDIES).map(([title,desc])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
           mysteryArchiveHtml() +
