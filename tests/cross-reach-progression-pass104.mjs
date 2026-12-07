@@ -34,6 +34,7 @@ survey("cosmicSpirit","F");
 assert.equal(awardCrossReachDiscoveryMilestones().length,0,"Tutorial cannot claim awards");
 assert.equal(crossReachDiscoveryHtml(),"");
 game.system.isTutorial=false;
+delete archive["F|1"]; // A tutorial fixture is not persisted as valid field evidence.
 archive["Legacy"]={surveyed:true,archetypeKey:"ancientArchive",system:"Old"};
 assert.equal(crossReachDiscoveryProgress().families,6-1,"Unclassified legacy evidence must be ignored");
 const scan=html.slice(html.indexOf("      function scanPlanet("),html.indexOf("      function capture(",html.indexOf("      function scanPlanet(")));
