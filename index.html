@@ -6330,6 +6330,11 @@
       }
       @media(prefers-reduced-motion:reduce){.field-brief summary,.pioneer-preview-fold summary{transition:none!important;}}
       /* END PASS 103 — QUIET NATIVE MOBILE COMMAND */
+      /* BEGIN PASS 103 — PIONEER WAYFINDING */
+      .pioneer-subnav {display:flex;align-items:center;gap:10px;padding:4px 0 11px;min-width:0;}
+      .pioneer-subnav button {min-height:44px!important;flex:0 0 auto;max-width:55%;font-size:11px!important;padding:9px 12px!important;}
+      .pioneer-subnav span {min-width:0;font-size:12px;color:#c9bb9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      /* END PASS 103 — PIONEER WAYFINDING */
 </style>
   </head>
   <body>
@@ -21470,6 +21475,12 @@
         else if (tab === "cosmetics")
           html += routeDirectory([["Pioneer designs","Browse and equip hulls","setMenuTab","cosmetics|frigate","pioneer"],["Fleet designs","Customize escorts","setMenuTab","cosmetics|fleet","fleet"],["All designs","Starling, trails and complete sets","openSection","cosmetics","layers"]]);
         else html += overview;
+        if(tab!=="overview"){
+          const sectionLabel={expeditions:"Expeditions",crew:"Crew",fleet:"Fleet",shipyard:"Shipyard",
+            missions:"Fleet missions",history:"Fleet history",vault:"Vault",upgrades:"Base upgrades",cosmetics:"Appearance"}[tab]||"Pioneer";
+          html='<div class="pioneer-subnav">'+btn("Pioneer overview","openFrigateTab","overview")+
+            '<span>'+esc(sectionLabel)+'</span></div>'+html;
+        }
         ui.menuContent.innerHTML = html;
       }
       function cosmeticPreviewHtml(kind, key, label = "Live hull preview") {
