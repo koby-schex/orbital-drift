@@ -14413,11 +14413,10 @@
         return parts.join(" • ") || "No lasting boost";
       }
       function fleetActiveProgress(m) {
-        return clamp(
-          ((Date.now() - m.startAt) / Math.max(1, m.endAt - m.startAt)) * 100,
-          0,
-          100,
-        );
+        // Legacy/partial mission records must not leak NaN into progress bars.
+        const start = Number(m?.startAt), end = Number(m?.endAt);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+        return clamp(((Date.now() - start) / (end - start)) * 100, 0, 100);
       }
       function timeLeft(ms) {
         ms = Math.max(0, Math.ceil(ms / 1000));
@@ -15704,8 +15703,9 @@
       // BEGIN PASS 92 — FLIGHT RESPONSE AND FAST RECOVERY
       // Keep input gain bounded across dropped frames, without changing saves.
       function flightTurnBlend(dt,sensitivity=1){
-        const d=Math.max(0,Number(dt)||0);
-        return Math.min(.42,1-Math.pow(1-.13*Math.max(.5,Math.min(1.5,sensitivity)),d));
+        const d=Number.isFinite(dt)?Math.max(0,Math.min(12,dt)):0,
+          input=Number.isFinite(sensitivity)?Math.max(.5,Math.min(1.5,sensitivity)):1;
+        return Math.min(.42,1-Math.pow(1-.13*input,d));
       }
       function flightBrakeRetention(speed,brakePower,dt){
         const d=Math.max(0,Math.min(12,Number(dt)||0));
@@ -15722,10 +15722,10 @@
         // Recovery owns the ship until docking. Suspend input and fuel burn.
         if (pioneerRescue) {
           updatePioneerRescue(dt);
-          if (pioneerRescue) {
-            updateOrbit(dt);
-            return;
-          }
+          // Even if docking completed during this frame, never process held
+          // thrust or a second physics step before the next input frame.
+          if (pioneerRescue) updateOrbit(dt);
+          return;
         }
         if (touch.active) {
           const a = Math.atan2(touch.y, touch.x);
@@ -19752,7 +19752,7 @@
           f = game.frigate,
           orbitStatus = orbitingFrigate() ? "Docked" : "Remote link",
           production = Object.values(unclaimedProduction || {}).reduce(
-            (sum, value) => sum + Math.floor(value || 0),
+            (sum, value) => sum + (Number.isFinite(value) && value >= 1 ? Math.floor(value) : 0),
             0,
           );
         return (
