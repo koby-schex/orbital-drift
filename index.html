@@ -7633,8 +7633,12 @@
         return {id:family+"-field-observation",name:item.name,kind:"cosmic",type:"contact",radius:12,origin:"Field observation / "+item.key,catalogKey:item.key,visual:item.visual,colors:item.colors,x:Math.cos(angle)*distance,y:Math.sin(angle)*distance};
       }
       function reachEventPool(templates,family,recent){
-        const fresh=templates.filter(t=>!recent.has(t.key)),available=fresh.length?fresh:templates;
-        return available.filter(t=>!t.families||t.families.includes(family));
+        // Filter by the destination reach before excluding recent events;
+        // otherwise global recency can exhaust a family and break its identity.
+        const local=templates.filter(t=>!t.families||t.families.includes(family));
+        if(!local.length)return [];
+        const fresh=local.filter(t=>!recent?.has(t.key));
+        return fresh.length?fresh:local;
       }
       // END REACH DISCOVERIES
       // BEGIN BETWEEN FIELD ARCHIVE
@@ -17512,6 +17516,39 @@
       }
       // END LIVING BETWEEN
 
+      // BEGIN PASS 112 — REACH-SPECIFIC LIVING EVENT CONSEQUENCES
+      const REACH_FIELD_RESPONSES = Object.freeze({
+        innerForge: {name:"Heat-lattice analysis",resource:"Plasma",detail:"Thermal material extracted from the boundary"},
+        gasFrontier: {name:"Pressure-current routing",resource:"Helium3",detail:"Safe reserve recovered from shifting currents"},
+        crystalReach: {name:"Prismatic alignment",resource:"Crystal",detail:"Stable refractive fragments secured"},
+        bioCluster: {name:"Living-pattern stewardship",resource:"BioGel",detail:"Non-invasive biological samples preserved"},
+        ancientArchive: {name:"Archive reconstruction",resource:"DataCores",detail:"Recoverable field records restored"},
+        voidRim: {name:"Aperture calibration",resource:"DarkMatter",detail:"Minute boundary residue secured"},
+        parallel: {name:"Reflection synchronization",resource:"Crystal",detail:"Phase-aligned fragments stabilized"},
+        cosmicSpirit: {name:"Luminous trace preservation",resource:"BioGel",detail:"Harmless trace cultures documented"}
+      });
+      function livingEventFieldResponse(family,choiceIndex){
+        const p=REACH_FIELD_RESPONSES[family];
+        if(!p||!Number.isInteger(choiceIndex)||choiceIndex<0)return null;
+        // A decision has one extra consequence, chosen before claiming rewards.
+        // Choice 0 favors archival analysis; other choices favor local materials.
+        const analysis=choiceIndex===0;
+        const resource=analysis?"DataCores":p.resource;
+        const amount=analysis?3:(resource==="DarkMatter"?1:4);
+        return {name:p.name,detail:analysis?"Comparative field notes filed":p.detail,
+          mode:analysis?"Research":"Recovery",reward:{[resource]:amount}};
+      }
+      function livingEventChoiceReward(choice,family,index,envoyPower=0,shelter=false){
+        const multiplier=1+Math.max(0,Math.min(20,Number(envoyPower)||0))*.025;
+        const base=scaleReward(choice?.reward||{},multiplier);
+        const reward={...base};
+        if(shelter)reward.BioGel=(reward.BioGel||0)+2;
+        const response=livingEventFieldResponse(family,index);
+        if(response)for(const [k,v] of Object.entries(response.reward))
+          reward[k]=(reward[k]||0)+v;
+        return {reward,response};
+      }
+      // END PASS 112 — REACH-SPECIFIC LIVING EVENT CONSEQUENCES
       function currentLivingSystemEvent(system = game.system) {
         return worldEventState().records[systemEventKey(system)] || null;
       }
@@ -17527,7 +17564,8 @@
         }
         const recent = new Set(state.history.slice(0, 4).map((entry) => entry.templateKey)),
           pool = reachEventPool(livingEventTemplates,vaultFamily(system),recent),
-          template = (pool.length ? pool : livingEventTemplates)[Math.floor(rand(seed + 29) * (pool.length ? pool.length : livingEventTemplates.length))],
+          candidates = pool.length ? pool : livingEventTemplates.filter(t=>!t.families),
+          template = candidates[Math.floor(rand(seed + 29) * candidates.length)],
           record = {
             id: "world-event-" + key,
             templateKey: template.key,
@@ -17537,6 +17575,7 @@
             visual: template.visual,
             choices: structuredClone(template.choices),
             system: system.name,
+            reachFamily: vaultFamily(system),
             status: "active",
             createdAt: Date.now(),
           };
@@ -17546,16 +17585,19 @@
       function resolveLivingSystemEvent(index = 0) {
         const event = currentLivingSystemEvent();
         if (!event || event.status !== "active") return toast("No living-system event is awaiting a decision.");
-        const choice = event.choices[clamp(Number(index || 0), 0, event.choices.length - 1)];
+        const selected=Number(index);
+        if(!Number.isInteger(selected)||selected<0||selected>=event.choices.length)return;
+        const choice=event.choices[selected];
         if (!choice) return;
-        const envoyBonus = 1 + crewRolePower("Expedition Envoy") * 0.025,
-          reward = scaleReward(choice.reward, envoyBonus);
-        if(fieldThreadChoice("witness")?.key==="shelter")reward.BioGel=(reward.BioGel||0)+2;
+        const family=event.reachFamily||vaultFamily();
+        const {reward,response}=livingEventChoiceReward(choice,family,selected,
+          crewRolePower("Expedition Envoy"),fieldThreadChoice("witness")?.key==="shelter");
         grantReward(reward, event.name);
         event.status = "resolved";
         event.choice = choice.label;
         event.result = choice.result;
         event.reward = reward;
+        if(response)event.fieldResponse={name:response.name,mode:response.mode,detail:response.detail};
         event.resolvedAt = Date.now();
         worldEventState().history.unshift({ ...structuredClone(event) });
         game.captainLog.livingEventsResolved =
@@ -17563,7 +17605,8 @@
         trackExpeditionProgress("event", 1);
         markMeaningfulMoment("living-event");
         addActivity("discovery", event.name + " resolved", choice.result + " • " + fmt(reward));
-        showMissionPanel(event.name, choice.result, [["Decision", choice.label], ["Reward", fmt(reward)], ["System", event.system]]);
+        showMissionPanel(event.name, choice.result, [["Decision", choice.label], ["Reward", fmt(reward)],
+          ...(response?[["Field response",response.name+" · "+response.mode]]:[]),["System", event.system]]);
         if (!expeditionState().active && !game.majorThreat && rand(mixSeed(game.system.seed, event.resolvedAt)) < 0.12)
           spawnAmbientThreat();
         saveGame(false);
@@ -21487,12 +21530,17 @@
             (event.status === "active"
               ? '<div class="actions">' +
                 event.choices
-                  .map((choice, index) =>
-                    btn(choice.label + " • " + fmt(choice.reward), "resolveLivingSystemEvent", index),
-                  )
+                  .map((choice, index) => {
+                    const preview=livingEventChoiceReward(choice,event.reachFamily||vaultFamily(),index,
+                      crewRolePower("Expedition Envoy"),fieldThreadChoice("witness")?.key==="shelter");
+                    return btn(choice.label+" • "+fmt(preview.reward),"resolveLivingSystemEvent",index)
+                      +(preview.response?'<span class="muted" style="display:block;margin:0 0 8px;font-size:12px;">'
+                        +esc(preview.response.name+" · "+preview.response.mode)+"</span>":"");
+                  })
                   .join("") +
                 "</div>"
-              : '<span>Decision: ' + esc(event.choice) + " • Reward: " + esc(fmt(event.reward)) + "</span>") +
+              : '<span>Decision: ' + esc(event.choice) + " • Reward: " + esc(fmt(event.reward))
+                +(event.fieldResponse?" • "+esc(event.fieldResponse.name+" · "+event.fieldResponse.mode):"") + "</span>") +
             "</div>",
         );
       }
