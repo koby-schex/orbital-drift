@@ -13,7 +13,7 @@ let opened="";
 const smart=new Function("game","nearestSurveyTarget","nearestRefuelTarget",
   "nearestEcho","nearestSectorEvent","nearestBlackHole","pioneerRescue",
   "orbitingFrigate","fleetReadyCount","openFrigateTab","jumpSystem",
-  extract("smartAction","updateSmartButton")+"\nreturn smartAction;"
+  extract("smartAction","showOnboarding")+"\nreturn smartAction;"
 )(
   game,()=>({body:null}),()=>({body:null}),()=>null,()=>null,()=>null,
   null,()=>true,()=>1,tab=>{opened=tab},()=>{}
