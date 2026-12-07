@@ -13,8 +13,8 @@ const game = { system:{name:"The Fracture Survey",seed:891,isTutorial:false},
   codex:{}, resources:{DataCores:1} };
 const milestone = new Function("game", "vaultState", "addActivity", source +
   "\nreturn awardFieldSurveyMilestones;")(game,()=>vault,(...args)=>events.push(args));
-function survey(name, method="harmonic") {
-  game.codex[name]={key:name,name,system:game.system.name,surveyed:true,fieldMethod:method};
+function survey(name, biome="Glass reef") {
+  game.codex[name]={key:name,name,system:game.system.name,surveyed:true,fieldMethod:"Harmonic survey",biome};
 }
 survey("First");survey("Second");
 assert.deepEqual(milestone(),[],"Two surveys cannot claim a milestone");
@@ -23,8 +23,8 @@ assert.deepEqual(milestone(),[{count:3,cores:5}]);
 assert.equal(game.resources.DataCores,6);
 assert.deepEqual(milestone(),[],"Repeat scan cannot mint a second reward");
 survey("Fourth");survey("Fifth");
-assert.deepEqual(milestone(),[],"Diversified research requires two methods");
-survey("Fifth","structural");
+assert.deepEqual(milestone(),[],"Diversified research requires two environments");
+survey("Fifth","Folded shoal");
 assert.deepEqual(milestone(),[{count:5,cores:8}]);
 assert.equal(game.resources.DataCores,14);
 assert.equal(vault.discoveryKeys.length,2);
