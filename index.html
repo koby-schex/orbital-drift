@@ -10389,73 +10389,73 @@
 ];
       const onboardingSteps = [
   [
-    "The Between",
-    "Your vessel has already passed through a crossing near World Five. You are in the Between, not above a world. You begin safely locked to First Anchorage."
+    "The assignment",
+    "A small expedition crossed into the Between near the Fractured Meridian. The crossing was possible; the return route was not. You are its pilot. Your purpose is simple: establish a safe passage, recover knowledge, and keep the expedition alive. You are not here to conquer the Nine Worlds."
   ],
   [
-    "Depart First Anchorage",
-    "Hold THRUST to build orbital momentum without fuel. Release toward the Redglass Shelf marker. Steer with the joystick; BRAKE before approaching the formation."
+    "Learn the vessel",
+    "First Anchorage is your protected starting point, not a planet in outer space. LOCK to a nearby formation. THRUST while locked builds momentum without fuel; RELEASE sends you along that path. Steer with the joystick and BRAKE before docking."
   ],
   [
-    "Survey and claim",
-    "Tap LOCK when available, then Scan. Once a survey is complete, use Claim on eligible uninhabited formations. Independent inhabited sites remain protected."
+    "Discover, then decide",
+    "A survey identifies resources and records a formation in your field archive. Some uninhabited formations may be claimed to supply the expedition; independent inhabited sites are protected. You choose which discoveries are worth pursuing."
   ],
   [
-    "Support your expedition",
-    "Claimed formations produce materials. Open Menu → Cargo to gather them. Vessel & designs contains your vessel and formation upgrades."
+    "Build a mobile home",
+    "Gather output in Cargo and spend materials on vessel and formation upgrades. Your first goal is to build the Pioneer: a mobile base with fleet missions, crew, research storage, expeditions and future crossings."
   ],
   [
-    "The Pioneer",
-    "Complete training to build your mobile base. Lock to the Pioneer and use Cross Outward to visit an uncharted reach. Your discoveries will be recorded in the Field Codex and Vault."
+    "Beyond the first crossing",
+    "Your first outward jump begins the open expedition. The Pioneer provides optional leads: explore formations, recover signals, research findings, build a supply network and meet cultures. There is no mandatory conquest or single story route."
   ]
 ];
       const tutorialObjectives = [
   {
     "title": "First passage",
     "action": "Claim Redglass Shelf",
-    "text": "Hold THRUST while locked to First Anchorage to build momentum without using fuel. Aim your departure toward Redglass Shelf and tap RELEASE. Follow the marker, BRAKE, then LOCK. Scan the formation before claiming it.",
+    "text": "WHY: We need a supply foothold. From First Anchorage, hold THRUST while locked to gain orbital momentum for free, then RELEASE toward Redglass Shelf. Steer, BRAKE on approach, LOCK, Scan and Claim. That claim becomes your first working outpost.",
     "menu": "planets",
     "target": "Mars"
   },
   {
     "title": "Vessel systems",
     "action": "Upgrade the Starling",
-    "text": "Return to First Anchorage and tap LOCK. Open Menu → Vessel & designs → Vessel upgrades. Choose an affordable improvement at the factory.",
+    "text": "WHY: Better propulsion and handling will make longer passages safer. Return to First Anchorage and LOCK. Open Command → Vessel & designs → Vessel upgrades. Purchase one affordable improvement at the factory.",
     "menu": "upgrades",
     "target": "Earth"
   },
   {
     "title": "Working outpost",
     "action": "Develop Redglass Shelf",
-    "text": "Return to Redglass Shelf and lock orbit. Open Menu → Vessel & designs → Formation upgrades. Raise Redglass Shelf to level 2. Gather settlement output in Cargo if needed.",
+    "text": "WHY: Outposts produce materials for future travel and research. Return to Redglass Shelf, LOCK, and open Command → Vessel & designs → Formation upgrades. Develop the shelf to level 2; collect accumulated output in Cargo if supplies are low.",
     "menu": "upgrades",
     "target": "Mars"
   },
   {
     "title": "Field observation",
     "action": "Survey Violet Furnace",
-    "text": "Follow the Violet Furnace marker. When the Scan action appears, tap it to record the formation. You do not need to claim this site.",
+    "text": "WHY: Not every formation should be claimed. Follow Violet Furnace, then Scan when in range. Record its field properties without occupying it. Observations also build the Field Codex and unlock research milestones.",
     "menu": "planets",
     "target": "Venus"
   },
   {
     "title": "Expedition foundation",
     "action": "Build the Pioneer",
-    "text": "Return to First Anchorage and lock orbit. Open Menu → Pioneer project and build the Pioneer. Your training reserve covers construction.",
+    "text": "WHY: One small vessel cannot sustain a long expedition. Return to First Anchorage and LOCK. Open Command → Pioneer to construct your mobile headquarters; the protected training reserve covers missing materials.",
     "menu": "frigate",
     "target": "Earth"
   },
   {
     "title": "Rendezvous",
     "action": "Dock with the Pioneer",
-    "text": "Follow the Pioneer marker, approach slowly and tap LOCK. You are ready to cross when your vessel is orbiting the Pioneer.",
+    "text": "WHY: The Pioneer becomes your refueling point and crossing hub. Follow its marker, approach slowly and tap LOCK. From Command → Pioneer you can access crew, fleet missions, research Vault, expeditions and upgrades.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   },
   {
     "title": "Beyond First Reach",
     "action": "Open your first crossing",
-    "text": "While locked to the Pioneer, tap Cross Outward. Your next reach is unexplored.",
+    "text": "WHY: Your expedition can now leave the protected anchorage. While LOCKED to the Pioneer, choose Cross Outward. Beyond the first crossing, activities are optional: study unfamiliar formations, rescue signals, equip crew, dispatch fleet missions, and establish cultural accords.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   }
@@ -19939,13 +19939,41 @@
       }
       // END NINEFOLD EXPEDITION THREADS
 
+      // BEGIN PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
+      // Post-Pioneer mechanics are introduced on demand. This intentionally
+      // does not mutate stages or show another flight-blocking tutorial modal.
+      function expeditionPurposeHtml(){
+        const training=!!game.system?.isTutorial,
+          archiveCount=Object.keys(game.codex||{}).length;
+        if(training) return '<details class="field-brief"><summary>Why are we here?</summary><p>The crossing near World Five was successful, but the return route is uncertain. Establish an anchored supply chain, survey safe passages and build the Pioneer before exploring further.</p></details>';
+        return '<details class="field-brief"><summary>Expedition purpose & next systems</summary>'+
+          '<p>You crossed into the Between near the Fractured Meridian. The expedition is gathering a reliable field record and a network of safe passages. You decide which leads to follow.</p>'+
+          '<div class="field-brief-links">'+
+          btn("Survey & discover","openSection","explore")+
+          btn("Fleet & crew","openFrigateTab","fleet")+
+          btn("Expedition leads","openFrigateTab","expeditions")+
+          btn("Archive & research","openFrigateTab","vault")+
+          btn("Culture & contact","openSection","civilizations")+
+          btn("Flight manual","openSection","guide")+
+          '</div><p>'+archiveCount+' field records saved. None of these activities require constant notifications or a forced story path.</p></details>';
+      }
+      function pioneerFirstStepsHtml(){
+        return '<details class="field-brief"><summary>How the Pioneer works</summary>'+
+          '<p>The Pioneer is your mobile base: Dock to refuel and cross into new reaches. Fleet escorts run timed missions; Crew improves specialties; Expeditions provide optional objectives; the Vault archives unusual discoveries. Base upgrades improve these systems. Independent cultures remain independent.</p>'+
+          '<div class="field-brief-links">'+btn("Fleet missions","openFrigateTab","missions")+
+          btn("Crew roles","openFrigateTab","crew")+btn("Expeditions","openFrigateTab","expeditions")+
+          btn("Vault research","openFrigateTab","vault")+btn("Base upgrades","openFrigateTab","upgrades")+
+          '</div></details>';
+      }
+      // END PASS 103 — NONBLOCKING EXPEDITION ORIENTATION
+
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
         ui.menuContent.innerHTML=guidedTutorialCard()+
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
           '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
-          ninefoldIdentityBrief()+
+          expeditionPurposeHtml()+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
             ["Explore","Formations, signals, discoveries and crossings","openSection","explore","explore"],
@@ -21318,8 +21346,9 @@
           '</h4></div><span class="tag rarity-unusual">' +
           (orbitingFrigate() ? "Docked" : "Remote") +
           '</span></div><p>Mobile headquarters • '+esc(game.system?.name||"Uncharted")+'</p>' +
+          '<details class="pioneer-preview-fold"><summary>View Pioneer hull</summary>' +
           cosmeticPreviewHtml("frigate", game.frigate.skin, "Pioneer") +
-          '</div>' +
+          '</details></div>' +
           '<div class="pioneer-flight-deck"><span class="command-kicker">FLIGHT DECK</span><h4>What would you like to do?</h4><p>'+
           (orbitingFrigate()?"Docked and ready. Replenish supplies or begin an expedition.":"Remote link active. Locate and lock orbit for onboard services.")+
           '</p><div class="pioneer-primary-actions">'+
@@ -21327,7 +21356,8 @@
           (orbitingFrigate()&&game.ship.fuel<game.ship.maxFuel*.94?btn("Refuel Starling","refuel"):"")+
           ""+
           '</div></div>'+
-          '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer directory</h4>'+
+          pioneerFirstStepsHtml()+
+          '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
           '<details class="pioneer-command-details"><summary>Base details and settings</summary>' +
