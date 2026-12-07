@@ -6264,6 +6264,44 @@
 
 
 
+      /* BEGIN PASS 100 — MOBILE INSTRUMENT HIERARCHY */
+      @media (max-width:900px) {
+        /* Keep the command view single-column and thumb-friendly. */
+        .menu .content {min-width:0;overflow-wrap:break-word;}
+        .menu .card,.menu .log,.menu .quest {
+          max-width:100%;min-width:0;box-sizing:border-box;
+        }
+        .menu .actions {display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;}
+        .menu .actions button {
+          flex:1 1 auto;min-height:44px!important;
+          white-space:normal;overflow-wrap:break-word;
+          padding:10px 12px!important;
+        }
+        .menu .fleet-launch-select {
+          display:block;width:100%;max-width:100%;
+          min-height:44px;box-sizing:border-box;
+        }
+        .menu .menu-nav {
+          display:flex;overflow-x:auto;overscroll-behavior-x:contain;
+          scrollbar-width:thin;scroll-snap-type:x proximity;
+          -webkit-overflow-scrolling:touch;
+        }
+        .menu .menu-nav button {flex-shrink:0;scroll-snap-align:start;}
+        button.orbit-release,button.brake,button.touch {
+          min-height:44px!important;
+          white-space:nowrap!important;overflow-wrap:normal!important;
+          font-variant-ligatures:none;
+        }
+      }
+      @media (max-width:380px) {
+        .menu .actions button {flex-basis:100%;}
+        .menu .menu-head {gap:6px;}
+        .menu .menu-head h3 {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      }
+      @media (prefers-reduced-motion:reduce) {
+        .menu .menu-nav {scroll-behavior:auto!important;}
+      }
+      /* END PASS 100 — MOBILE INSTRUMENT HIERARCHY */
 
 </style>
   </head>
@@ -25534,6 +25572,68 @@
         if(motion==="Reduced")return {x:0,y:0};
         return {x:-Math.tanh((Number(x)||0)*.0007)*W*.035,y:-Math.tanh((Number(y)||0)*.0007)*H*.035};
       }
+      // BEGIN PASS 100 — DISTANT DIMENSIONAL SHEAR
+      // These far-field traces are navigation-neutral, not physical objects.
+      // Bounded strokes, deterministic per reach, and no motion in Reduced mode.
+      function flightShearProfile(system,settings={}){
+        const family=system?.specialType||system?.archetype?.key||"voidRim",
+          seed=Number(system?.seed)||1,
+          low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver",
+          medium=settings.graphics==="Medium",
+          form={innerForge:0,gasFrontier:1,crystalReach:2,bioCluster:3,
+            ancientArchive:4,voidRim:5,parallel:6,cosmicSpirit:7}[family]??5;
+        return {seed,form,count:low?2:medium?4:7,
+          motion:settings.motion!=="Reduced"&&!low,
+          opacity:low?.075:medium?.12:.17};
+      }
+      function drawFlightShear(){
+        if(!game.system||game.system.isTutorial)return;
+        const p=flightShearProfile(game.system,game.settings),
+          theme=activeVisualTheme||sectorVisualTheme(),
+          phase=p.motion?t*.00032:0,
+          d=p.motion?backdropParallax(cam.x,cam.y,game.settings?.motion):{x:0,y:0},
+          span=Math.max(W,H);
+        ctx.save();
+        try{
+          ctx.lineCap="round";
+          for(let i=0;i<p.count;i++){
+            const a=reachFidelityRandom(p.seed,i*31+1101),
+              b=reachFidelityRandom(p.seed,i*31+1102),
+              direction=(p.form===1||p.form===4)?1:-1,
+              x=W*(.12+a*.82)+d.x*(.12+i*.04),
+              y=H*(.08+b*.84)+d.y*(.12+i*.04),
+              shift=p.motion?Math.sin(phase*(i%3+1)+i*1.7)*span*.013:0,
+              extent=span*(.12+reachFidelityRandom(p.seed,i*31+1103)*.18),
+              lean=direction*(.25+reachFidelityRandom(p.seed,i*31+1104)*.45),
+              color=(i%3===0?theme.accent2:theme.accent)||"#bfb6a5",
+              curve=(p.form===2||p.form===6?-.45:p.form===3||p.form===7?.6:.12)*extent;
+            // Layered elliptical pathways and uneven seams communicate a vast
+            // moving volume, not another set of stars, planets or UI markers.
+            const x0=x-extent*.5,x1=x+extent*.5,
+              y0=y-extent*lean*.5+shift,y1=y+extent*lean*.5+shift;
+            const light=ctx.createLinearGradient(x0,y0,x1,y1);
+            light.addColorStop(0,rgba(color,0));
+            light.addColorStop(.33,rgba(color,p.opacity*.55));
+            light.addColorStop(.62,rgba(color,p.opacity));
+            light.addColorStop(1,rgba(color,0));
+            ctx.strokeStyle=light;
+            ctx.lineWidth=Math.max(.6,Math.min(2.1,span*.0012));
+            ctx.beginPath();ctx.moveTo(x0,y0);
+            ctx.bezierCurveTo(x0+extent*.28,y0+curve,
+              x1-extent*.29,y1-curve*.6,x1,y1);
+            ctx.stroke();
+            if(!i||i%2===0){
+              ctx.lineWidth=Math.max(.45,Math.min(1.4,span*.0008));
+              ctx.strokeStyle=rgba(color,p.opacity*.35);
+              ctx.beginPath();ctx.moveTo(x0,y0+extent*.014);
+              ctx.quadraticCurveTo(x,y+curve*.28+extent*.026,x1,y1+extent*.014);
+              ctx.stroke();
+            }
+          }
+        }finally{ctx.restore();}
+      }
+      // END PASS 100 — DISTANT DIMENSIONAL SHEAR
+
       function drawBackdrop() {
         const quality = game.settings?.graphics || "High",
           motion = game.settings?.motion || "On",
@@ -25559,6 +25659,7 @@
         drawCinematicEnvironment();
         ctx.restore();
         drawReachDepth();
+        drawFlightShear();
         drawAbyssMotion();
         for (const galaxy of distantGalaxies) {
           ctx.save(); ctx.translate(galaxy.x+parallax.x*.6, galaxy.y+parallax.y*.6); ctx.rotate(galaxy.rot);
