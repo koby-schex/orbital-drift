@@ -15430,7 +15430,8 @@
         if(!p)return "";
         return card("Field method · "+esc(p.name),
           '<div class="log"><b>'+esc(p.focus)+'</b><span>'+esc(p.cue)+
-          '</span><span>First survey: +2 '+esc(label(p.resource))+
+          '</span>'+(REACH_FLIGHT_CONDITIONS[p.key]?'<span>Flight condition: '+esc(REACH_FLIGHT_CONDITIONS[p.key].name)+' · '+esc(REACH_FLIGHT_CONDITIONS[p.key].hint)+'</span>':"")+
+          '<span>First survey: +2 '+esc(label(p.resource))+
           ' (+3 for Rare, Exotic or Mythic findings). Rare finds can also include a small research sample. These are expedition interpretations, not established Ninefold cosmology.</span></div>');
       }
       // END PASS 93 — DISTINCT REACH FIELD RESEARCH
@@ -15958,6 +15959,65 @@
         return phase==="outbound"?7:phase==="service"?3:phase==="returning"?7:0;
       }
       // END PASS 92 — FLIGHT RESPONSE AND FAST RECOVERY
+      // BEGIN PASS 113 — REACH FLIGHT CURRENTS
+      const REACH_FLIGHT_CONDITIONS=Object.freeze({
+        innerForge:{name:"Thermal outflow",hint:"Faint currents push outward along heated strata."},
+        gasFrontier:{name:"Pressure eddies",hint:"Wide, curling streams bend longer crossings."},
+        crystalReach:{name:"Prismatic shear",hint:"Intersecting lanes tug gently across your course."},
+        bioCluster:{name:"Living drift",hint:"Slow pulses follow the direction of travel."},
+        ancientArchive:{name:"Stillwater corridors",hint:"Alternating calm and cross-current bands."},
+        voidRim:{name:"Aperture undertow",hint:"Sparse currents angle toward the silent boundary."},
+        parallel:{name:"Phase opposition",hint:"Reflected lanes alternately oppose each other."},
+        cosmicSpirit:{name:"Luminous breathing",hint:"Gentle oscillations drift across the passage."}
+      });
+      function reachFlightCurrent(system,ship,elapsed){
+        const none={x:0,y:0};
+        if(!system||system.isTutorial||!ship||ship.orbitLocked)return none;
+        const family=system.specialType||system.archetype?.key;
+        if(!REACH_FLIGHT_CONDITIONS[family])return none;
+        const {x,y,vx,vy}=ship;
+        if(![x,y,vx,vy,elapsed].every(Number.isFinite))return none;
+        const speed=Math.hypot(vx,vy),radius=Math.hypot(x,y);
+        // Low-speed maneuvering and approach/scan zones must remain predictable.
+        if(speed<1.1||radius<320)return none;
+        for(const body of system.bodies||[]){
+          if(!Number.isFinite(body.x)||!Number.isFinite(body.y))continue;
+          const clearance=Math.max(0,Number(body.radius)||0)+280;
+          if(Math.hypot(x-body.x,y-body.y)<clearance)return none;
+        }
+        const seed=(Number(system.seed)||1)%9973,
+          phase=elapsed*.004+seed*.017,
+          wave=Math.sin(phase+x*.0008-y*.0005),
+          alternate=Math.cos(phase*.71+y*.0007),
+          nx=x/radius,ny=y/radius,
+          tx=-ny,ty=nx,
+          alongX=vx/speed,alongY=vy/speed;
+        let dx=0,dy=0;
+        switch(family){
+          case "innerForge":dx=nx;dy=ny;break;
+          case "gasFrontier":dx=tx;dy=ty;break;
+          case "crystalReach":dx=wave;dy=-alternate;break;
+          case "bioCluster":dx=alongX;dy=alongY;break;
+          case "ancientArchive":dx=tx*wave;dy=ty*wave;break;
+          case "voidRim":dx=-nx;dy=-ny;break;
+          case "parallel":dx=tx*wave+nx*alternate;dy=ty*wave+ny*alternate;break;
+          case "cosmicSpirit":dx=alongX*wave-ty*alternate;dy=alongY*wave+tx*alternate;break;
+        }
+        const magnitude=Math.hypot(dx,dy);
+        if(magnitude<.001)return none;
+        // Maximum 0.003 velocity units per simulation tick; does not consume
+        // fuel, confer rewards or override player thrust/steering.
+        const strength=.003*(.8+.2*Math.sin(phase*.41+radius*.001));
+        return {x:dx/magnitude*strength,y:dy/magnitude*strength};
+      }
+      function applyReachFlightCurrent(system,ship,elapsed,dt){
+        if(!Number.isFinite(dt)||dt<=0)return;
+        const current=reachFlightCurrent(system,ship,elapsed);
+        const step=Math.min(3,dt);
+        ship.vx+=current.x*step;
+        ship.vy+=current.y*step;
+      }
+      // END PASS 113 — REACH FLIGHT CURRENTS
       function updateShip(dt) {
         const s = game.ship,
           cls = shipStats();
@@ -16006,6 +16066,7 @@
         updateDrift(dt, cls);
         if (!updateOrbit(dt) && !pioneerRescue) {
           gravity(dt);
+          applyReachFlightCurrent(game.system,s,t,dt);
           s.x += s.vx * dt;
           s.y += s.vy * dt;
           if (checkSolarCrash()) return;
