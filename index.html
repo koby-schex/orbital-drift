@@ -15488,6 +15488,49 @@
         };
         checkDiscoveryCollections();
       }
+      // BEGIN PASS 104 — CROSS-REACH DISCOVERY PATH
+      // Use archived non-tutorial field methods as evidence, not travel count.
+      // Claims persist in the existing vault keys; no save schema migration.
+      function crossReachDiscoveryProgress(archive=game.codex) {
+        const families = new Set();
+        const reaches = new Set();
+        for (const entry of Object.values(archive || {})) {
+          if (!entry || entry.surveyed !== true || !entry.fieldMethod ||
+              !entry.system || !entry.archetypeKey || entry.archetypeKey === "unknown") continue;
+          families.add(entry.archetypeKey);
+          reaches.add(entry.system);
+        }
+        return {families:families.size,reaches:reaches.size};
+      }
+      function awardCrossReachDiscoveryMilestones() {
+        if (game.system?.isTutorial) return [];
+        const progress=crossReachDiscoveryProgress(), vault=vaultState(), awards=[];
+        for(const [families,reaches,cores] of [[3,3,7],[5,5,15]]) {
+          if(progress.families<families || progress.reaches<reaches) continue;
+          const key="field-cross-reach:"+families;
+          if(vault.discoveryKeys.includes(key)) continue;
+          vault.discoveryKeys.push(key);
+          game.resources.DataCores=(game.resources.DataCores||0)+cores;
+          awards.push({families,cores});
+          addActivity("discovery","Cross-reach field archive expanded",
+            families+" distinct reach families surveyed • +"+cores+" DataCores");
+        }
+        return awards;
+      }
+      function crossReachDiscoveryHtml() {
+        if (game.system?.isTutorial) return "";
+        const p=crossReachDiscoveryProgress(),keys=vaultState().discoveryKeys||[],
+          next=[[3,3,7],[5,5,15]].find(([count])=>!keys.includes("field-cross-reach:"+count));
+        const body=next
+          ? '<span>'+p.families+' / '+next[0]+' reach families · '+p.reaches+' / '+next[1]+' distinct reaches</span>'+
+            '<span>Next archive award: +'+next[2]+' DataCores. Survey new formations in different reach families. Repeat scans and revisits do not count twice.</span>'
+          : '<span>Cross-reach research complete: 5 distinct reach families archived. Both awards secured.</span>';
+        return '<details class="field-brief"><summary>Cross-reach research · '+p.families+' families</summary>'+
+          '<div class="log"><b>Chart what differs between reaches</b>'+body+
+          '<span>Observation-based research; no claims about unexplained Arcana or Ninefold cosmology.</span></div></details>';
+      }
+      // END PASS 104 — CROSS-REACH DISCOVERY PATH
+
       function updateCodexForKnown() {
         for (const b of game.system?.bodies || [])
           if (
@@ -15878,6 +15921,8 @@
           recordCulturalSurvey(b);
           const milestones = awardFieldSurveyMilestones();
           if (milestones.length) toast("Field research milestone • +" + milestones.reduce((sum, m) => sum + m.cores, 0) + " DataCores.");
+          const crossReach = awardCrossReachDiscoveryMilestones();
+          if (crossReach.length) toast("Cross-reach research • +" + crossReach.reduce((sum, m) => sum + m.cores, 0) + " DataCores.");
           saveGame(false);
         }
         if(game.system.isTutorial)showDiscovery(b, reward);
@@ -20006,6 +20051,7 @@
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
           '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
           expeditionPurposeHtml()+
+          crossReachDiscoveryHtml()+
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
           routeDirectory([
@@ -20026,7 +20072,7 @@
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+crossReachDiscoveryHtml()+(game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -22644,6 +22690,7 @@
           card("Ninefold context",esc(ninefoldFieldTheme(game.system).parts[1]),btn("Read Field Archive","openSection","ninefold")) +
           livingReachPulseHtml() +
           reachFieldProtocolHtml() +
+          crossReachDiscoveryHtml() +
           secondaryDetails("Field research methods",card("Observation protocols","Arcana is an established part of the Ninefold. A strange instrument reading is not by itself evidence of Arcana, and no field study resolves its ultimate source.",Object.values(BETWEEN_FAMILY_STUDIES).map(([title,desc])=>'<div class="log"><b>'+esc(title)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
           mysteryArchiveHtml() +
           discoveryCollectionsHtml() +
