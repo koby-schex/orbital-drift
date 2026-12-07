@@ -14005,11 +14005,45 @@
           stats: { ...game.fleet.stats },
         };
       }
+      // BEGIN PASS 110 — RELEASE ECONOMY AND OFFLINE MISSION GUARDS
+      // Protect imported/older progress from impossible resource grants without
+      // changing the actual daily objectives or their normal rewards.
+      function verifiedDailyReward(source,available){
+        const result={};
+        if(!source||typeof source!=="object"||Array.isArray(source))return result;
+        for(const [key,value] of Object.entries(source)){
+          if(!Object.prototype.hasOwnProperty.call(available||{},key)||
+             !Number.isSafeInteger(value)||value<=0||value>1000000)continue;
+          result[key]=value;
+        }
+        return result;
+      }
+      function safeDailyProgress(value,goal){
+        if(!Number.isFinite(goal)||goal<=0)return 0;
+        return Number.isFinite(value)?Math.min(goal,Math.max(0,value)):0;
+      }
+      function fleetMissionClock(record,now=Date.now()){
+        // A valid historic completion stays complete. Broken future clocks
+        // cannot strand an escort for weeks or generate a NaN progress bar.
+        if(!record||typeof record!=="object")return record;
+        const finite=n=>Number.isFinite(n),
+          rawDuration=Number(record.duration),
+          duration=finite(rawDuration)&&rawDuration>=35&&rawDuration<=3600?rawDuration:180,
+          end=Number(record.endAt);
+        if(!finite(end))return record;
+        const boundedEnd=Math.min(end,now+duration*1000),
+          start=Number(record.startAt),
+          boundedStart=finite(start)&&start<=boundedEnd&&
+            boundedEnd-start<=3600*1000?start:boundedEnd-duration*1000;
+        return {...record,startAt:boundedStart,endAt:boundedEnd,duration};
+      }
+      // END PASS 110 — RELEASE ECONOMY AND OFFLINE MISSION GUARDS
       function hydrateFleet(f) {
         const base = defaultFleet(),
           out = { ...base, ...(f || {}) };
         out.ships = Array.isArray(out.ships) ? out.ships : [];
-        out.missions = Array.isArray(out.missions) ? out.missions : [];
+        out.missions = Array.isArray(out.missions)
+          ? out.missions.map(m=>fleetMissionClock(m)) : [];
         out.completed = Array.isArray(out.completed) ? out.completed : [];
         out.available = Array.isArray(out.available) ? out.available : [];
         out.boosts = { ...base.boosts, ...(out.boosts || {}) };
@@ -14245,7 +14279,9 @@
         };
       }
       function missionDuration(m, ship) {
-        const match =
+        const rawDuration=Number(m?.baseDuration),
+          baseDuration=Number.isFinite(rawDuration)&&rawDuration>0?Math.min(3600,Math.max(35,rawDuration)):180,
+          match =
             ship && ship.type && fleetShipTypes[ship.type]?.mission === m.type,
           bonus = match ? fleetMatchBonus(ship).speed : 0,
           reactor = (game.frigate.reactorLevel || 0) * 3,
@@ -14254,7 +14290,7 @@
         return Math.max(
           35,
           Math.round(
-            (m.baseDuration || 180) * (1 - Math.min(65,bonus + reactor + cmd + crew) / 100),
+            baseDuration * (1 - Math.min(65,bonus + reactor + cmd + crew) / 100),
           ),
         );
       }
@@ -16781,26 +16817,28 @@
         return game.dailyOps;
       }
       function trackDaily(type, n = 1) {
-        const d = ensureDailyOps(false);
-        let hit = false;
-        for (const op of d.ops) {
-          if (op.type !== type || op.complete) continue;
-          op.progress = clamp((op.progress || 0) + n, 0, op.goal);
-          if (op.progress >= op.goal) {
-            op.complete = true;
-            hit = true;
-          }
+        const value=Number(n);
+        if(!Number.isFinite(value)||value<=0)return;
+        const d=ensureDailyOps(false);
+        let hit=false,changed=false;
+        for(const op of d.ops){
+          if(op.type!==type||op.complete||op.claimed)continue;
+          const previous=safeDailyProgress(op.progress,op.goal);
+          const updated=safeDailyProgress(previous+value,op.goal);
+          if(updated<=previous)continue;
+          op.progress=updated;changed=true;
+          if(updated>=op.goal){op.complete=true;hit=true;}
         }
-        if (hit) {
+        if(hit){
           playSound("daily");
           toast("Daily operation complete. Review the report in Journey → Tasks.");
-          addActivity(
-            "system",
-            "Daily Operation complete",
-            "A daily objective reward is ready.",
-          );
+          addActivity("system","Daily Operation complete",
+            "A daily objective reward is ready.");
           checkMilestones();
         }
+        // Daily task progress is part of the expedition, not disposable HUD
+        // state. Save discrete progress even when no other action autosaves.
+        if(changed)saveGame(false);
       }
       function claimDaily(id) {
         const d = ensureDailyOps(false),
@@ -16808,17 +16846,20 @@
         if (!op) return toast("Daily operation not found.");
         if (!op.complete) return toast("Daily operation is not complete yet.");
         if (op.claimed) return toast("Reward already claimed.");
+        const reward=verifiedDailyReward(op.reward,game.resources);
         op.claimed = true;
-        Object.entries(op.reward || {}).forEach(
-          ([k, v]) => (game.resources[k] = (game.resources[k] || 0) + v),
-        );
+        Object.entries(reward).forEach(([k,v])=>{
+          const current=game.resources[k]||0;
+          game.resources[k]=Number.isSafeInteger(current)&&current>=0
+            ?Math.min(Number.MAX_SAFE_INTEGER,current+v):v;
+        });
         game.captainLog.dailyCompleted++;
         playSound("daily");
-        toast("Daily reward claimed: " + fmt(op.reward) + ".");
+        toast("Daily reward claimed: " + (fmt(reward)||"No eligible resources") + ".");
         addActivity(
           "resource",
           "Daily reward claimed",
-          op.title + " • " + fmt(op.reward),
+          op.title + " • " + (fmt(reward)||"No eligible resources"),
         );
         checkMilestones();
         saveGame(false);
@@ -22426,13 +22467,13 @@
                   "</b><span>" +
                   esc(op.desc) +
                   '</span><div class="progress"><div style="width:' +
-                  clamp(((op.progress || 0) / op.goal) * 100, 0, 100) +
+                  safeDailyProgress(op.progress,op.goal)/op.goal*100 +
                   '%"></div></div><span>' +
-                  Math.floor(op.progress || 0) +
+                  Math.floor(safeDailyProgress(op.progress,op.goal)) +
                   " / " +
                   op.goal +
                   " • Reward: " +
-                  esc(fmt(op.reward)) +
+                  esc(fmt(verifiedDailyReward(op.reward,game.resources))) +
                   '</span><div class="actions">' +
                   btnWhy(
                     op.claimed ? "Claimed" : "Claim Reward",
