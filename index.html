@@ -20879,7 +20879,8 @@
           '<span class="screen-eyebrow">EXPEDITION BRIEF · '+esc(fieldReachProfile(system).name)+'</span>'+
           '<h3>'+esc(priority.title)+'</h3><p>'+esc(priority.detail)+'</p>'+
           routeRow("View next activity","Open the relevant exploration controls",
-            "openSection",priority.section==="system"?"system":"planets","route")+
+            priority.section==="system"?"setMenuTab":"openSection",
+            priority.section==="system"?"system|travel":"planets","route")+
           '<div class="log"><span>Flight observations: '+esc(flightText)+
           ' · Formation research: '+esc(surveyText)+'</span></div>'+
           '<details class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
@@ -20901,9 +20902,10 @@
           scanned=worlds.filter(bodySurveyed).length;
         ui.menuContent.innerHTML=guidedTutorialCard()+
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
-          '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'+
+          (game.system.isTutorial
+            ? '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'
+            : expeditionBriefHtml())+
           expeditionPurposeHtml()+
-          expeditionBriefHtml()+
           expeditionResearchArchiveHtml()+
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
           '<h4 class="directory-heading">Command directory</h4>'+
