@@ -23246,11 +23246,68 @@
           ' · Charted research locations: '+plan.charted.length+'</span></div></details>';
       }
       // END PASS 123 — EXPEDITION ATLAS FIELD ROUTES
+      // BEGIN PASS 124 — ACTIONABLE EXPEDITION WAYFINDING
+      // Route advice only; existing menu actions, travel requirements and
+      // once-per-family claim guards remain the only gameplay authorities.
+      function expeditionAtlasNextAction(plan=expeditionAtlasRoutePlan(),
+          pioneerReady=!!game.frigate?.built){
+        if(!game.system||game.system.isTutorial)return null;
+        const next=plan?.next;
+        if(next){
+          if(!next.returnable||next.research.claimed)return null;
+          if(!next.current){
+            return {key:"revisit",title:"Return to "+betweenSectorName(next.system.name),
+              detail:"Revisit a charted reach to continue "+next.research.label+".",
+              action:"jumpSystem",arg:next.index,enabled:pioneerReady};
+          }
+          if(next.research.stepsDone===2){
+            return {key:"file",title:"File your completed expedition",
+              detail:"Both local studies are complete. Secure your one-time field distinction.",
+              action:"claimLivingExpeditionChain",arg:null,enabled:true};
+          }
+          if(!next.research.dossierDone){
+            return {key:"survey",title:"Complete formation research",
+              detail:"Survey formations in this reach to file its research dossier.",
+              action:"openSection",arg:"planets",enabled:true};
+          }
+          return {key:"flight",title:"Continue the flight study",
+            detail:"Review the local flight method, then practice it in open space.",
+            action:"setMenuTab",arg:"system|travel",enabled:true};
+        }
+        if(plan?.remaining?.length){
+          return {key:"uncharted",title:"Chart another crossing",
+            detail:"No accessible charted expedition remains. The next reach family is unknown.",
+            action:"jumpSystem",arg:null,enabled:pioneerReady};
+        }
+        return {key:"complete",title:"All reach families researched",
+          detail:"The expedition archive preserves your eight completed field distinctions.",
+          action:null,arg:null,enabled:false};
+      }
+      function expeditionAtlasNextActionHtml(){
+        const next=expeditionAtlasNextAction();
+        if(!next)return "";
+        const summary='<div class="log"><b>'+esc(next.title)+
+          '</b><span>'+esc(next.detail)+'</span></div>',
+          action=next.action?
+            '<div class="actions">'+btn(
+              next.key==="file"?"File expedition":
+              next.key==="survey"?"Open formations":
+              next.key==="flight"?"Review flight method":
+              next.key==="revisit"?"Travel to charted reach":"Begin uncharted jump",
+              next.action,next.arg,next.enabled)+'</div>':
+            "",
+          requirement=next.action&&!next.enabled?
+            '<p>Build the Pioneer to unlock crossing travel.</p>':"";
+        return '<section class="expedition-brief" aria-label="Next Atlas expedition action">'+
+          '<span class="screen-eyebrow">NEXT EXPEDITION STEP</span>'+
+          summary+action+requirement+'</section>';
+      }
+      // END PASS 124 — ACTIONABLE EXPEDITION WAYFINDING
       function atlasHtml() {
         return card(
           "Crossing Atlas",
           "Revisit charted reaches or chart a new crossing. Unstable folded routes cannot be revisited after departure.",
-          expeditionAtlasRouteBrief()+'<div class="list">' +
+          expeditionAtlasNextActionHtml()+expeditionAtlasRouteBrief()+'<div class="list">' +
             game.visitedSectors
               .map((s) => {
                 const sys = systems[s.index],
