@@ -17,6 +17,7 @@ const fake={game:{sectorEvent:null},Math,Number,Object,Array,String,
  routeRow:(label,description,action,arg)=>[label,description,action,arg].join("|"),
  crossReachDiscoveryHtml:()=>"",fieldSynthesisHtml:()=>"",fieldIntelligenceHtml:()=>"",
  decisionEchoHtml:()=>"",livingReachDossierHtml:()=>"",reachFlightStudyHtml:()=>"",
+ discoveryImpressionsHtml:()=>"",
  expeditionBriefPrimaryActionHtml:()=>"",livingExpeditionChain:()=>null,
  // Later optional nested panels are separately covered by passes 121 and 122.
  livingExpeditionChainHtml:()=>"",crossReachExpeditionMilestonesHtml:()=>""};
