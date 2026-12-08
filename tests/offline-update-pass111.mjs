@@ -24,7 +24,9 @@ vm.runInNewContext(source,{
  keys:async()=>["orbital-drift-v0.26.0-between13","unrelated-app-cache"],
  delete:async name=>{deleted.push(name);return true;}
  },
- fetch:(request)=>network(request)
+ // Browser fetch always returns a Promise, including when the mocked network
+ // responds synchronously with a Response in these deterministic tests.
+ fetch:(request)=>Promise.resolve().then(()=>network(request))
 });
 async function install(){
  let task;handlers.get("install")({waitUntil:p=>task=p});return task;
