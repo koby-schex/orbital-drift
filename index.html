@@ -10831,7 +10831,7 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {}, expeditionMilestones: {} });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {}, expeditionMilestones: {}, discoveryImpressions: {}, discoveryInsights: {} });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
@@ -10846,11 +10846,13 @@
           decisionEchoHistory: hydrateDecisionEchoHistory(raw.decisionEchoHistory),
           expeditionChains: hydrateExpeditionChains(raw.expeditionChains),
           expeditionMilestones: hydrateExpeditionMilestones(raw.expeditionMilestones),
+          discoveryImpressions: hydrateDiscoveryImpressions(raw.discoveryImpressions),
+          discoveryInsights: hydrateDiscoveryInsights(raw.discoveryInsights),
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory) || !game.worldEvents.expeditionChains || !game.worldEvents.expeditionMilestones)
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory) || !game.worldEvents.expeditionChains || !game.worldEvents.expeditionMilestones || !game.worldEvents.discoveryImpressions || !game.worldEvents.discoveryInsights)
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -20936,6 +20938,175 @@
           '<span>Progress is optional. Existing field observations remain available in the research archive.</span></div></details>';
       }
       // END PASS 122 — CROSS-REACH EXPEDITION MILESTONES
+      // BEGIN PASS 126 — LIVING DISCOVERY IMPRESSIONS
+      // Field reports describe uncertain readings rather than asserting new
+      // cosmology. Each of eight reach families offers three distinct patterns.
+      const DISCOVERY_IMPRESSION_PATTERNS=Object.freeze({
+        innerForge:[
+          ["Moving thermal seam","A narrow warmth signature shifts against the surrounding drift instead of dissipating."],
+          ["Cooled metal wake","Fine suspended fragments preserve a sharp heat boundary long after its source disappears."],
+          ["Asymmetric flare","A distant flash illuminates one side of nearby fragments while leaving the other unchanged."]],
+        gasFrontier:[
+          ["Pressure-lane exchange","Two neighboring currents pass through the same opening at different speeds."],
+          ["Hollow buoyancy pocket","Objects briefly hold position inside a visibly migrating compression shelf."],
+          ["Layered eddy","A faint spiral returns to its starting height while the wider corridor continues moving."]],
+        crystalReach:[
+          ["Contrary refraction","A formation's reflected edge shifts against the direction of the viewing angle."],
+          ["Split resonance","Two adjacent facets carry similar vibrations but fall quiet at different moments."],
+          ["Prism shadow","A narrow shadow holds its shape even as scattered light moves around it."]],
+        bioCluster:[
+          ["Responsive canopy","A suspended growth folds toward a nearby disturbance before relaxing."],
+          ["Spore corridor","A thin trail of particles follows a different current than the surrounding fragments."],
+          ["Quiet root network","Separate tendrils pulse in sequence despite the lack of a visible connection."]],
+        ancientArchive:[
+          ["Misaligned inscription","Two weathered surfaces appear to share a pattern but disagree at the edges."],
+          ["Reversed sediment","Fine debris gathers beneath a suspended fragment rather than drifting outward."],
+          ["Interrupted relay","A faint repeating signal stops when the survey vessel moves between two relics."]],
+        voidRim:[
+          ["Measured absence","Instruments disagree about the distance across an otherwise empty interval."],
+          ["Returning silence","A weak instrument pulse fades and then reappears without an identifiable echo."],
+          ["Motionless wake","A trace of disturbed particles hangs behind an object that has already moved away."]],
+        parallel:[
+          ["Offset silhouette","Two matching outlines briefly diverge while the surrounding features remain aligned."],
+          ["Doubled trajectory","An observed path splits into two possible continuations before both fade."],
+          ["Displaced reflection","A reflected movement appears a moment before the nearby fragments shift."]],
+        cosmicSpirit:[
+          ["Transient filament","A luminous thread illuminates fragments, then fades before its apparent source is clear."],
+          ["Low-frequency glow","A distant light pulses with a rhythm unlike the local motion of the field."],
+          ["Veiled radiance","A bright patch persists behind drifting material but has no stable visible boundary."]]
+      });
+      const DISCOVERY_IMPRESSION_METHODS=Object.freeze([
+        {name:"Study",detail:"Record an independent measurement",reward:{DataCores:3}},
+        {name:"Preserve",detail:"Protect the field sample and collect a small material reading",reward:{DataCores:2,Crystal:1}},
+        {name:"Compare",detail:"Cross-check against earlier observations",reward:{DataCores:2,Alloy:1}}
+      ]);
+      function hydrateDiscoveryImpressions(raw){
+        const out={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+        for(const family of Object.keys(DISCOVERY_IMPRESSION_PATTERNS))
+          for(let i=0;i<3;i++){
+            const key=family+":"+i,record=raw[key];
+            if(record&&typeof record==="object"&&!Array.isArray(record)&&
+                Number.isInteger(record.method)&&record.method>=0&&record.method<3)
+              out[key]={method:record.method,source:String(record.source||"").slice(0,100),
+                linked:record.linked===true};
+          }
+        return out;
+      }
+      function hydrateDiscoveryInsights(raw){
+        const out={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+        for(let i=0;i<3;i++)if(raw[String(i)]===true)out[String(i)]=true;
+        return out;
+      }
+      function discoveryImpressionSummary(world=worldEventState()){
+        const reports=world.discoveryImpressions||{},
+          entries=Object.entries(reports).filter(([key,record])=>
+            Object.prototype.hasOwnProperty.call(DISCOVERY_IMPRESSION_PATTERNS,key.split(":")[0])&&
+            /^[012]$/.test(key.split(":")[1]||"")&&
+            record&&Number.isInteger(record.method)&&record.method>=0&&record.method<3),
+          families=new Set(entries.map(([key])=>key.split(":")[0]));
+        return {count:entries.length,families:families.size,entries};
+      }
+      function discoveryImpressionOffer(system=game.system,world=worldEventState()){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key,
+          patterns=DISCOVERY_IMPRESSION_PATTERNS[family];
+        if(!patterns)return null;
+        const dossier=livingReachDossier(system),
+          flight=world.fieldFlights?.[systemEventKey(system)],
+          eligible=dossier?.claimed===true||flight?.claimed===true;
+        if(!eligible)return {family,ready:false,remaining:patterns.length,
+          detail:"File a local formation dossier or complete a flight study to interpret this reach."};
+        const reports=world.discoveryImpressions||{},
+          available=[0,1,2].filter(i=>!reports[family+":"+i]);
+        if(!available.length)return {family,ready:false,remaining:0,
+          detail:"All three independent field impressions from this family are archived."};
+        // Previous choices and cross-reach records change which unfiled
+        // observation becomes relevant; deterministic for a given save state.
+        const last=Object.values(reports).slice(-1)[0],
+          cross=(world.fieldIntelligenceHistory||[]).length+
+            (world.decisionEchoHistory||[]).length,
+          seed=Math.abs(Math.trunc(Number(system.seed)||0)),
+          start=(seed+cross+(last?last.method+1:0))%3,
+          index=available.find(i=>i>=start)??available[0],
+          key=family+":"+index,
+          prior=Object.entries(reports).find(([id])=>!id.startsWith(family+":")),
+          linked=!!prior,
+          pioneer=game.frigate?.built===true,
+          verified=(world.fieldIntelligenceHistory||[]).length>0||
+            (world.decisionEchoHistory||[]).length>0;
+        return {family,index,key,ready:true,remaining:available.length,
+          name:patterns[index][0],detail:patterns[index][1],
+          linked,verified,pioneer,
+          context:linked?"Earlier independent field records can be compared with this reading.":
+            verified?"An earlier confirmed signal provides useful context.":
+            pioneer?"The Pioneer can preserve an independent field comparison.":
+            "This is an unverified first reading; additional observations may change its interpretation."};
+      }
+      function discoveryImpressionReward(method,offer,priorReports){
+        const base=DISCOVERY_IMPRESSION_METHODS[method]?.reward;
+        if(!base)return null;
+        const reward={...base};
+        // A small verified comparison bonus, paid once per discovery key.
+        if(method===2&&(offer.linked||offer.verified))reward.DataCores+=2;
+        if(method===1&&offer.pioneer)reward.Crystal+=1;
+        return reward;
+      }
+      function interpretDiscoveryImpression(method){
+        const index=Number(method);
+        if(!Number.isInteger(index)||index<0||index>=DISCOVERY_IMPRESSION_METHODS.length)
+          return false;
+        const world=worldEventState(),offer=discoveryImpressionOffer(game.system,world);
+        if(!offer?.ready||world.discoveryImpressions[offer.key])return false;
+        const prior=world.discoveryImpressions,
+          sameMethodFamilies=new Set(Object.entries(prior)
+            .filter(([,record])=>record?.method===index)
+            .map(([key])=>key.split(":")[0])),
+          crossFamily=!sameMethodFamilies.has(offer.family)&&sameMethodFamilies.size>0,
+          insightKey=String(index),
+          insight=!world.discoveryInsights[insightKey]&&crossFamily,
+          reward=discoveryImpressionReward(index,offer,prior);
+        if(!reward)return false;
+        // Commit markers before any payout; second taps and reloads cannot mint rewards.
+        world.discoveryImpressions[offer.key]={
+          method:index,source:systemEventKey(game.system),
+          linked:offer.linked||offer.verified};
+        if(insight){
+          world.discoveryInsights[insightKey]=true;
+          reward.DataCores+=5;
+        }
+        grantReward(reward,"Field impression · "+offer.name);
+        addActivity("discovery",offer.name+" recorded",
+          DISCOVERY_IMPRESSION_METHODS[index].name+
+          (insight?" · cross-reach method confirmed":""));
+        saveGame(false,true);
+        renderMenu();
+        toast("Field impression archived"+(insight?" · research insight gained":""));
+        return true;
+      }
+      function discoveryImpressionsHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const world=worldEventState(),offer=discoveryImpressionOffer(system,world),
+          progress=discoveryImpressionSummary(world);
+        if(!offer)return "";
+        const body=offer.ready?
+          '<b>'+esc(offer.name)+'</b><span>'+esc(offer.detail)+'</span>'+
+          '<span>'+esc(offer.context)+'</span>'+
+          DISCOVERY_IMPRESSION_METHODS.map((m,index)=>{
+            const reward=discoveryImpressionReward(index,offer,world.discoveryImpressions);
+            return '<div class="log"><span>'+esc(m.name)+" · "+esc(m.detail)+
+              ' · '+esc(fmt(reward))+'</span>'+
+              '<div class="actions">'+btn(m.name,"interpretDiscoveryImpression",index)+'</div></div>';
+          }).join("")+
+          '<span>One archival decision per impression; your choice influences future readings. A research bonus may be earned by using the same approach in two distinct reach families.</span>':
+          '<span>'+esc(offer.detail)+'</span>';
+        return '<details class="field-brief"><summary>Field impressions · '+
+          progress.count+' / 24 archived</summary><div class="log">'+body+
+          '<span>Distinct families recorded: '+progress.families+
+          ' / 8 · No extra flight controls or new currency</span></div></details>';
+      }
+      // END PASS 126 — LIVING DISCOVERY IMPRESSIONS
       // BEGIN PASS 125 — CONTEXTUAL EXPEDITION BRIEF ACTION
       // Single deliberate action. Never auto-navigate or bypass any travel
       // restrictions, one-time claims, tutorial flow or signal proximity.
@@ -21062,6 +21233,7 @@
         return '<details class="field-brief"><summary>All research records & active leads</summary>'+
           crossReachDiscoveryHtml()+fieldSynthesisHtml()+fieldIntelligenceHtml()+
           decisionEchoHtml()+livingReachDossierHtml()+reachFlightStudyHtml()+
+          discoveryImpressionsHtml()+
           '</details>';
       }
       // END PASS 120 — LIVING EXPEDITION BRIEF
@@ -31914,6 +32086,7 @@
       Object.assign(window, {
         claimLivingExpeditionChain,
         claimCrossReachExpeditionMilestone,
+        interpretDiscoveryImpression,
         setMenuTab,
         setFrigateTarget,
         closeMenuAction,
