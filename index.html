@@ -21044,29 +21044,37 @@
             pioneer?"The Pioneer can preserve an independent field comparison.":
             "This is an unverified first reading; additional observations may change its interpretation."};
       }
-      function discoveryImpressionReward(method,offer,priorReports){
+      function discoveryImpressionInsightEligible(method,offer,reports,insights){
+        if(insights?.[String(method)]===true)return false;
+        const priorFamilies=new Set(Object.entries(reports||{})
+          .filter(([,record])=>record?.method===method)
+          .map(([key])=>key.split(":")[0]));
+        return priorFamilies.size>0&&!priorFamilies.has(offer.family);
+      }
+      function discoveryImpressionReward(method,offer,reports,insights){
         const base=DISCOVERY_IMPRESSION_METHODS[method]?.reward;
         if(!base)return null;
         const reward={...base};
         // A small verified comparison bonus, paid once per discovery key.
         if(method===2&&(offer.linked||offer.verified))reward.DataCores+=2;
         if(method===1&&offer.pioneer)reward.Crystal+=1;
+        if(discoveryImpressionInsightEligible(method,offer,reports,insights))
+          reward.DataCores+=5;
         return reward;
       }
-      function interpretDiscoveryImpression(method){
-        const index=Number(method);
+      function interpretDiscoveryImpression(request){
+        // Bind to the specific offered observation, not the next computed one.
+        const index=Number(request?.method),expectedKey=request?.key;
         if(!Number.isInteger(index)||index<0||index>=DISCOVERY_IMPRESSION_METHODS.length)
           return false;
         const world=worldEventState(),offer=discoveryImpressionOffer(game.system,world);
-        if(!offer?.ready||world.discoveryImpressions[offer.key])return false;
-        const prior=world.discoveryImpressions,
-          sameMethodFamilies=new Set(Object.entries(prior)
-            .filter(([,record])=>record?.method===index)
-            .map(([key])=>key.split(":")[0])),
-          crossFamily=!sameMethodFamilies.has(offer.family)&&sameMethodFamilies.size>0,
-          insightKey=String(index),
-          insight=!world.discoveryInsights[insightKey]&&crossFamily,
-          reward=discoveryImpressionReward(index,offer,prior);
+        if(!offer?.ready||offer.key!==expectedKey||
+            world.discoveryImpressions[offer.key])return false;
+        const insightKey=String(index),
+          insight=discoveryImpressionInsightEligible(index,offer,
+            world.discoveryImpressions,world.discoveryInsights),
+          reward=discoveryImpressionReward(index,offer,
+            world.discoveryImpressions,world.discoveryInsights);
         if(!reward)return false;
         // Commit markers before any payout; second taps and reloads cannot mint rewards.
         world.discoveryImpressions[offer.key]={
@@ -21074,7 +21082,6 @@
           linked:offer.linked||offer.verified};
         if(insight){
           world.discoveryInsights[insightKey]=true;
-          reward.DataCores+=5;
         }
         grantReward(reward,"Field impression · "+offer.name);
         addActivity("discovery",offer.name+" recorded",
@@ -21094,10 +21101,11 @@
           '<b>'+esc(offer.name)+'</b><span>'+esc(offer.detail)+'</span>'+
           '<span>'+esc(offer.context)+'</span>'+
           DISCOVERY_IMPRESSION_METHODS.map((m,index)=>{
-            const reward=discoveryImpressionReward(index,offer,world.discoveryImpressions);
+            const reward=discoveryImpressionReward(index,offer,
+              world.discoveryImpressions,world.discoveryInsights);
             return '<div class="log"><span>'+esc(m.name)+" · "+esc(m.detail)+
               ' · '+esc(fmt(reward))+'</span>'+
-              '<div class="actions">'+btn(m.name,"interpretDiscoveryImpression",index)+'</div></div>';
+              '<div class="actions">'+btn(m.name,"interpretDiscoveryImpression",{method:index,key:offer.key})+'</div></div>';
           }).join("")+
           '<span>One archival decision per impression; your choice influences future readings. A research bonus may be earned by using the same approach in two distinct reach families.</span>':
           '<span>'+esc(offer.detail)+'</span>';
