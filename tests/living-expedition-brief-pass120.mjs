@@ -17,6 +17,7 @@ const fake={game:{sectorEvent:null},Math,Number,Object,Array,String,
  routeRow:(label,description,action,arg)=>[label,description,action,arg].join("|"),
  crossReachDiscoveryHtml:()=>"",fieldSynthesisHtml:()=>"",fieldIntelligenceHtml:()=>"",
  decisionEchoHtml:()=>"",livingReachDossierHtml:()=>"",reachFlightStudyHtml:()=>"",
+ expeditionBriefPrimaryActionHtml:()=>"",livingExpeditionChain:()=>null,
  // Later optional nested panels are separately covered by passes 121 and 122.
  livingExpeditionChainHtml:()=>"",crossReachExpeditionMilestonesHtml:()=>""};
 const api=vm.runInNewContext(src+"\n({EXPEDITION_REACH_NOTES,chooseExpeditionPriority,expeditionPriorityContext,expeditionBriefHtml,expeditionResearchArchiveHtml})",fake);
@@ -40,7 +41,7 @@ assert.equal(api.expeditionPriorityContext(system).unsurveyed,1,"Star excluded")
 assert.equal(api.expeditionPriorityContext(system).family,"crystalReach");
 assert.match(api.expeditionBriefHtml(system),/Survey a new formation/);
 assert.match(api.expeditionBriefHtml(system),/Prismatic Reach/);
-assert.match(api.expeditionBriefHtml(system),/View next activity/);
+assert.match(api.expeditionBriefHtml(system),/Current expedition priorities/);
 world.fieldFlights["11"]={claimed:true,progress:100};
 assert.equal(api.expeditionPriorityContext(system).flightDone,true);
 assert.equal(api.expeditionBriefHtml({...system,isTutorial:true}),"");

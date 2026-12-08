@@ -20936,6 +20936,42 @@
           '<span>Progress is optional. Existing field observations remain available in the research archive.</span></div></details>';
       }
       // END PASS 122 — CROSS-REACH EXPEDITION MILESTONES
+      // BEGIN PASS 125 — CONTEXTUAL EXPEDITION BRIEF ACTION
+      // Single deliberate action. Never auto-navigate or bypass any travel
+      // restrictions, one-time claims, tutorial flow or signal proximity.
+      function expeditionBriefPrimaryAction(priority,chain=null){
+        if(!priority)return null;
+        // Urgent signals and active reach events must remain first.
+        if(["signal","encounter","intelligence","echo","living"].includes(priority.key))
+          return {key:"signal",label:"Open signal controls",
+            detail:"Review and approach the relevant contact in the current reach.",
+            action:"setMenuTab",arg:"system|travel",enabled:true};
+        if(chain?.ready&&!chain.claimed)
+          return {key:"file",label:"File expedition",
+            detail:"Both studies are complete. Record your once-per-family expedition distinction.",
+            action:"claimLivingExpeditionChain",arg:null,enabled:true};
+        if(priority.key==="survey"||priority.key==="dossier")
+          return {key:"survey",label:"Open formations",
+            detail:"Review the local formation research and available surveys.",
+            action:"openSection",arg:"planets",enabled:true};
+        if(priority.key==="flight")
+          return {key:"flight",label:"Review flight method",
+            detail:"Review the local flight-study method before returning to flight.",
+            action:"setMenuTab",arg:"system|travel",enabled:true};
+        // Crossing remains a user-driven decision via the Atlas; never
+        // blindly initiate a random jump from the main brief.
+        return {key:"atlas",label:"Open Crossing Atlas",
+          detail:"Review charted research and closed routes before deciding where to cross.",
+          action:"setMenuTab",arg:"system|travel",enabled:true};
+      }
+      function expeditionBriefPrimaryActionHtml(priority,chain=null){
+        const step=expeditionBriefPrimaryAction(priority,chain);
+        if(!step)return "";
+        return '<div class="actions" aria-label="Expedition next action">'+
+          btn(step.label,step.action,step.arg,step.enabled)+'</div>'+
+          '<p class="field-hint">'+esc(step.detail)+'</p>';
+      }
+      // END PASS 125 — CONTEXTUAL EXPEDITION BRIEF ACTION
       // BEGIN PASS 120 — LIVING EXPEDITION BRIEF
       // Advisory-only priorities. Never auto-jump, teleport, award items or
       // override the existing onboarding and combat decision systems.
@@ -21011,9 +21047,7 @@
         return '<section class="expedition-brief" aria-label="Current expedition priorities">'+
           '<span class="screen-eyebrow">EXPEDITION BRIEF · '+esc(fieldReachProfile(system).name)+'</span>'+
           '<h3>'+esc(priority.title)+'</h3><p>'+esc(priority.detail)+'</p>'+
-          routeRow("View next activity","Open the relevant exploration controls",
-            priority.section==="system"?"setMenuTab":"openSection",
-            priority.section==="system"?"system|travel":"planets","route")+
+          expeditionBriefPrimaryActionHtml(priority,livingExpeditionChain(system))+
           livingExpeditionChainHtml(system)+crossReachExpeditionMilestonesHtml(system)+
           '<div class="log"><span>Flight observations: '+esc(flightText)+
           ' · Formation research: '+esc(surveyText)+'</span></div>'+
