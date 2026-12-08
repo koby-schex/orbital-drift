@@ -6396,6 +6396,39 @@
         .menu-compact-detail,.menu-compact-detail summary {transition:none!important;}
       }
       /* END PASS 108 — TOUCH-FIRST COMMAND COHESION */
+      /* BEGIN PASS 127 — PREMIUM MOBILE MATERIAL SYSTEM */
+      :root{--bt9-metal:rgba(11,18,27,.95);--bt9-edge:rgba(190,206,214,.20);--bt9-gold:#cabc9c;}
+      .menu .card,.menu .quest,.menu .log,.menu .field-brief,.menu .route-row,.menu .menu-compact-detail{
+        border-color:var(--bt9-edge)!important;
+        background:linear-gradient(150deg,rgba(29,41,52,.92),var(--bt9-metal) 62%,rgba(7,12,20,.98))!important;
+        box-shadow:inset 0 1px 0 rgba(226,239,246,.06),0 10px 24px rgba(0,0,0,.16)!important;
+      }
+      .menu .screen-eyebrow,.menu .directory-heading{
+        color:var(--bt9-gold)!important;letter-spacing:.09em!important;
+      }
+      .menu .card h3,.menu .card h4,.menu .field-brief summary{
+        text-shadow:none!important;letter-spacing:.015em;
+      }
+      .menu .actions button,.menu .game-action,.menu .nav-link{
+        border-color:rgba(171,197,207,.27)!important;
+        background:linear-gradient(165deg,rgba(43,59,72,.96),rgba(13,22,32,.98))!important;
+        box-shadow:inset 0 1px 0 rgba(233,244,250,.09),0 2px 8px rgba(0,0,0,.18)!important;
+        text-shadow:none!important;word-break:normal!important;
+      }
+      .menu .actions button:disabled,.menu .game-action:disabled{opacity:.5!important;box-shadow:none!important;}
+      .menu .actions button:focus-visible,.menu .game-action:focus-visible,.menu .nav-link:focus-visible{
+        outline:2px solid #d6c9a8!important;outline-offset:2px!important;
+      }
+      @media(max-width:900px){
+        .menu .card,.menu .field-brief,.menu .route-row{border-radius:9px!important;}
+        .menu .actions button,.menu .game-action,.menu .nav-link{
+          min-height:44px!important;max-width:100%;font-size:12px!important;line-height:1.25!important;
+        }
+      }
+      @media(prefers-reduced-motion:reduce){
+        .menu .actions button,.menu .game-action,.menu .nav-link{transition:none!important;}
+      }
+      /* END PASS 127 — PREMIUM MOBILE MATERIAL SYSTEM */
 </style>
   </head>
   <body>
@@ -27491,6 +27524,7 @@
           drawFrontierGlobe(b,p,r);
           drawRarityDetails(b, p, r);
           drawNinefoldFormationHalo(b,p.x,p.y,r);
+          drawPremiumFormationRelief(b,p,r);
           if (ringed) drawPlanetRings(p, r, b, true);
         }
         if(b.civilization&&b.type!=="star")drawCivilizationInfrastructure(b,p,r);
@@ -29179,6 +29213,7 @@
           thrust=keys.has("w")||keys.has("touch")||keys.has("shift"),
           fx=flightPresentation(s,game.settings,braking,thrust);
         drawShipVisual(ctx,sc,skin,thrust,fx.power);
+        drawPremiumShipMaterial(ctx,sc,skin);
         if(fx.brakeGlow){
           ctx.save();ctx.scale(sc,sc);ctx.globalCompositeOperation="screen";
           for(const y of [-9,9]){
@@ -29713,6 +29748,98 @@
         }
         ctx.restore();
       }
+      // BEGIN PASS 127 — CINEMATIC CROSSING MATERIALS
+      const PREMIUM_REACH_LIGHT=Object.freeze({
+        innerForge:["#c8a48a","#607080"],gasFrontier:["#95b6bf","#617e91"],
+        crystalReach:["#b3b5d4","#697eac"],bioCluster:["#a0bdab","#648c84"],
+        ancientArchive:["#baa98c","#657d8a"],voidRim:["#a8b6c0","#4e6b7a"],
+        parallel:["#a5a7ca","#5d779b"],cosmicSpirit:["#c9ba91","#6a988d"]
+      });
+      function premiumVisualProfile(system,settings={}){
+        const family=system?.specialType||system?.archetype?.key,
+          colors=PREMIUM_REACH_LIGHT[family]||PREMIUM_REACH_LIGHT.voidRim,
+          low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver",
+          medium=settings.graphics==="Medium";
+        return {family,colors,seed:Math.abs(Math.trunc(Number(system?.seed)||1))%2147483647,
+          strata:low?0:medium?3:6,glints:low?4:medium?8:12,
+          relief:low?0:medium?2:4,moving:!low&&settings.motion!=="Reduced"};
+      }
+      function premiumVisualNoise(seed,index){
+        let v=Math.imul(seed^Math.imul(index+17,374761393),668265263)>>>0;
+        v=Math.imul(v^(v>>>13),1274126177)>>>0;
+        return ((v^(v>>>16))>>>0)/4294967295;
+      }
+      function drawPremiumCrossingDepth(){
+        if(!game.system||game.system.isTutorial)return;
+        const p=premiumVisualProfile(game.system,game.settings),span=Math.max(W,H);
+        ctx.save();
+        // Bounded perspective silhouettes; intentionally not star-shaped confetti.
+        for(let i=0;i<p.strata;i++){
+          const a=premiumVisualNoise(p.seed,i*13+1),
+            b=premiumVisualNoise(p.seed,i*13+2),
+            c=premiumVisualNoise(p.seed,i*13+3),
+            x=W*(.06+a*.88),y=H*(.08+b*.84),
+            parallax=p.moving?Math.sin(cam.x*.00024+cam.y*.00015+t*.00012+i)*span*.013:0,
+            width=span*(.085+c*.12),angle=(a-.5)*.8;
+          ctx.save();ctx.translate(x+parallax,y-parallax*.45);ctx.rotate(angle);
+          const g=ctx.createLinearGradient(-width,0,width,0);
+          g.addColorStop(0,"rgba(2,6,13,0)");
+          g.addColorStop(.3,rgba(p.colors[1],.035+c*.02));
+          g.addColorStop(.7,rgba(p.colors[0],.035+c*.02));
+          g.addColorStop(1,"rgba(2,6,13,0)");
+          ctx.fillStyle=g;ctx.beginPath();
+          ctx.moveTo(-width,-3);ctx.lineTo(width*.67,-width*.09);
+          ctx.lineTo(width,width*.045);ctx.lineTo(-width*.85,width*.08);
+          ctx.closePath();ctx.fill();ctx.restore();
+        }
+        ctx.globalCompositeOperation="screen";
+        for(let i=0;i<p.glints;i++){
+          const x=W*premiumVisualNoise(p.seed,i*17+41),
+            y=H*premiumVisualNoise(p.seed,i*17+42),
+            size=.5+premiumVisualNoise(p.seed,i*17+43)*1.2;
+          ctx.strokeStyle=rgba(p.colors[i%2],.055+size*.035);
+          ctx.lineWidth=.65;ctx.beginPath();
+          ctx.moveTo(x-size*2,y);ctx.lineTo(x+size*2,y);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function drawPremiumFormationRelief(b,p,r){
+        if(b.type==="star"||r<10)return;
+        const profile=premiumVisualProfile(game.system,game.settings);
+        if(!profile.relief)return;
+        const seed=(Math.trunc(Number(b.featureSeed)||0)^profile.seed)>>>0,
+          angle=-.8+premiumVisualNoise(seed,7)*.35;
+        ctx.save();ctx.lineCap="round";
+        for(let i=0;i<profile.relief;i++){
+          const start=angle+i*.23+premiumVisualNoise(seed,i*11+5)*.18;
+          ctx.strokeStyle=rgba(profile.colors[i%2],.13+
+            premiumVisualNoise(seed,i*11+9)*.14);
+          ctx.lineWidth=Math.min(2,Math.max(.7,r*.01));
+          ctx.beginPath();ctx.ellipse(p.x,p.y,
+            Math.max(1,r*(.94-i*.02)),Math.max(1,r*(.91-i*.02)),
+            0,start,start+.3+premiumVisualNoise(seed,i*11+8)*.4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function drawPremiumShipMaterial(c,scale,skin){
+        if(game.settings?.graphics==="Low"||
+           game.settings?.performanceMode==="Battery Saver")return;
+        c.save();c.scale(scale,scale);
+        const metal=c.createLinearGradient(-27,-20,26,21);
+        metal.addColorStop(0,"rgba(221,237,245,.32)");
+        metal.addColorStop(.45,"rgba(115,149,170,.13)");
+        metal.addColorStop(1,"rgba(4,12,22,.3)");
+        c.strokeStyle=metal;c.lineWidth=1.15;c.beginPath();
+        c.moveTo(-22,-13);c.lineTo(-3,-19);c.lineTo(23,-5);c.stroke();
+        c.strokeStyle=rgba(skin?.accent||"#bfd8e4",.22);c.lineWidth=.65;
+        for(const sign of [-1,1]){
+          c.beginPath();c.moveTo(-14,sign*8);
+          c.lineTo(2,sign*15);c.lineTo(14,sign*10);c.stroke();
+        }
+        c.restore();
+      }
+      // END PASS 127 — CINEMATIC CROSSING MATERIALS
       function draw() {
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
@@ -29723,6 +29850,7 @@
         ctx.imageSmoothingQuality =
           game.settings?.graphics === "High" ? "high" : "medium";
         drawBackdrop();
+        drawPremiumCrossingDepth();
         drawVelocityField();
         drawRareSystemAura();
         drawSystemSignature();
