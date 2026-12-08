@@ -65,5 +65,8 @@ assert.equal(await (await cache.match("./index.html")).text(),"new build");
 cached.delete("./index.html");
 network=()=>Promise.reject(Error("offline"));
 assert.equal((await dispatch("https://example.com/game/").task).type,"error");
-assert.equal(dispatch("https://example.com/game/assets/deep-field.webp","cors").intercepted,true);
+const assetRequest=dispatch("https://example.com/game/assets/deep-field.webp","cors");
+assert.equal(assetRequest.intercepted,true);
+await assert.rejects(assetRequest.task,/offline/,
+ "Uncached shell assets should reject on network loss without leaving unhandled promises");
 console.log("Pass 111: scoped navigations, atomic install, cache quota recovery and offline fallback passed.");
