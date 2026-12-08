@@ -26,7 +26,9 @@ for(let i=0;i<families.length;i++){
 }
 assert.equal(JSON.stringify(a.applyEncounterFieldEvidence({Alloy:12},null)),JSON.stringify({Alloy:12}));
 assert.match(html,/fieldEvidence=encounterFieldEvidence\(game\.system,worldEventState\(\)\.fieldIntelligenceHistory\)/);
-assert.match(html,/reward = applyEncounterFieldEvidence\(/);
+// Pass 118 moved evidence payout into the shared preview-and-resolution helper.
+assert.match(html,/reward=applyEvidence\(decoded\?scaleInsight\(base,1\.25\):base,evidence\)/);
+assert.match(html,/encounterChoiceEffects\(choice,usedInsight,fieldEvidence,/);
 assert.match(html,/fieldEvidence:fieldEvidence\?\.name\|\|null/);
 assert.match(html,/Verified Field Evidence/);
 assert.match(html,/SAVE_VERSION = 20/);
