@@ -9,6 +9,9 @@ const game={system:{seed:300, name:"Test reach",archetype:{key:"innerForge"},isT
 let activity=0;
 const fn=vm.runInNewContext(section+"\n({livingReachDossier,awardLivingReachDossier,livingReachDossierHtml,REACH_DOSSIERS})",{
  game,vaultState:()=>game.vault,addActivity:()=>activity++,
+ // Pass 115 links filed dossiers to cross-reach synthesis. This VM isolates
+ // dossier rewards, so stub only the external synthesis integration here.
+ awardFieldSynthesis:()=>null,
  fmt:r=>JSON.stringify(r),esc:x=>String(x),label:x=>x
 });
 assert.equal(Object.keys(fn.REACH_DOSSIERS).length,8);
