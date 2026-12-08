@@ -16,7 +16,9 @@ const fake={game:{sectorEvent:null},Math,Number,Object,Array,String,
  esc:String,fieldReachProfile:()=>({name:"Prismatic Reach"}),
  routeRow:(label,description,action,arg)=>[label,description,action,arg].join("|"),
  crossReachDiscoveryHtml:()=>"",fieldSynthesisHtml:()=>"",fieldIntelligenceHtml:()=>"",
- decisionEchoHtml:()=>"",livingReachDossierHtml:()=>"",reachFlightStudyHtml:()=>""};
+ decisionEchoHtml:()=>"",livingReachDossierHtml:()=>"",reachFlightStudyHtml:()=>"",
+ // Later optional nested panels are separately covered by passes 121 and 122.
+ livingExpeditionChainHtml:()=>"",crossReachExpeditionMilestonesHtml:()=>""};
 const api=vm.runInNewContext(src+"\n({EXPEDITION_REACH_NOTES,chooseExpeditionPriority,expeditionPriorityContext,expeditionBriefHtml,expeditionResearchArchiveHtml})",fake);
 assert.equal(Object.keys(api.EXPEDITION_REACH_NOTES).length,8);
 for(const k of f)assert.ok(api.EXPEDITION_REACH_NOTES[k].length>40);

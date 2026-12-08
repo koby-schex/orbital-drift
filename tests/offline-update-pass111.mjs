@@ -24,7 +24,9 @@ vm.runInNewContext(source,{
  keys:async()=>["orbital-drift-v0.26.0-between13","unrelated-app-cache"],
  delete:async name=>{deleted.push(name);return true;}
  },
- fetch:(request)=>network(request)
+ // Browser fetch always returns a Promise, including when the mocked network
+ // responds synchronously with a Response in these deterministic tests.
+ fetch:(request)=>Promise.resolve().then(()=>network(request))
 });
 async function install(){
  let task;handlers.get("install")({waitUntil:p=>task=p});return task;
@@ -63,5 +65,8 @@ assert.equal(await (await cache.match("./index.html")).text(),"new build");
 cached.delete("./index.html");
 network=()=>Promise.reject(Error("offline"));
 assert.equal((await dispatch("https://example.com/game/").task).type,"error");
-assert.equal(dispatch("https://example.com/game/assets/deep-field.webp","cors").intercepted,true);
+const assetRequest=dispatch("https://example.com/game/assets/deep-field.webp","cors");
+assert.equal(assetRequest.intercepted,true);
+await assert.rejects(assetRequest.task,/offline/,
+ "Uncached shell assets should reject on network loss without leaving unhandled promises");
 console.log("Pass 111: scoped navigations, atomic install, cache quota recovery and offline fallback passed.");

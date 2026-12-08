@@ -13,6 +13,8 @@ const context={Math,Number,Object,Array,
  worldEventState:()=>store,
  systemEventKey:s=>String(s.seed),
  grantReward:()=>awards++,addActivity:()=>{},toast:()=>{},saveGame:()=>saves++,
+ // Integration from pass 115: synthesis is separately covered by its own tests.
+ awardFieldSynthesis:()=>null,
  fmt:x=>JSON.stringify(x),label:x=>x,esc:x=>String(x)};
 const api=vm.runInNewContext(src+"\n({REACH_FLIGHT_STUDIES,hydrateReachFlightStudies,reachFlightStudyEligible,reachFlightStudyStep,reachFlightStudyHtml})",context);
 const f=["innerForge","gasFrontier","crystalReach","bioCluster","ancientArchive","voidRim","parallel","cosmicSpirit"];

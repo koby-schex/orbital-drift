@@ -10831,7 +10831,7 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {} });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {}, expeditionMilestones: {} });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
@@ -10845,11 +10845,12 @@
           decisionEcho: hydrateDecisionEcho(raw.decisionEcho),
           decisionEchoHistory: hydrateDecisionEchoHistory(raw.decisionEchoHistory),
           expeditionChains: hydrateExpeditionChains(raw.expeditionChains),
+          expeditionMilestones: hydrateExpeditionMilestones(raw.expeditionMilestones),
         };
       }
       function worldEventState() {
         if (!game.worldEvents) game.worldEvents = defaultWorldEvents();
-        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory) || !game.worldEvents.expeditionChains)
+        if (!game.worldEvents.records || !game.worldEvents.reachPulses || !game.worldEvents.fieldFlights || !Array.isArray(game.worldEvents.fulfilledLeads) || !Array.isArray(game.worldEvents.fieldIntelligenceHistory) || !Array.isArray(game.worldEvents.decisionEchoHistory) || !game.worldEvents.expeditionChains || !game.worldEvents.expeditionMilestones)
           game.worldEvents = hydrateWorldEvents(game.worldEvents);
         return game.worldEvents;
       }
@@ -20870,6 +20871,71 @@
           '</details>';
       }
       // END PASS 121 — LIVING EXPEDITION CHAINS
+      // BEGIN PASS 122 — CROSS-REACH EXPEDITION MILESTONES
+      // Four durable, optional milestones from existing once-per-family field reports.
+      // No additional mission instances, traversal interruptions or currencies.
+      const CROSS_REACH_EXPEDITION_TIERS=Object.freeze([
+        Object.freeze({count:2,name:"Independent comparisons",reward:5}),
+        Object.freeze({count:4,name:"Contrasting methods",reward:8}),
+        Object.freeze({count:6,name:"Expedition convergence",reward:12}),
+        Object.freeze({count:8,name:"Ninefold field synthesis",reward:16})
+      ]);
+      function hydrateExpeditionMilestones(raw){
+        const safe={};
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return safe;
+        for(const tier of CROSS_REACH_EXPEDITION_TIERS)
+          if(raw[String(tier.count)]===true)safe[String(tier.count)]=true;
+        return safe;
+      }
+      function crossReachExpeditionProgress(){
+        const world=worldEventState(),
+          completed=Object.keys(EXPEDITION_CHAIN_FAMILIES)
+            .filter(family=>world.expeditionChains?.[family]===true),
+          claimed=world.expeditionMilestones||{},
+          tiers=CROSS_REACH_EXPEDITION_TIERS.map(tier=>({
+            count:tier.count,name:tier.name,reward:tier.reward,
+            earned:claimed[String(tier.count)]===true,
+            ready:completed.length>=tier.count&&claimed[String(tier.count)]!==true
+          }));
+        return {completed,tiers,next:tiers.find(t=>!t.earned)||null};
+      }
+      function claimCrossReachExpeditionMilestone(count){
+        if(!game.system||game.system.isTutorial)return false;
+        const countNumber=Number(count),
+          tier=CROSS_REACH_EXPEDITION_TIERS.find(t=>t.count===countNumber);
+        if(!tier)return false;
+        const progress=crossReachExpeditionProgress(),
+          eligible=progress.tiers.find(t=>t.count===tier.count&&t.ready);
+        if(!eligible)return false;
+        const world=worldEventState(),key=String(tier.count);
+        if(world.expeditionMilestones[key]===true)return false;
+        world.expeditionMilestones[key]=true;
+        game.resources.DataCores=(game.resources.DataCores||0)+tier.reward;
+        addActivity("discovery",tier.name+" filed",
+          progress.completed.length+" distinct reach families • "+tier.reward+" DataCores");
+        saveGame(false,true);
+        renderMenu();
+        toast("Field synthesis filed · +"+tier.reward+" DataCores");
+        return true;
+      }
+      function crossReachExpeditionMilestonesHtml(system=game.system){
+        if(!system||system.isTutorial)return "";
+        const progress=crossReachExpeditionProgress(),
+          count=progress.completed.length,
+          summary=count+" / 8 reach families researched";
+        return '<details class="field-brief"><summary>Cross-reach synthesis · '+
+          esc(summary)+(progress.next===null?" ✓":"")+'</summary>'+
+          '<div class="log"><span>Compare independently completed local expeditions from distinct reach families. Repeat visits do not count again.</span>'+
+          progress.tiers.map(tier=>
+            '<span>'+(tier.earned?"✓ ":tier.ready?"◆ ":"○ ")+
+              esc(tier.name)+" · "+tier.count+" families · "+
+              tier.reward+" DataCores"+(tier.earned?" (filed)":"")+'</span>'+
+            (tier.ready?'<div class="actions">'+btn("File "+tier.count+"-family synthesis",
+              "claimCrossReachExpeditionMilestone",tier.count)+'</div>':"")
+          ).join("")+
+          '<span>Progress is optional. Existing field observations remain available in the research archive.</span></div></details>';
+      }
+      // END PASS 122 — CROSS-REACH EXPEDITION MILESTONES
       // BEGIN PASS 120 — LIVING EXPEDITION BRIEF
       // Advisory-only priorities. Never auto-jump, teleport, award items or
       // override the existing onboarding and combat decision systems.
@@ -20948,7 +21014,7 @@
           routeRow("View next activity","Open the relevant exploration controls",
             priority.section==="system"?"setMenuTab":"openSection",
             priority.section==="system"?"system|travel":"planets","route")+
-          livingExpeditionChainHtml(system)+
+          livingExpeditionChainHtml(system)+crossReachExpeditionMilestonesHtml(system)+
           '<div class="log"><span>Flight observations: '+esc(flightText)+
           ' · Formation research: '+esc(surveyText)+'</span></div>'+
           '<details class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
@@ -31690,6 +31756,7 @@
       }
       Object.assign(window, {
         claimLivingExpeditionChain,
+        claimCrossReachExpeditionMilestone,
         setMenuTab,
         setFrigateTarget,
         closeMenuAction,

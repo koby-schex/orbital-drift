@@ -29,7 +29,7 @@ assert.equal(livingEventFieldResponse("innerForge",-1),null);
 assert.equal(livingEventFieldResponse("innerForge",NaN),null);
 assert.equal(livingEventChoiceReward({reward:{Alloy:10}},"innerForge",0,4,true).reward.BioGel,2);
 const poolCode=html.split("      function reachEventPool(")[1].split("\n      }")[0];
-const reachEventPool=new Function("templates","family","recent","return (function reachEventPool(templates,family,recent){"+poolCode+"\n})(templates,family,recent)");
+const reachEventPool=new Function("templates","family","recent","return (function reachEventPool("+poolCode+"\n})(templates,family,recent)");
 const templates=[
  {key:"forge",families:["innerForge"]},{key:"veil",families:["voidRim"]},
  {key:"shared"}];
