@@ -23184,14 +23184,77 @@
             '<button type="button" class="danger" data-action="deleteSave" data-arg="">Delete Save</button>',
         );
       }
+      // BEGIN PASS 123 — EXPEDITION ATLAS FIELD ROUTES
+      // Read-only overview of *charted* reach research, never a prediction
+      // of uncharted system generation or a bypass of travel protections.
+      function expeditionAtlasReachStatus(system,world=worldEventState()){
+        if(!system||system.isTutorial)return null;
+        const family=system.specialType||system.archetype?.key;
+        if(!Object.prototype.hasOwnProperty.call(EXPEDITION_CHAIN_FAMILIES,family))
+          return null;
+        const claimed=world.expeditionChains?.[family]===true,
+          dossier=livingReachDossier(system),
+          flight=world.fieldFlights?.[systemEventKey(system)],
+          dossierDone=dossier?.claimed===true,
+          flightDone=flight?.claimed===true,
+          stepsDone=Number(dossierDone)+Number(flightDone);
+        return {family,claimed,dossierDone,flightDone,stepsDone,
+          label:EXPEDITION_CHAIN_FAMILIES[family],
+          summary:claimed?"Family research filed":
+            dossierDone&&flightDone?"Local studies complete · file the expedition":
+            dossierDone?"Flight study needed":
+            flightDone?"Formation dossier needed":
+            "Formation dossier and flight study needed"};
+      }
+      function expeditionAtlasRoutePlan(visited=game.visitedSectors,
+          catalog=systems,current=currentSystemIndex,world=worldEventState()){
+        const charted=(Array.isArray(visited)?visited:[]).map(entry=>{
+          const index=Number(entry?.index),
+            system=Number.isSafeInteger(index)&&index>=0?catalog?.[index]:null;
+          if(!system)return null;
+          const research=expeditionAtlasReachStatus(system,world);
+          if(!research)return null;
+          return {index,system,research,current:index===current,
+            returnable:!system.nonReturnable||index===current};
+        }).filter(Boolean);
+        const remaining=Object.keys(EXPEDITION_CHAIN_FAMILIES)
+          .filter(family=>world.expeditionChains?.[family]!==true);
+        const candidates=charted.filter(x=>x.returnable&&!x.research.claimed)
+          .sort((a,b)=>Number(b.current)-Number(a.current)||
+            b.research.stepsDone-a.research.stepsDone||a.index-b.index);
+        return {charted,remaining,next:candidates[0]||null};
+      }
+      function expeditionAtlasRouteBrief(){
+        if(!game.system||game.system.isTutorial)return "";
+        const plan=expeditionAtlasRoutePlan(),
+          finished=8-plan.remaining.length,
+          candidate=plan.next,
+          guidance=candidate
+            ?candidate.current?
+              "Continue the local "+candidate.research.label+
+              " expedition. "+candidate.research.summary+".":
+              "A charted route can be revisited: "+
+              betweenSectorName(candidate.system.name)+
+              ". "+candidate.research.summary+"."
+            :plan.remaining.length?
+              "No unfinished returnable research is charted. Explore a new crossing; its reach family is not guaranteed."
+              :"All eight reach families have filed expedition distinctions.";
+        return '<details class="field-brief"><summary>Expedition routes · '+
+          finished+' / 8 families filed</summary><div class="log"><b>'+
+          esc(guidance)+'</b><span>Suggested next field activity uses only visited, returnable routes. Non-returnable passages remain closed.</span>'+
+          '<span>Remaining family distinctions: '+plan.remaining.length+
+          ' · Charted research locations: '+plan.charted.length+'</span></div></details>';
+      }
+      // END PASS 123 — EXPEDITION ATLAS FIELD ROUTES
       function atlasHtml() {
         return card(
           "Crossing Atlas",
           "Revisit charted reaches or chart a new crossing. Unstable folded routes cannot be revisited after departure.",
-          '<div class="list">' +
+          expeditionAtlasRouteBrief()+'<div class="list">' +
             game.visitedSectors
               .map((s) => {
                 const sys = systems[s.index],
+                  research=expeditionAtlasReachStatus(sys),
                   locked =
                     !!sys?.nonReturnable && s.index !== currentSystemIndex;
                 return (
@@ -23203,7 +23266,10 @@
                   "</b><span>Charted visits: " +
                   s.visits +
                   (locked ? " • Passage closed" : "") +
-                  '</span><div class="actions">' +
+                  '</span>' +
+                  (research?'<span>Field research: '+esc(research.label)+
+                    ' · '+esc(research.summary)+'</span>':"")+
+                  '<div class="actions">' +
                   btn(
                     locked ? "Non-returnable" : "Travel",
                     "jumpSystem",
