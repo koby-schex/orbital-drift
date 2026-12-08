@@ -29840,6 +29840,100 @@
         c.restore();
       }
       // END PASS 127 — CINEMATIC CROSSING MATERIALS
+
+      // BEGIN PASS 128 — LIVING BETWEEN: DISTINCT REACH STRUCTURES
+      // Stable by system seed and family; visual only, never part of physics or saves.
+      const LIVING_REACH_MOTIFS=Object.freeze({
+        innerForge:"fracture",gasFrontier:"currents",crystalReach:"prisms",
+        bioCluster:"filaments",ancientArchive:"plates",voidRim:"rift",
+        parallel:"echoes",cosmicSpirit:"veils"
+      });
+      function livingReachProfile(system,settings={}){
+        const base=premiumVisualProfile(system,settings);
+        const motif=LIVING_REACH_MOTIFS[base.family]||"rift";
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        const medium=settings.graphics==="Medium";
+        return {motif,seed:base.seed,colors:base.colors,
+          count:low?0:medium?2:4,
+          drift:!low&&settings.motion!=="Reduced"};
+      }
+      function livingReachGeometry(seed,index){
+        return {x:.12+premiumVisualNoise(seed,index*19+1)*.76,
+          y:.14+premiumVisualNoise(seed,index*19+2)*.72,
+          angle:premiumVisualNoise(seed,index*19+3)*Math.PI*2,
+          extent:.09+premiumVisualNoise(seed,index*19+4)*.13,
+          skew:premiumVisualNoise(seed,index*19+5)};
+      }
+      function drawLivingReachStructures(){
+        const system=game.system;
+        if(!system||system.isTutorial)return;
+        const p=livingReachProfile(system,game.settings);
+        if(!p.count)return;
+        const span=Math.min(W,H);
+        ctx.save();
+        for(let i=0;i<p.count;i++){
+          const g=livingReachGeometry(p.seed,i),r=span*g.extent,
+            sway=p.drift?Math.sin(cam.x*.00013+cam.y*.00009+t*.00008+i*1.7)*r*.09:0,
+            x=g.x*W+sway,y=g.y*H-sway*.4;
+          ctx.save();ctx.translate(x,y);ctx.rotate(g.angle);
+          const gradient=ctx.createLinearGradient(-r,-r,r,r);
+          gradient.addColorStop(0,rgba(p.colors[0],.02));
+          gradient.addColorStop(.5,rgba(p.colors[1],.075));
+          gradient.addColorStop(1,rgba(p.colors[0],.015));
+          ctx.strokeStyle=rgba(p.colors[i%2],.12);
+          ctx.lineWidth=Math.max(.65,Math.min(1.8,span*.0013));
+          ctx.fillStyle=gradient;
+          ctx.beginPath();
+          switch(p.motif){
+            case "fracture":
+              ctx.moveTo(-r,-r*.2);ctx.lineTo(-r*.25,-r*.36);
+              ctx.lineTo(r*.12,-r*.08);ctx.lineTo(r,-r*.28);
+              ctx.lineTo(r*.2,r*.2);ctx.lineTo(-r*.3,r*.11);ctx.closePath();
+              ctx.fill();ctx.stroke();break;
+            case "currents":
+              for(let j=-1;j<=1;j++){
+                ctx.beginPath();ctx.moveTo(-r,j*r*.26);
+                ctx.bezierCurveTo(-r*.3,-r*.35+j*r*.27,r*.25,r*.35+j*r*.27,r,j*r*.15);
+                ctx.stroke();
+              }break;
+            case "prisms":
+              ctx.moveTo(0,-r);ctx.lineTo(r*.52,-r*.14);
+              ctx.lineTo(r*.14,r);ctx.lineTo(-r*.55,r*.08);
+              ctx.closePath();ctx.fill();ctx.stroke();
+              ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.14,r);
+              ctx.moveTo(-r*.55,r*.08);ctx.lineTo(r*.52,-r*.14);ctx.stroke();break;
+            case "filaments":
+              for(let j=0;j<3;j++){
+                const a=j*Math.PI*2/3;
+                ctx.beginPath();ctx.moveTo(0,0);
+                ctx.bezierCurveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3,
+                  Math.cos(a+.5)*r*.9,Math.sin(a+.5)*r*.8,
+                  Math.cos(a+1)*r,Math.sin(a+1)*r);
+                ctx.stroke();
+              }break;
+            case "plates":
+              for(let j=0;j<3;j++){
+                const o=j*r*.23;
+                ctx.strokeRect(-r*.7+o,-r*.6+o,r*.95,r*.65);
+              }break;
+            case "echoes":
+              for(let j=0;j<3;j++){
+                ctx.beginPath();ctx.ellipse((j-1)*r*.12,0,
+                  r*(.37+j*.16),r*(.9-j*.17),.42,0,Math.PI*2);ctx.stroke();
+              }break;
+            case "veils":
+              ctx.moveTo(-r,-r*.65);ctx.bezierCurveTo(-r*.3,-r*.9,
+                r*.3,r*.9,r,r*.5);ctx.bezierCurveTo(r*.2,r*.15,
+                -r*.1,-r*.4,-r,-r*.65);ctx.fill();ctx.stroke();break;
+            default:
+              ctx.moveTo(-r,-r*.8);ctx.lineTo(-r*.08,r*.3);
+              ctx.lineTo(r*.08,-r*.32);ctx.lineTo(r,r*.65);ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      // END PASS 128 — LIVING BETWEEN: DISTINCT REACH STRUCTURES
       function draw() {
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
@@ -29851,6 +29945,7 @@
           game.settings?.graphics === "High" ? "high" : "medium";
         drawBackdrop();
         drawPremiumCrossingDepth();
+        drawLivingReachStructures();
         drawVelocityField();
         drawRareSystemAura();
         drawSystemSignature();
