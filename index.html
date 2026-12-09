@@ -27526,6 +27526,7 @@
           drawNinefoldFormationHalo(b,p.x,p.y,r);
           drawPremiumFormationRelief(b,p,r);
           drawCuratedFormationFinish(b,p,r);
+          drawSculptedFormationSurface(b,p,r);
           if (ringed) drawPlanetRings(p, r, b, true);
         }
         if(b.civilization&&b.type!=="star")drawCivilizationInfrastructure(b,p,r);
@@ -27578,6 +27579,7 @@
         }c.restore();
       }
       function drawFrontierGlobe(b,p,r){
+        drawSculptedFormationDepth(b,p,r);
         const f=b.frontierFeature;
         ctx.save();betweenContourPath(ctx,b,p.x,p.y,r);ctx.clip();
         if(f&&f.flatten<1){ctx.translate(p.x,p.y);ctx.rotate(f.tilt);ctx.scale(f.shape==="prolate"?f.flatten:1,f.shape==="oblate"?f.flatten:1);ctx.rotate(-f.tilt);ctx.translate(-p.x,-p.y);}
@@ -27595,6 +27597,7 @@
       }
       function drawUnchartedBody(b, p, r) {
         drawFrontierGlobe(b,p,r);
+        drawSculptedFormationSurface(b,p,r);
         if (r > 7) {
           ctx.save(); ctx.font = "500 9px Inter, system-ui"; ctx.textAlign = "center";
           ctx.fillStyle = "rgba(187,207,213,.72)"; ctx.fillText("UNCHARTED", p.x, p.y + r + 19); ctx.restore();
@@ -29978,6 +29981,77 @@
         }
       }
       // END PASS 129 — QUIET CINEMATIC FLIGHT
+
+      // BEGIN PASS 130 — SCULPTED FORMATION VOLUMES
+      // Geometry is seeded by the existing body feature, not by frame time.
+      // These are irregular interstitial masses, never conventional planets.
+      function sculptedFormationBudget(settings={}){
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        return {depth:low?0:settings.graphics==="Medium"?1:2,
+          seams:low?0:settings.graphics==="Medium"?1:2,
+          specular:!low};
+      }
+      function sculptedFormationProfile(b){
+        const seed=(Math.trunc(Number(b?.featureSeed)||1)>>>0);
+        const kind=betweenFormationProfile(b).kind;
+        const lean=(premiumVisualNoise(seed,317)-.5)*.42;
+        return {seed,kind,lean,edge:Math.round(3+premiumVisualNoise(seed,319)*4)};
+      }
+      function drawSculptedFormationDepth(b,p,r){
+        if(!b||b.type==="star"||r<12)return;
+        const budget=sculptedFormationBudget(game.settings||{});
+        if(!budget.depth)return;
+        const profile=sculptedFormationProfile(b);
+        const offset=Math.min(7,Math.max(1.5,r*.065));
+        ctx.save();ctx.translate(offset*.7,offset);
+        const face=ctx.createLinearGradient(p.x-r*.55,p.y-r,p.x+r*.65,p.y+r);
+        face.addColorStop(0,"rgba(14,26,37,.38)");
+        face.addColorStop(.55,rgba(b.color||"#748694",.30));
+        face.addColorStop(1,"rgba(1,5,13,.92)");
+        ctx.fillStyle=face;
+        betweenContourPath(ctx,b,p.x,p.y,r);
+        ctx.fill();
+        ctx.restore();
+        // Tight bottom-right material edge, following the actual irregular contour.
+        ctx.save();ctx.strokeStyle="rgba(7,14,23,.46)";
+        ctx.lineWidth=Math.min(2,Math.max(.65,r*.012));
+        ctx.translate(offset*.28,offset*.42);
+        betweenContourPath(ctx,b,p.x,p.y,r*.99);ctx.stroke();ctx.restore();
+      }
+      function drawSculptedFormationSurface(b,p,r){
+        if(!b||b.type==="star"||r<14)return;
+        const budget=sculptedFormationBudget(game.settings||{});
+        if(!budget.seams)return;
+        const profile=sculptedFormationProfile(b);
+        ctx.save();
+        betweenContourPath(ctx,b,p.x,p.y,r);ctx.clip();
+        // A single broad material plane follows the upper-facing light, not a
+        // uniformly circular planet highlight or repeating orbital decoration.
+        const facet=ctx.createLinearGradient(p.x-r*.8,p.y-r*.75,p.x+r*.5,p.y+r*.85);
+        facet.addColorStop(0,rgba(light(b.color||"#81949c",.48),.24));
+        facet.addColorStop(.38,rgba(b.color||"#81949c",.035));
+        facet.addColorStop(1,"rgba(2,7,15,.26)");
+        ctx.fillStyle=facet;
+        ctx.beginPath();
+        ctx.moveTo(p.x-r*.91,p.y-r*.42);
+        ctx.lineTo(p.x-r*.14,p.y-r*(.64+profile.lean*.15));
+        ctx.lineTo(p.x+r*.78,p.y-r*.12);
+        ctx.lineTo(p.x+r*.18,p.y+r*.24);
+        ctx.lineTo(p.x-r*.72,p.y+r*.07);
+        ctx.closePath();ctx.fill();
+        for(let i=0;i<budget.seams;i++){
+          const drift=premiumVisualNoise(profile.seed,491+i*17);
+          const y=p.y+r*(-.22+i*.35+drift*.08);
+          ctx.beginPath();
+          ctx.moveTo(p.x-r*(.64-i*.09),y-r*.13);
+          ctx.lineTo(p.x-r*.1,y-r*(.2+profile.lean*.1));
+          ctx.lineTo(p.x+r*(.47-i*.11),y+r*.10);
+          ctx.strokeStyle=i?"rgba(2,9,17,.27)":rgba(light(b.color||"#81949c",.38),.20);
+          ctx.lineWidth=Math.min(2,Math.max(.65,r*.013));ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // END PASS 130 — SCULPTED FORMATION VOLUMES
       function draw() {
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
