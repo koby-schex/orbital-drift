@@ -30052,6 +30052,48 @@
         ctx.restore();
       }
       // END PASS 130 — SCULPTED FORMATION VOLUMES
+
+      // BEGIN PASS 131 — TONAL CINEMATIC ATMOSPHERE
+      // One broad environmental light and gentle edge exposure, never extra
+      // lines, circles, ornaments, or gameplay-obscuring foreground fog.
+      function reachAtmosphereProfile(system,settings={}){
+        const palette=premiumVisualProfile(system,settings);
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        return {color:palette.colors[0],secondary:palette.colors[1],
+          seed:palette.seed,enabled:!low,
+          strength:settings.graphics==="Medium"?.035:.055,
+          motion:!low&&settings.motion!=="Reduced"};
+      }
+      function reachAtmosphereAnchor(seed,w,h){
+        const x=.28+premiumVisualNoise(seed,1401)*.44,
+          y=.26+premiumVisualNoise(seed,1403)*.39;
+        return {x:x*w,y:y*h};
+      }
+      function drawReachAtmosphereGrade(){
+        if(!game.system||game.system.isTutorial)return;
+        const p=reachAtmosphereProfile(game.system,game.settings||{});
+        if(!p.enabled)return;
+        const anchor=reachAtmosphereAnchor(p.seed,W,H),
+          drift=p.motion?Math.sin(cam.x*.00009+cam.y*.00007+t*.00004)*Math.min(W,H)*.018:0,
+          radius=Math.max(W,H)*.88;
+        ctx.save();
+        // Atmospheric exposure is a quiet field-wide gradient with no hard contour.
+        const atmosphere=ctx.createRadialGradient(
+          anchor.x+drift,anchor.y,0,anchor.x+drift,anchor.y,radius);
+        atmosphere.addColorStop(0,rgba(p.color,p.strength));
+        atmosphere.addColorStop(.5,rgba(p.secondary,p.strength*.42));
+        atmosphere.addColorStop(1,"rgba(0,0,0,0)");
+        ctx.fillStyle=atmosphere;ctx.fillRect(0,0,W,H);
+        // Wide peripheral falloff keeps formations legible against the scene.
+        const edge=ctx.createRadialGradient(W*.5,H*.48,Math.min(W,H)*.27,
+          W*.5,H*.48,Math.max(W,H)*.8);
+        edge.addColorStop(0,"rgba(0,0,0,0)");
+        edge.addColorStop(.65,"rgba(0,0,0,.015)");
+        edge.addColorStop(1,"rgba(0,3,10,.12)");
+        ctx.fillStyle=edge;ctx.fillRect(0,0,W,H);
+        ctx.restore();
+      }
+      // END PASS 131 — TONAL CINEMATIC ATMOSPHERE
       function draw() {
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
@@ -30062,6 +30104,7 @@
         ctx.imageSmoothingQuality =
           game.settings?.graphics === "High" ? "high" : "medium";
         drawBackdrop();
+        drawReachAtmosphereGrade();
         drawPremiumCrossingDepth();
         drawLivingReachStructures();
         drawVelocityField();
