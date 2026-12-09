@@ -26352,7 +26352,7 @@
         try{
           ctx.lineCap="round";
           ctx.strokeStyle="hsla("+p.hue+",52%,77%,.07)";
-          for(let i=0;i<p.count;i++){
+          for(let i=0;i<Math.min(p.count,1);i++){
             const k=i*11,x=W*(.13+random(k)*.74),y=H*(.14+random(k+1)*.7),
               length=span*(.12+random(k+2)*.27),
               phase=t*p.rate+random(k+3)*6.283,drift=Math.sin(phase)*span*.02;
@@ -27525,6 +27525,7 @@
           drawRarityDetails(b, p, r);
           drawNinefoldFormationHalo(b,p.x,p.y,r);
           drawPremiumFormationRelief(b,p,r);
+          drawCuratedFormationFinish(b,p,r);
           if (ringed) drawPlanetRings(p, r, b, true);
         }
         if(b.civilization&&b.type!=="star")drawCivilizationInfrastructure(b,p,r);
@@ -29774,7 +29775,7 @@
         const p=premiumVisualProfile(game.system,game.settings),span=Math.max(W,H);
         ctx.save();
         // Bounded perspective silhouettes; intentionally not star-shaped confetti.
-        for(let i=0;i<p.strata;i++){
+        for(let i=0;i<Math.min(p.strata,2);i++){
           const a=premiumVisualNoise(p.seed,i*13+1),
             b=premiumVisualNoise(p.seed,i*13+2),
             c=premiumVisualNoise(p.seed,i*13+3),
@@ -29793,7 +29794,7 @@
           ctx.closePath();ctx.fill();ctx.restore();
         }
         ctx.globalCompositeOperation="screen";
-        for(let i=0;i<p.glints;i++){
+        for(let i=0;i<Math.min(p.glints,3);i++){
           const x=W*premiumVisualNoise(p.seed,i*17+41),
             y=H*premiumVisualNoise(p.seed,i*17+42),
             size=.5+premiumVisualNoise(p.seed,i*17+43)*1.2;
@@ -29934,6 +29935,49 @@
         ctx.restore();
       }
       // END PASS 128 — LIVING BETWEEN: DISTINCT REACH STRUCTURES
+
+      // BEGIN PASS 129 — QUIET CINEMATIC FLIGHT
+      // Shape-aware final lighting is applied after the layered legacy material passes,
+      // restoring one coherent volume instead of adding decorative orbit arcs.
+      function curatedFlightBudget(settings={}){
+        const low=settings.graphics==="Low"||settings.performanceMode==="Battery Saver";
+        return {strata:low?0:settings.graphics==="Medium"?1:2,
+          motifs:low?0:1,glints:low?0:2,
+          formation:low?0:settings.graphics==="Medium"?1:2,
+          motion:settings.motion!=="Reduced"&&!low};
+      }
+      function drawCuratedFormationFinish(b,p,r){
+        if(b.type==="star"||r<5)return;
+        const budget=curatedFlightBudget(game.settings||{});
+        ctx.save();
+        betweenContourPath(ctx,b,p.x,p.y,r);
+        ctx.clip();
+        // A large directional light and a subtle terminator unify surface complexity.
+        const light=ctx.createLinearGradient(p.x-r,p.y-r,p.x+r,p.y+r);
+        light.addColorStop(0,"rgba(214,229,236,.15)");
+        light.addColorStop(.30,"rgba(156,184,199,.04)");
+        light.addColorStop(.62,"rgba(8,15,27,.08)");
+        light.addColorStop(1,"rgba(2,7,15,.40)");
+        ctx.fillStyle=light;
+        ctx.fillRect(p.x-r-1,p.y-r-1,r*2+2,r*2+2);
+        if(budget.formation){
+          const shade=ctx.createRadialGradient(
+            p.x-r*.32,p.y-r*.38,r*.08,p.x+r*.13,p.y+r*.12,r*1.24);
+          shade.addColorStop(0,"rgba(210,228,236,.10)");
+          shade.addColorStop(.48,"rgba(35,51,66,0)");
+          shade.addColorStop(1,"rgba(1,5,12,.31)");
+          ctx.fillStyle=shade;
+          ctx.fillRect(p.x-r-1,p.y-r-1,r*2+2,r*2+2);
+        }
+        ctx.restore();
+        // One restrained contour edge. Avoid concentric circles and floating halos.
+        if(budget.formation&&r>=12){
+          ctx.save();ctx.strokeStyle="rgba(175,201,214,.18)";
+          ctx.lineWidth=Math.max(.55,Math.min(1.15,r*.012));
+          betweenContourPath(ctx,b,p.x,p.y,r);ctx.stroke();ctx.restore();
+        }
+      }
+      // END PASS 129 — QUIET CINEMATIC FLIGHT
       function draw() {
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
@@ -29948,9 +29992,11 @@
         drawLivingReachStructures();
         drawVelocityField();
         drawRareSystemAura();
-        drawSystemSignature();
-        drawCosmicSpiritBackdrop();
-        drawParallelBackdrop();
+        if(game.system?.isTutorial){
+          drawSystemSignature();
+          drawCosmicSpiritBackdrop();
+          drawParallelBackdrop();
+        }
         drawSystemPhenomenon();
         drawCinematicLight();
         for (const b of game.system.bodies) drawOrbit(b);
