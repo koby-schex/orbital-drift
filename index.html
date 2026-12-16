@@ -6357,6 +6357,14 @@
         .menu .pioneer-command-landing .cosmetic-preview-live {max-height:180px;overflow:hidden;}
         .menu .pioneer-deck-directory .directory-heading {margin:10px 0 5px;}
       }
+      @media (max-height: 680px) and (orientation: portrait) {
+        body.hud-collapsed .smart {
+          top: calc(122px + var(--safeTop));
+          right: 10px;
+          bottom: auto;
+          max-width: min(185px, calc(100vw - 150px));
+        }
+      }
       @media(max-width:390px){
         .field-brief-links {grid-template-columns:1fr;}
         .objective-pill {width:min(185px,calc(100vw - 150px))!important;}
