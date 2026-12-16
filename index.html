@@ -26097,7 +26097,7 @@
         };
         if(layout.shape==="void"){
           glow(-scale*.36,scale*.22,scale*.38,scale*.09,theme.accent2,.16);
-          c.fillStyle="rgba(0,4,10,.53)";c.fillRect(-scale,-scale,scale*2,scale*2);
+          glow(0,0,scale,scale*.87,"#00040a",.53);
         } else if(layout.shape==="dustlane"){
           glow(0,-scale*.16,scale*.85,scale*.14,theme.accent,.32);
           glow(0,scale*.14,scale*.82,scale*.1,theme.accent2,.24);
@@ -26735,6 +26735,7 @@
           span=Math.max(w,h);
         c.save();
         try{
+          c.globalAlpha = .34;
           // Each depth sheet uses a different perspective origin and scale;
           // lateral openings preserve navigational visibility around the ship.
           for(let layer=p.sheets-1;layer>=0;layer--){
@@ -27714,7 +27715,7 @@
         if (typeof ResizeObserver !== "function") return;
         const controls = document.querySelectorAll(
           "#stick, #fuelHud, #touchThrust, #touchBrake, #orbitRelease, #smartBtn, " +
-          "#objectivePill, #menuLauncher, #pauseBtn, #miniMap, #hudToggle"
+          "#objectivePill, #menuLauncher, #pauseBtn, #miniMap, #hudToggle, #toasts"
         );
         let pending = false;
         function refresh() {
@@ -29558,24 +29559,44 @@
       function updateCaptureEffects(dt) {
         captureFX = captureFX.filter((e) => (e.t += dt / 60) < e.dur);
       }
+      function surveyLines(reward, limit, measure) {
+        const lines = [];
+        for (const part of reward.split(" • ")) {
+          const line = lines.at(-1);
+          if (line && measure(line+" · "+part) <= limit) lines[lines.length-1] += " · "+part;
+          else lines.push(part);
+        }
+        return lines;
+      }
       function drawSurveyReadout() {
         if (!surveyReadout) return;
         const age = performance.now() - surveyReadout.started;
         if (age > 2800) { surveyReadout = null; return; }
         const {name,rarity,color,reward} = surveyReadout;
         const w = Math.min(W - 36, 288), x = W / 2;
-        const y = [.29,.35,.23,.61,.4].map(f => Math.round(f * H))
-          .find(top => flightLabelFits(x,top,w,52,flightObstacles,H));
-        if (y === undefined) return;
-        reserveFlightSpace(x,y,w,52);
         ctx.save();
+        ctx.font = "12px system-ui";
+        if (!surveyReadout.lines || surveyReadout.width !== w) {
+          surveyReadout.lines = surveyLines(reward || "Survey added to the Field Codex",w-20,
+            text => ctx.measureText(text).width);
+          surveyReadout.width = w;
+        }
+        const lines = surveyReadout.lines, height = 36 + 16 * lines.length;
+        const y = [.31,.36,.26,.63,.41,.7].map(f => Math.round(f * H))
+          .find(top => flightLabelFits(x,top,w,height,flightObstacles,H));
+        if (y === undefined) { ctx.restore(); return; }
+        reserveFlightSpace(x,y,w,height);
+        const top = y - height/2;
         ctx.globalAlpha = Math.min(1,(2800-age)/420);
         ctx.fillStyle = "rgba(4,12,21,.94)";
-        ctx.beginPath();rr(ctx,x-w/2,y-26,w,52,10);ctx.fill();
+        ctx.beginPath();rr(ctx,x-w/2,top,w,height,10);ctx.fill();
+        if (["Rare","Exotic","Mythic"].includes(rarity)) {
+          ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.stroke();
+        }
         ctx.textAlign = "center";ctx.font = "600 13px system-ui";ctx.fillStyle = color;
-        ctx.fillText(rarity+" · "+name,x,y-4,w-20);
+        ctx.fillText(rarity+" · "+name,x,top+20,w-20);
         ctx.font = "12px system-ui";ctx.fillStyle = "#edf6ff";
-        ctx.fillText(reward || "Survey added to the Field Codex",x,y+14,w-20);
+        lines.forEach((line,i) => ctx.fillText(line,x,top+39+16*i,w-20));
         ctx.restore();
       }
       function drawCaptureEffects() {

@@ -9,11 +9,12 @@ function extract(name) {
 }
 const context={premiumVisualNoise:()=>.5,game:{frigate:{built:true},system:{},settings:{vibration:"On"}},
   navigator:{},document:{hidden:false},window:{},manualTargetName:null};
-const names=["supplyGap","readyOutput","signalChoices","trackFrontierContact","reachDustLayout","vibrate"];
+const names=["surveyLines","supplyGap","readyOutput","signalChoices","trackFrontierContact","reachDustLayout","vibrate"];
 const api=vm.runInNewContext(names.map(extract).join("\n")+"\n({"+names.join(",")+"})",context);
 assert.deepEqual({...api.supplyGap(10,3,2.5,2)},{short:7,gather:2,remaining:5,minutes:3});
 assert.equal(api.supplyGap(10,3,7,1).minutes,null);
 assert.equal(api.supplyGap(10,3,0,0).minutes,null);
+assert.deepEqual(Array.from(api.surveyLines("2 Alloy • 3 Plasma • 11 Data Cores",20,s=>s.length)),["2 Alloy · 3 Plasma","11 Data Cores"]);
 assert.equal(api.readyOutput({a:.9,b:2.8,c:-1,d:NaN,e:Infinity}),2);
 const contacts=[{x:4,y:3,kind:"ice",id:"a"},{x:0,y:2,kind:"ice",id:"b"},{x:8,y:1,kind:"pod",id:"c"}];
 const choices=api.signalChoices(contacts,{x:0,y:0});
