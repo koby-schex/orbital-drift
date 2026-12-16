@@ -33,7 +33,7 @@ for(const family of families){
 assert.doesNotThrow(()=>api.drawPremiumCrossingDepth());
 assert.doesNotThrow(()=>api.drawPremiumFormationRelief({type:"planet",featureSeed:2},{x:80,y:90},35));
 assert.doesNotThrow(()=>api.drawPremiumShipMaterial(ctx,1,{accent:"#ccddee"}));
-assert.match(html,/drawBackdrop\(\);\s*drawPremiumCrossingDepth\(\);/);
+assert.match(html,/drawBackdrop\(\);\s*drawReachAtmosphereGrade\(\);\s*drawPremiumCrossingDepth\(\);/);
 assert.match(html,/drawPremiumFormationRelief\(b,p,r\)/);
 assert.match(html,/drawPremiumShipMaterial\(ctx,sc,skin\)/);
 assert.match(html,/BEGIN PASS 127 — PREMIUM MOBILE MATERIAL SYSTEM/);
