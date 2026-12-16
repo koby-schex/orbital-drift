@@ -32,3 +32,23 @@ draw(100,200,"An unusually long custom vessel name",123456,"#fff");assert.ok(ren
 const translate=vm.runInNewContext(source+"\n betweenDisplayText");
 for(const prefix of ["Go to ","Objective: ","Manual target set: ","Nearest: ","Survey complete: "])assert.equal(translate(prefix+"Mars"),prefix+"Redglass Shelf");
 assert.equal(translate("Nyra Sol"),"Nyra Sol");
+
+// Exercise the placement policy with a compact viewport and a moved touch control.
+const layoutSource = html.slice(html.indexOf("function flightLabelFits("), html.indexOf("function paintFlightLabels("));
+const fits = vm.runInNewContext(layoutSource + "\nflightLabelFits");
+const hud = [{ x: 240, y: 340, width: 136, height: 44 }];
+assert.equal(fits(220, 340, 100, 14, hud, 568), false);
+assert.equal(fits(220, 300, 100, 14, hud, 568), true);
+assert.equal(fits(80, 340, 100, 14, hud, 568), true);
+assert.equal(fits(80, 560, 100, 14, hud, 568), false);
+const placement = vm.runInNewContext(source + "\n" + field + "\n" + layoutSource + drawSource + "\ndrawTargetPill", {
+  ctx: canvas, W: 320, H: 568,
+  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+  rgba: c => c, rr() {},
+  reserveFlightSpace: (x, y, width, height) => hud.push({ x, y, width, height }),
+});
+placement(240, 340, "Mars", 42, "#fff", hud);
+const pill = hud.pop();
+assert.ok(fits(pill.x, pill.y, pill.width, pill.height, hud, 568));
+assert.ok(pill.x + pill.width / 2 <= 312);
+assert.equal(rendered.at(-1), "Redglass Shelf • 42 km");

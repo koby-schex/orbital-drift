@@ -1638,14 +1638,10 @@
       .codex-entry:after {
         content: "";
         position: absolute;
-        right: -30px;
-        top: -30px;
-        width: 82px;
-        height: 82px;
-        border-radius: 999px;
-        background: var(--planetGlow);
-        opacity: 0.16;
-        filter: blur(3px);
+        inset: 0;
+        background: radial-gradient(70px at top right, var(--planetGlow), transparent);
+        opacity: .16;
+        pointer-events: none;
       }
       .codex-entry b,
       .codex-entry span {
@@ -5437,7 +5433,27 @@
     
       /* Field manual / navigation hierarchy */
       .menu .nav-context{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 0 10px;border-bottom:1px solid var(--nf-stroke);margin-bottom:10px}
-      .menu .nav-context .nav-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+      .menu .nav-context .nav-path {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+      .menu .nav-home { flex: none; }
+      .menu :is(.route-copy, .guide-step > div, .log, .card-body, .setting-row > *) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .menu .guide-card .guide-num { font-variant-numeric: tabular-nums; }
+      .menu .guide-card .guide-progress {
+        display: block;
+        margin: 8px 0;
+        color: #e2c99a;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .menu .guide-card h4 { text-wrap: balance; }
+      .menu .guide-card p { text-wrap: pretty; }
       .menu .nav-home{min-height:36px;padding:6px 10px!important;font-size:12px!important}
       .menu .guide-card{border-left:3px solid var(--nf-gold)!important}
       .menu .guide-num{background:#2b2a29!important;color:var(--nf-gold)!important;border:1px solid #60533d!important;box-shadow:none!important}
@@ -6340,6 +6356,14 @@
         .menu .card,.menu .pioneer-hero,.menu .pioneer-flight-deck {padding:11px!important;}
         .menu .pioneer-command-landing .cosmetic-preview-live {max-height:180px;overflow:hidden;}
         .menu .pioneer-deck-directory .directory-heading {margin:10px 0 5px;}
+      }
+      @media (max-height: 680px) and (orientation: portrait) {
+        body.hud-collapsed .smart {
+          top: calc(122px + var(--safeTop));
+          right: 10px;
+          bottom: auto;
+          max-width: min(185px, calc(100vw - 150px));
+        }
       }
       @media(max-width:390px){
         .field-brief-links {grid-template-columns:1fr;}
@@ -10543,55 +10567,56 @@
   {
     "title": "First passage",
     "action": "Claim Redglass Shelf",
-    "text": "WHY: We need a supply foothold. From First Anchorage, hold THRUST while locked to gain orbital momentum for free, then RELEASE toward Redglass Shelf. Steer, BRAKE on approach, LOCK, Scan and Claim. That claim becomes your first working outpost.",
+    "text": "WHY: Your first outpost will supply the expedition. While locked to First Anchorage, hold Thrust to build speed without using fuel. Tap Release toward Redglass Shelf. Brake as you approach, then Lock, Scan and Claim.",
     "menu": "planets",
     "target": "Mars"
   },
   {
     "title": "Vessel systems",
     "action": "Upgrade the Starling",
-    "text": "WHY: Better propulsion and handling will make longer passages safer. Return to First Anchorage and LOCK. Open Command → Vessel & designs → Vessel upgrades. Purchase one affordable improvement at the factory.",
+    "text": "WHY: Upgrade the Starling for longer passages. Lock to First Anchorage, then open Command → Vessel & designs → Vessel upgrades. Buy one upgrade.",
     "menu": "upgrades",
     "target": "Earth"
   },
   {
     "title": "Working outpost",
     "action": "Develop Redglass Shelf",
-    "text": "WHY: Outposts produce materials for future travel and research. Return to Redglass Shelf, LOCK, and open Command → Vessel & designs → Formation upgrades. Develop the shelf to level 2; collect accumulated output in Cargo if supplies are low.",
+    "text": "WHY: Outposts supply materials for travel and research. Lock to Redglass Shelf, then open Command → Vessel & designs → Formation upgrades. Reach level 2. Collect output in Cargo if needed.",
     "menu": "upgrades",
     "target": "Mars"
   },
   {
     "title": "Field observation",
     "action": "Survey Violet Furnace",
-    "text": "WHY: Not every formation should be claimed. Follow Violet Furnace, then Scan when in range. Record its field properties without occupying it. Observations also build the Field Codex and unlock research milestones.",
+    "text": "WHY: A survey adds a record to the Field Codex. Follow the Violet Furnace marker and tap Scan in range. Leave the formation unclaimed.",
     "menu": "planets",
     "target": "Venus"
   },
   {
     "title": "Expedition foundation",
     "action": "Build the Pioneer",
-    "text": "WHY: One small vessel cannot sustain a long expedition. Return to First Anchorage and LOCK. Open Command → Pioneer to construct your mobile headquarters; the protected training reserve covers missing materials.",
+    "text": "WHY: The Pioneer is your mobile headquarters. Lock to First Anchorage and open Command → Pioneer project. The training reserve covers missing materials.",
     "menu": "frigate",
     "target": "Earth"
   },
   {
     "title": "Rendezvous",
     "action": "Dock with the Pioneer",
-    "text": "WHY: The Pioneer becomes your refueling point and crossing hub. Follow its marker, approach slowly and tap LOCK. From Command → Pioneer you can access crew, fleet missions, research Vault, expeditions and upgrades.",
+    "text": "WHY: The Pioneer lets you refuel and open crossings. Follow its marker, brake on approach and tap Lock. Open Command → Pioneer to manage your crew and fleet.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   },
   {
     "title": "Beyond First Reach",
     "action": "Open your first crossing",
-    "text": "WHY: Your expedition can now leave the protected anchorage. While LOCKED to the Pioneer, choose Cross Outward. Beyond the first crossing, activities are optional: study unfamiliar formations, rescue signals, equip crew, dispatch fleet missions, and establish cultural accords.",
+    "text": "WHY: You can now leave First Reach. While locked to the Pioneer, choose Cross Outward. Beyond the crossing, choose your own route and decide which signals to investigate.",
     "menu": "frigate",
     "target": "__FRIGATE__"
   }
 ];
       function tutorialObjective(stage = game.missionStage || 0) {
-        return tutorialObjectives[clamp(Math.floor(stage),0,tutorialObjectives.length-1)];
+        const step = tutorialObjectives[clamp(Math.floor(stage),0,tutorialObjectives.length-1)];
+        return { ...step, text: step.text.replace(/^WHY: /, "") };
       }
       const badWords = [
         "fuck",
@@ -12823,6 +12848,8 @@
           lockCharge: 0,
         };
         lockShipToBody(earth);
+        cam.x = game.ship.x;
+        cam.y = game.ship.y;
       }
       function lockShipToBody(target = null) {
         const s = game.ship,
@@ -19765,13 +19792,13 @@
               Math.round(
                 Math.max(0, dist(game.ship, target) - visualRadius(target)),
               ) +
-              "u";
+              " km";
           else if (game.missionStage === 1)
             sub = upgradeReady().any ? "Upgrade ready now" : "Collect the listed resources";
           else if (game.missionStage === 2)
             sub = canUpgradePlanet(body("Mars")) ? "Redglass Shelf upgrade ready" : "Review Redglass Shelf requirements";
           else if (game.missionStage === 3)
-            sub = target ? "Violet Furnace distance: " + Math.round(Math.max(0, dist(game.ship, target) - visualRadius(target))) + "u" : "Follow the Violet Furnace marker";
+            sub = target ? "Violet Furnace distance: " + Math.round(Math.max(0, dist(game.ship, target) - visualRadius(target))) + " km" : "Follow the Violet Furnace marker";
           else if (game.missionStage === 4)
             sub = pioneerConstructionReserveAvailable()
               ? "Pioneer construction ready — training reserve secured"
@@ -19779,7 +19806,7 @@
                 ? "Pioneer construction ready"
                 : "Return to First Anchorage";
           else if (game.missionStage === 5)
-            sub = target ? "Pioneer distance: " + Math.round(Math.max(0, dist(game.ship, target) - (target.radius || 42))) + "u" : "Set the Pioneer target";
+            sub = target ? "Pioneer distance: " + Math.round(Math.max(0, dist(game.ship, target) - (target.radius || 42))) + " km" : "Set the Pioneer target";
           else if (game.missionStage === 6)
             sub = orbitingFrigate() ? "Crossing ready" : "Return to Pioneer orbit";
           return { title: objective.action, sub, menu: objective.menu };
@@ -19792,7 +19819,7 @@
             menu: "resources",
           };
         const contact=nearestFrontierContact();
-        if(contact&&contact.d<320&&!game.ship.orbitLocked)return {title:"Recover "+contact.contact.name,sub:Math.round(contact.d)+"u • teal radar marker",menu:"explore"};
+        if(contact&&contact.d<320&&!game.ship.orbitLocked)return {title:"Recover "+contact.contact.name,sub:Math.round(contact.d)+" km • teal radar marker",menu:"explore"};
         if (game.majorThreat?.status === "active")
           return {
             title: "Prepare for " + game.majorThreat.name,
@@ -19833,7 +19860,7 @@
         if (bh && bh.d < 360)
           return {
             title: "Black Hole Detected",
-            sub: "Parallel breach distance: " + Math.round(bh.d) + "u",
+            sub: "Parallel breach distance: " + Math.round(bh.d) + " km",
             menu: "system",
           };
         if (ev && !ev.event.mysteryScanned && ev.d < mysteryScanRadius())
@@ -20419,15 +20446,12 @@
       }
       function premiumFitVisibleLabels(root){
         if(!root?.querySelectorAll)return 0;
-        let adjusted=0;
-        for(const el of root.querySelectorAll("button")){
-          if(el.hidden||el.disabled)continue;
-          el.classList.remove("premium-label-compact");
-          if(!premiumOverflowingLabel(el))continue;
-          el.classList.add("premium-label-compact");
-          adjusted++;
-        }
-        return adjusted;
+        // Batch writes and reads so a long directory only needs one layout pass.
+        const buttons = Array.from(root.querySelectorAll("button")).filter(el => !el.hidden && !el.disabled);
+        for (const el of buttons) el.classList.remove("premium-label-compact");
+        const overflowing = buttons.filter(premiumOverflowingLabel);
+        for (const el of overflowing) el.classList.add("premium-label-compact");
+        return overflowing.length;
       }
       function queuePremiumLabelCheck(root){
         if(!root||root.__premiumLabelPending)return;
@@ -21281,11 +21305,14 @@
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
-        ui.menuContent.innerHTML=guidedTutorialCard()+
+        const training = guidedTutorialCard(nba);
+        const nextStep = game.system.isTutorial
+          ? '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>' +
+            routeRow(nba.title, nba.sub, "openRecommendedMenu", null, "route") + '</section>'
+          : expeditionBriefHtml();
+        ui.menuContent.innerHTML=training+
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
-          (game.system.isTutorial
-            ? '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>'+routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")+'</section>'
-            : expeditionBriefHtml())+
+          (training ? "" : nextStep)+
           expeditionPurposeHtml()+
           expeditionResearchArchiveHtml()+
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
@@ -21361,7 +21388,7 @@
             0,
             tutorialObjectives.length - 1,
           ),
-          objective = tutorialObjectives[idx];
+          objective = tutorialObjective(idx);
         return {
           index: idx + 1,
           total: tutorialObjectives.length,
@@ -21370,22 +21397,17 @@
           menu: objective.menu,
         };
       }
-      function guidedTutorialCard() {
+      function guidedTutorialCard(next) {
         const s = guideStep();
         if (!s) return "";
         return (
           '<div class="card guide-card"><div class="guide-step"><div class="guide-num">' +
           s.index +
-          "</div><div><h4>Guided Tutorial: " +
-          esc(s.title) +
-          "</h4><p>" +
-          esc(s.text) +
-          '<br><span style="color:var(--muted)">Step ' +
-          s.index +
-          " of " +
-          s.total +
-          '</span></p><div class="actions">' +
-          btn("View Objective", "openSection", s.menu) +
+          "</div><div><h4>" + esc(s.title) +
+          "</h4><p>" + esc(s.text) +
+          '</p><span class="guide-progress">Training ' + s.index + ' of ' + s.total +
+          ' · ' + esc(next.sub) + '</span><div class="actions">' +
+          btn("View Objective", "openRecommendedMenu") +
           "</div></div></div></div>"
         );
       }
@@ -26804,7 +26826,7 @@
         c.save();c.globalAlpha=.11;
         const volume=paintVolumetricField(c,width,height,game.system,game.settings);
         c.restore();
-        if(image){c.save();c.globalAlpha=.042;
+        if(image){c.save();c.globalCompositeOperation="screen";c.globalAlpha = tutorial ? .22 : .16;
           c.filter=kind==="deep"&&!tutorial?`hue-rotate(${hues[themeIndex]}deg) saturate(.85)`:"none";
           c.drawImage(image,(width-dw)*(kind==="parallel"?.85:composition[0]),
             (height-dh)*(kind==="deep"&&!tutorial?composition[1]:.25),dw,dh);
@@ -26830,7 +26852,11 @@
         paintPremiumCachedDepth(c,width,height,game.system,game.settings);
         paintReachSignature(c,width,height,game.system,game.settings);
         paintDimensionalVista(c,width,height,game.system,game.settings);
+        // Keep the distant architectural planes behind the navigable silhouettes.
+        c.save();
+        c.globalAlpha = .42;
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
+        c.restore();
         if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
         vignette.addColorStop(0, "rgba(0,3,9,0)"); vignette.addColorStop(1, "rgba(0,3,9,.4)");
@@ -26851,8 +26877,10 @@
           x = reduced ? 0 : Math.sin(cam.x*.0007+t*.00032)*W*(.06+drift),
           y = reduced ? 0 : Math.cos(cam.y*.00055-t*.00026)*H*(.045+drift*.6);
         const entry = cinematicArt.images.get(cinematicArtKind()), fade = reduced ? 1 : clamp((performance.now() - (entry?.readyAt || 0)) / 700, 0, 1);
-        ctx.save(); ctx.globalAlpha = 0.96 * fade;
-        ctx.drawImage(image, -30 + x, -30 + y, W + 60, H + 60);
+        ctx.save(); ctx.globalAlpha = 0.78 * fade;
+        // Overscan must cover the maximum drift on tablets as well as phones.
+        const margin = reduced ? 0 : Math.ceil(Math.max(30, W * .095, H * .066));
+        ctx.drawImage(image, x - margin, y - margin, W + margin * 2, H + margin * 2);
         ctx.restore(); return true;
       }
       function paintPlanetPortrait(c, b, x, y, r) {
@@ -26955,6 +26983,7 @@
         const image = document.createElement("canvas"); image.width = width; image.height = height;
         const c = image.getContext("2d"), pixels = c?.createImageData(width, height);
         if (!pixels?.data) { renderAssets.skyJob = null; return; }
+        const channels = ["r", "g", "b"];
         const paint = (data, startY, endY) => {
           for (let y = startY; y < endY; y++) for (let x = 0; x < width; x++) {
             const u = x / width, v = y / height,
@@ -26967,7 +26996,7 @@
               light = density * (1 - Math.min(0.88, dust)) * 0.9,
               hue = Math.min(1, Math.max(0, warp * 1.7 - 0.3)), i = (y * width + x) * 4;
             for (let c = 0; c < 3; c++) {
-              const k = ["r", "g", "b"][c], color = a[k] * (1 - hue) + b[k] * hue;
+              const k = channels[c], color = a[k] * (1 - hue) + b[k] * hue;
               data[i + c] = deep[k] + color * light + filaments * density * (c === 2 ? 40 : 25);
             }
             data[i + 3] = 255;
@@ -27501,7 +27530,69 @@
         ctx.save(); ctx.strokeStyle = focused ? "rgba(183,218,221,.14)" : "rgba(183,218,221,.035)";
         ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, TAU); ctx.stroke(); ctx.restore();
       }
-      function drawBody(b) {
+      // Paint secondary captions last, once the objective and vessel have reserved space.
+      const flightLabels = [], flightObstacles = [];
+      const flightControlBounds = [];
+      function observeFlightControls() {
+        if (typeof ResizeObserver !== "function") return;
+        const controls = document.querySelectorAll(
+          "#stick, #fuelHud, #touchThrust, #touchBrake, #orbitRelease, #smartBtn, " +
+          "#objectivePill, #menuLauncher, #pauseBtn, #miniMap, #hudToggle"
+        );
+        let pending = false;
+        function refresh() {
+          if (pending) return;
+          pending = true;
+          requestAnimationFrame(() => {
+            pending = false;
+            flightControlBounds.length = 0;
+            for (const control of controls) {
+              const { left, top, width, height } = control.getBoundingClientRect();
+              if (width && height) flightControlBounds.push({
+                x: left + width / 2, y: top + height / 2, width, height
+              });
+            }
+          });
+        }
+        const observer = new ResizeObserver(refresh);
+        for (const control of controls) observer.observe(control);
+        addEventListener("resize", refresh);
+        addEventListener("pointerup", refresh);
+        refresh();
+      }
+      function reserveFlightSpace(x, y, width, height) {
+        flightObstacles.push({ x, y, width, height });
+      }
+      function flightLabelFits(x, y, width, height, obstacles, viewportHeight) {
+        if (y < height / 2 + 8 || y > viewportHeight - height / 2 - 8) return false;
+        return !obstacles.some(box =>
+          Math.abs(box.x - x) < (box.width + width) / 2 + 4 &&
+          Math.abs(box.y - y) < (box.height + height) / 2 + 4);
+      }
+      function paintFlightLabels() {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(3,10,20,.9)";
+        for (const { name, p, r, known } of flightLabels) {
+          ctx.font = known ? "500 11px Inter, system-ui" : "500 9px Inter, system-ui";
+          ctx.fillStyle = known ? "#ebf2fa" : "#b6cbd6";
+          const width = Math.min(ctx.measureText(name).width, W * .43);
+          const x = clamp(p.x, width / 2 + 8, W - width / 2 - 8);
+          for (const side of [-1, 1]) {
+            const y = p.y + side * (r + 18);
+            if (!flightLabelFits(x, y, width, 14, flightObstacles, H)) continue;
+            reserveFlightSpace(x, y, width, 14);
+            ctx.strokeText(name, x, y, W * .43);
+            ctx.fillText(name, x, y, W * .43);
+            break;
+          }
+        }
+        ctx.restore();
+      }
+      function drawBody(b, target) {
         const p = screen(b.x, b.y),
           r = Math.max(2, visualRadius(b) * zoom),
           known =
@@ -27546,11 +27637,9 @@
         if (b.factory) {
           drawFactory(p, r);
         }
-        if (known && r > 3) {
-          ctx.font = "500 11px Inter, system-ui";
-          ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(238,245,255,.92)";
-          ctx.fillText(betweenDisplayText(b.name), p.x, p.y - r - 10);
+        reserveFlightSpace(p.x, p.y, 2 * r, 2 * r);
+        if (b !== target && r > (known ? 3 : 7) && p.x >= 0 && p.x <= W) {
+          flightLabels.push({ name: known ? betweenDisplayText(b.name) : "UNCHARTED", p, r, known });
         }
         ctx.restore();
       }
@@ -27598,10 +27687,6 @@
       function drawUnchartedBody(b, p, r) {
         drawFrontierGlobe(b,p,r);
         drawSculptedFormationSurface(b,p,r);
-        if (r > 7) {
-          ctx.save(); ctx.font = "500 9px Inter, system-ui"; ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(187,207,213,.72)"; ctx.fillText("UNCHARTED", p.x, p.y + r + 19); ctx.restore();
-        }
       }
       function drawStarBody(b, p, r) {
         ctx.save();
@@ -29515,8 +29600,7 @@
         ctx.save();ctx.strokeStyle=a.open?"rgba(151,194,174,.21)":"rgba(180,152,198,.18)";ctx.lineWidth=.8;ctx.setLineDash([3,9]);ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
         paintCrossingSeam(ctx,p.x,p.y,r,a.open?"#648e80":"#8b739c",a.open?"#cbd9b5":"#d9c8b4",game.settings,t*.008,false);
       }
-      function drawObjective() {
-        const target = currentTarget();
+      function drawObjective(target = currentTarget()) {
         if (!target || !game.ship) return;
         const ts = screen(target.x, target.y),
           m = 74,
@@ -29560,6 +29644,7 @@
               : target.name,
             d,
             color,
+            flightObstacles,
           );
         } else {
           const x = clamp(
@@ -29569,6 +29654,7 @@
             ),
             y = clamp(H / 2 + Math.sin(a) * Math.min(W, H) * 0.43, m, H - m);
           ctx.save();
+          reserveFlightSpace(x, y, 26, 26);
           ctx.translate(x, y);
           ctx.rotate(a);
           ctx.fillStyle = rgba(color, 0.95);
@@ -29585,12 +29671,13 @@
           ctx.restore();
           drawTargetPill(
             x,
-            y + 31,
+            y > H / 2 ? y - 31 : y + 31,
             target.type === "frigate"
               ? game.frigate.name || "ODF Pioneer"
               : target.name,
             d,
             color,
+            flightObstacles,
           );
         }
         ctx.restore();
@@ -29604,9 +29691,9 @@
         if (game.captured.has(target.name)) return "#86efac";
         return "#7dd3fc";
       }
-      function drawTargetPill(x, y, name, d, color) {
+      function drawTargetPill(x, y, name, d, color, obstacles = null) {
         ctx.save();
-        ctx.font = "500 10px Inter, system-ui";
+        ctx.font = "600 11px Inter, system-ui";
         let label = fieldBodyName(fieldVesselName(name));
         const suffix = " • " + d + " km";
         while (label.length > 4 && ctx.measureText(label + suffix).width > 160)
@@ -29617,8 +29704,15 @@
           h = 24;
         x = clamp(x, w / 2 + 8, W - w / 2 - 8);
         y = clamp(y, h / 2 + 8, H - h / 2 - 8);
+        if (obstacles) {
+          // Keep the distance near the marker, trying the other side on crowded screens.
+          const offset = [0, -32, 32, -64, 64, -96, 96].find(delta =>
+            flightLabelFits(x, y + delta, w, h, obstacles, H));
+          if (offset !== undefined) y += offset;
+          reserveFlightSpace(x, y, w, h);
+        }
         ctx.translate(x - w / 2, y - h / 2);
-        ctx.fillStyle = "rgba(6,10,23,.64)";
+        ctx.fillStyle = "rgba(6,10,23,.84)";
         ctx.strokeStyle = rgba(color, 0.32);
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -29626,9 +29720,8 @@
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = "#e0f2fe";
-        ctx.font = "600 10px Inter, system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(text, w / 2, 15.5);
+        ctx.fillText(text, w / 2, 16, w - pad * 2);
         ctx.restore();
       }
       function drawRareSystemAura() {
@@ -29653,14 +29746,9 @@
         halo.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = rgba(profile.color, rarity === "Mythic" ? 0.12 : 0.075);
-        ctx.lineWidth = rarity === "Mythic" ? 1.4 : 1;
-        const rings = rarity === "Mythic" ? 7 : 4;
-
         ctx.restore();
       }
       function drawSystemSignature() {
-        if (game.system?.isTutorial) return;
         const profile = systemVisualProfile(),
           reduced = game.settings?.motion === "Reduced",
           count = game.settings?.graphics === "Low" ? 12 : 24,
@@ -30066,7 +30154,7 @@
         drawLivingReachStructures();
         drawVelocityField();
         drawRareSystemAura();
-        if(game.system?.isTutorial){
+        if(!game.system?.isTutorial){
           drawSystemSignature();
           drawCosmicSpiritBackdrop();
           drawParallelBackdrop();
@@ -30080,13 +30168,20 @@
         drawSectorEvent();
         drawFrontierContacts();
         drawMajorThreat();
-        for (const b of game.system.bodies) drawBody(b);
+        flightLabels.length = 0;
+        flightObstacles.length = 0;
+        flightObstacles.push(...flightControlBounds);
+        const shipPoint = screen(game.ship.x, game.ship.y);
+        reserveFlightSpace(shipPoint.x, shipPoint.y, 48, 48);
+        const target = currentTarget();
+        for (const b of game.system.bodies) drawBody(b, target);
         drawFrigate();
         drawFlightContact();
         drawShip();
         drawCaptureEffects();
         drawUpgradeEffects();
-        drawObjective();
+        drawObjective(target);
+        paintFlightLabels();
         drawScreenFX();
         drawJumpArrival();
         drawTitleShowcase();
@@ -32537,7 +32632,14 @@
       function queueViewportResize(){
         if(queueViewportResize.pending)return;
         queueViewportResize.pending=true;
-        requestAnimationFrame(()=>{queueViewportResize.pending=false;resize();});
+        requestAnimationFrame(() => {
+          queueViewportResize.pending = false;
+          resize();
+          for (const panel of [ui.menu, ui.titleOverlay, ui.pauseOverlay, ui.onboardingOverlay]) {
+            if (panel?.classList.contains("open") || panel?.classList.contains("show"))
+              queuePremiumLabelCheck(panel);
+          }
+        });
       }
       addEventListener("resize", queueViewportResize);
       addEventListener("storage", (event) => {
@@ -33221,6 +33323,7 @@
       registerNativeLifecycle();
       registerNativePurchaseUpdates();
       installBetweenPresentation();
+      observeFlightControls();
       requestAnimationFrame(loop);
     </script>
   </body>
