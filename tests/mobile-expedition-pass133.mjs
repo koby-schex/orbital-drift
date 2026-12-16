@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+function extract(name) {
+  const start=html.indexOf("      function "+name+"(");
+  assert.ok(start>0,name);
+  return html.slice(start,html.indexOf("\n      }",start)+8);
+}
+const context={premiumVisualNoise:()=>.5,game:{frigate:{built:true},system:{},settings:{vibration:"On"}},
+  navigator:{},document:{hidden:false},window:{},manualTargetName:null};
+const names=["surveyLines","supplyGap","readyOutput","signalChoices","trackFrontierContact","reachDustLayout","vibrate"];
+const api=vm.runInNewContext(names.map(extract).join("\n")+"\n({"+names.join(",")+"})",context);
+assert.deepEqual({...api.supplyGap(10,3,2.5,2)},{short:7,gather:2,remaining:5,minutes:3});
+assert.equal(api.supplyGap(10,3,7,1).minutes,null);
+assert.equal(api.supplyGap(10,3,0,0).minutes,null);
+assert.deepEqual(Array.from(api.surveyLines("2 Alloy • 3 Plasma • 11 Data Cores",20,s=>s.length)),["2 Alloy · 3 Plasma","11 Data Cores"]);
+assert.equal(api.readyOutput({a:.9,b:2.8,c:-1,d:NaN,e:Infinity}),2);
+const contacts=[{x:4,y:3,kind:"ice",id:"a"},{x:0,y:2,kind:"ice",id:"b"},{x:8,y:1,kind:"pod",id:"c"}];
+const choices=api.signalChoices(contacts,{x:0,y:0});
+assert.deepEqual(Array.from(choices,x=>x.contact.id),["b","c"]);
+assert.equal(contacts[0].id,"a");
+let saves=0;
+Object.assign(context,{activeFrontierContacts:()=>contacts,toast(){},closeMenu(){},saveGame(){saves++}});
+api.trackFrontierContact("stale");
+assert.equal(saves,0);
+api.trackFrontierContact("c");
+assert.equal(context.manualTargetName,"@contact:c");
+assert.equal(saves,1);
+assert.equal(api.reachDustLayout(5,"voidRim",{graphics:"Low"}),null);
+assert.equal(api.reachDustLayout(5,"voidRim",{performanceMode:"Battery Saver"}),null);
+assert.equal(api.reachDustLayout(5,"voidRim",{graphics:"Medium"}).size,112);
+const families=["innerForge","gasFrontier","crystalReach","bioCluster","ancientArchive","voidRim","parallel","cosmicSpirit"];
+assert.equal(new Set(families.map(f=>api.reachDustLayout(5,f,{}).slope)).size,8);
+const taps=[];
+context.navigator.vibrate=n=>taps.push(n);
+api.vibrate("lock");
+context.window.Capacitor={getPlatform:()=>"ios",Plugins:{OrbitalDriftLifecycle:{async impact({kind}){taps.push(kind)}}}};
+api.vibrate("discovery");
+context.game.settings.vibration="Off";
+api.vibrate("capture");
+assert.deepEqual(taps,[12,"discovery"]);
+console.log("Mobile expedition checks passed for signal tracking, production estimates, dust budgets and haptic preferences.");

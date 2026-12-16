@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbital-drift-v0.26.0-between15";
+const CACHE_NAME = "orbital-drift-v0.26.0-between16";
 const CORE_ASSETS = [
   "./assets/threshold-vista.svg",
   "./assets/between-shelves.svg",

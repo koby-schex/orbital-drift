@@ -6453,6 +6453,59 @@
         .menu .actions button,.menu .game-action,.menu .nav-link{transition:none!important;}
       }
       /* END PASS 127 — PREMIUM MOBILE MATERIAL SYSTEM */
+      /* Keep frequently used destinations above the field notes. */
+      .menu .command-launch {
+        display:grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap:8px;
+        margin:12px 0;
+      }
+      .menu .command-launch .route-row {
+        display:flex!important;
+        align-items:center;
+        gap:9px;
+        min-width:0;
+        min-height:64px!important;
+        margin:0!important;
+        padding:10px!important;
+        text-align:left;
+        border:1px solid #43515b!important;
+        border-radius:12px!important;
+        background:linear-gradient(140deg,#1a2a37,#0c151f)!important;
+        box-shadow:inset 0 1px #ffffff0d!important;
+      }
+      .command-launch .route-chevron {display:none}
+      .menu .command-launch .route-copy b {font-size:14px!important;line-height:1.25!important}
+      .menu .command-launch .route-copy small {display:block!important;font-size:12px!important;line-height:1.35!important;color:#b9cbd6!important}
+      .menu .command-launch .route-icon {flex:none;color:#d9c39a!important}
+      .menu .command-launch .route-row:active {background:#253e4b!important}
+      .menu .command-launch .route-row:focus-visible {outline:2px solid #e6c99c;outline-offset:2px}
+      .menu .command-launch .route-copy {display:grid;gap:4px;min-width:0}
+      .menu .command-launch .route-copy :is(b,small) {white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:unset!important}
+      .menu .field-balance {margin:8px 0;color:#c5d7df;font-size:13px;line-height:1.5}
+      .menu .field-balance b {color:#edd2a0}
+      .menu .field-balance progress {accent-color:#89c9bc;width:100%;height:7px;display:block;margin:7px 0}
+      .menu .card p,.menu .field-brief p {text-wrap:pretty}
+      .menu .route-row,.menu button {touch-action:manipulation}
+      .menu .nav-context {padding-block:5px}
+      @media(max-width:360px) {
+        .menu .command-launch .route-icon {display:none!important}
+        .menu .command-launch .route-row {min-height:58px!important}
+      }
+      @media(max-width:900px) {
+        body.hud-collapsed .objective-pill.training #objectivePillSub {
+          display:block!important;font-size:11px!important;color:#c0d6e5!important;
+          white-space:normal!important;line-height:1.3!important;margin-top:3px;
+        }
+        body.hud-collapsed .objective-pill.training {height:auto!important;max-height:none!important}
+      }
+      @media(max-height:680px) and (orientation:portrait) {
+        body.hud-collapsed .objective-pill.training ~ .smart {top:calc(148px + var(--safeTop))}
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        .menu:not(.reduced-motion) .command-launch .route-row {transition:background-color .12s,transform .12s}
+        .menu:not(.reduced-motion) .command-launch .route-row:active {transform:scale(.98)}
+      }
 </style>
   </head>
   <body>
@@ -8500,7 +8553,7 @@
       const G = 0.00016,
         TIME_SCALE = 0.72,
         PLANET_VISUAL_SCALE = 2.65,
-        SHIP_VISUAL_SCALE = 0.42,
+        SHIP_VISUAL_SCALE = 0.49,
         GRAVITY_MIN = 118,
         GRAVITY_MULT = 5.4,
         PLANET_GRAVITY = 0.16,
@@ -12493,7 +12546,12 @@
       function renderCivilizations(){
         const known=systems.flatMap(sys=>sys.bodies.filter(b=>b.civilization&&(b.discoveryRewardClaimed||b.memory?.firstContact)).map(b=>({sys,b,c:civilizationProfile(b)})));
         const local=known.filter(x=>x.sys===game.system),remote=known.filter(x=>x.sys!==game.system);
-        ui.menuContent.innerHTML=card("Independent civilizations","The Between contains local communities with distinct customs. Their origins are not assumed; none represents an established faction of the Nine Worlds. Survey, acknowledge signals and earn trust through cultural exchange and shared routes. Their territory is protected; accords do not consume Concord capacity.")+
+        const nextContact = local.find(({b,c}) => c && c.stage < 3 && !civilizationContactReason(b)) ||
+          local.find(({c}) => c && c.stage < 3);
+        const contactLead = nextContact ? routeRow(nextContact.c.name,
+          civilizationContactReason(nextContact.b) || ["Send a greeting","Exchange supplies","Establish an accord"][nextContact.c.stage],
+          "openWorldDetails",nextContact.b.name,"signal") : "";
+        ui.menuContent.innerHTML=contactLead+card("Independent civilizations","The Between contains local communities with distinct customs. Their origins are not assumed; none represents an established faction of the Nine Worlds. Survey, acknowledge signals and earn trust through cultural exchange and shared routes. Their territory is protected; accords do not consume Concord capacity.")+
           card("Local contacts",local.length?routeDirectory(local.map(({b,c})=>[b.name,c.name+" · "+c.stageName+(culturalCommitment(b)?.complete?" · "+culturalCommitment(b).pact.name:""),"openWorldDetails",b.name,"signal"])):"No surveyed civilizations in this sector.",btn("Explore worlds","openSection","planets"))+
           (remote.length?card("Distant records",remote.map(({sys,b,c})=>'<div class="log"><b>'+esc(c.name)+'</b><span>'+esc(b.name+" · "+sys.name+" · "+c.stageName+(culturalCommitment(b)?.complete?" · "+culturalCommitment(b).pact.name:""))+'</span></div>').join("")):"");
       }
@@ -12714,7 +12772,9 @@
         const d = dist(game.ship, b) - rad;
         return d < Math.min(well + 25, rad + 170);
       }
+      let surveyReadout = null;
       function resetFlightEffects() {
+        surveyReadout = null;
         echoRecorder = null;
         upgradeFX.length = 0;
         captureFX.length = 0;
@@ -16134,6 +16194,7 @@
         if (b.type !== "frigate") selectedPlanetName = b.name;
         startEcho("orbit", b.type === "frigate" ? "Frigate" : b.name);
         playSound("lock");
+        vibrate("lock");
         toast(
           "Orbit locked around " +
             (b.type === "frigate"
@@ -16456,7 +16517,7 @@
           b = typeof target === "string" ? body(target) : n.body;
         if (!b || b.type === "star") return toast("No surveyable formation is in scanner range.");
         const range = dist(game.ship, b) - visualRadius(b);
-        if (range > 230) return toast("Move within 230u of " + fieldBodyName(b.name) + " to complete a survey scan.");
+        if (range > 230) return toast("Move within 230 km of " + fieldBodyName(b.name) + " to complete a survey scan.");
         const wasDetected = b.discovered || game.discovered.has(b.name);
         b.discovered = true;
         game.discovered.add(b.name);
@@ -16473,6 +16534,7 @@
           reward = applyDiscoveryReward(b);
         if (firstSurvey) {
           playSound("discovery");
+          vibrate("discovery");
           if(game.frigate?.built)grantCrewXp(3);
           completeContract("survey");
           recordPlanet(b, "surveys", 1);
@@ -16495,6 +16557,12 @@
           saveGame(false);
         }
         if(game.system.isTutorial)showDiscovery(b, reward);
+        else if (firstSurvey) {
+          // A short, nonblocking readout keeps the pilot in control.
+          surveyReadout = {name: fieldBodyName(b.name), reward: fmt(reward || {}),
+            rarity: b.rarity || "Common", color: rarityInfo(b).color || "#aff1dd",
+            started: performance.now()};
+        }
         if(ui.menu?.classList.contains("open"))renderMenu();
       }
       function capture() {
@@ -16564,7 +16632,7 @@
         }
         recordCodex(b, "captured");
         playSound("capture");
-        vibrate("capture");
+
         toast(firstCapture?"Claimed "+fieldBodyName(b.name)+". Gained "+amount+" "+label(b.resource)+".":fieldBodyName(b.name)+" reconnected to the network.");
         addActivity(
           "capture",
@@ -16586,7 +16654,7 @@
             [
               ["Reward", amount + " " + label(b.resource)],
               ["Fuel", "+28 restored"],
-              ["Next", "Menu → Vessel upgrades"],
+              ["Next", "Menu → Vessel & designs"],
             ],
           );
         }
@@ -20153,9 +20221,17 @@
           audioVoice(a,a.sfxGain,freq,now+offset,duration,level,{end:finish,attack:kind==="jump"?.12:kind==="click"?.008:.035,type:"sine"});
       }
       function vibrate(kind = "action") {
-        if (!navigator.vibrate || game.settings?.vibration === "Off") return;
+        if (game.settings?.vibration !== "On" || document.hidden) return;
+        const native = window.Capacitor?.Plugins?.OrbitalDriftLifecycle;
+        if (native?.impact && window.Capacitor?.getPlatform?.() === "ios") {
+          try { native.impact({kind}).catch(() => {}); } catch {}
+          return;
+        }
+        if (!navigator.vibrate) return;
         const map = {
-          capture: 35,
+          lock: 12,
+          discovery: 16,
+          capture: 28,
           upgrade: [20, 30, 20],
           slingshot: 24,
           error: [15, 20, 15],
@@ -21302,41 +21378,71 @@
           '</details>';
       }
       // END PASS 120 — LIVING EXPEDITION BRIEF
+      function commandLaunch(rows) {
+        return '<div class="command-launch">' + rows.map(row => routeRow(...row)).join("") + '</div>';
+      }
+      function readyOutput(stock) {
+        return Object.values(stock).reduce((sum,n) =>
+          sum + (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 0), 0);
+      }
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
         const training = guidedTutorialCard(nba);
-        const nextStep = game.system.isTutorial
-          ? '<section class="next-action"><span class="screen-eyebrow">NEXT STEP</span>' +
-            routeRow(nba.title, nba.sub, "openRecommendedMenu", null, "route") + '</section>'
-          : expeditionBriefHtml();
-        ui.menuContent.innerHTML=training+
-          '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>'+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</h2><p>'+scanned+' of '+worlds.length+' formations surveyed</p><div class="command-meter" style="--commandProgress:'+Math.round(scanned/Math.max(1,worlds.length)*100)+'%"><span></span></div></section>'+
-          (training ? "" : nextStep)+
-          expeditionPurposeHtml()+
-          expeditionResearchArchiveHtml()+
-          '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>'+
-          '<h4 class="directory-heading">Command directory</h4>'+
-          routeDirectory([
-            ["Explore","Formations, signals, discoveries and crossings","openSection","explore","explore"],
-            [game.frigate?.built?"Pioneer":"Pioneer project","Onboard personnel, fleet operations, research and expedition leads","openSection","frigate","pioneer"],
-            ["Cargo","Inventory and settlement supplies","openSection","resources","cargo"],
-            ["Vessel & designs","Engineering systems and hull configurations","openSection","hangar","ship"],
-            ["Journey","Ninefold Field Archive, records, Echoes and flight guidance","openSection","journal","journal"],
-            ["Settings","Controls, audio, display and save data","setMenuTab","system|settings","settings"]
-          ]);
+        const output = readyOutput(unclaimedProduction);
+        const reports = game.frigate?.built ? fleetReadyCount() : 0;
+        const directory = commandLaunch([
+          ["Explore",scanned+" of "+worlds.length+" surveyed","openSection","explore","explore"],
+          [game.frigate?.built?"Pioneer":"Pioneer project",reports ? reports+" ready to claim" :
+            game.frigate?.built ? "Crew & fleet" : "Build your base","openSection","frigate","pioneer"],
+          ["Cargo",output ? output+" to gather" : "Supplies","openSection","resources","cargo"],
+          ["Vessel & designs","Upgrades","openSection","hangar","ship"],
+          ["Journey","Records & help","openSection","journal","journal"],
+          ["Settings","Flight & audio","setMenuTab","system|settings","settings"]
+        ]);
+        const next = training || (game.system.isTutorial
+          ? routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")
+          : expeditionBriefHtml());
+        ui.menuContent.innerHTML =
+          '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>' +
+          esc(betweenSectorName(game.system?.name || "Uncharted")) +
+          '</h2><div class="command-meter" style="--commandProgress:' +
+          Math.round(scanned/Math.max(1,worlds.length)*100) + '%"><span></span></div></section>' +
+          directory + next + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
+          '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>';
+      }
+      function signalChoices(contacts,ship) {
+        // Give the pilot a choice of different finds, even in a debris cluster.
+        const sorted = contacts.map(contact => ({
+          contact, distance: Math.hypot(contact.x - ship.x, contact.y - ship.y)
+        })).filter(row => Number.isFinite(row.distance)).sort((a,b) => a.distance - b.distance);
+        const kinds = new Set();
+        return sorted.filter(({contact}) => {
+          if (kinds.has(contact.kind)) return false;
+          kinds.add(contact.kind);
+          return true;
+        }).slice(0,4);
+      }
+      function signalRoutesHtml() {
+        if (!game.frigate.built || game.system.isTutorial) return "";
+        const contacts = activeFrontierContacts();
+        if (!contacts.length) return card("Signals surveyed","All known signals in this reach have been recovered.");
+        const rows = signalChoices(contacts, game.ship).map(({contact, distance}) =>
+          [contact.name, Math.round(distance)+" km · "+(distance<=100?"In range":"Track in flight"),
+           "trackFrontierContact",contact.id,"signal"]);
+        return '<details class="field-brief"><summary>Nearby signals · '+contacts.length+
+          '</summary><p>Choose a signal to track. Approach within 100 km to recover it.</p>'+
+          routeDirectory(rows)+'</details>';
       }
       function renderExploreDirectory(){
-        const n=nearestFrontierContact();
-        ui.menuContent.innerHTML=routeDirectory([
+        ui.menuContent.innerHTML=signalRoutesHtml()+routeDirectory([
           ["Formations","Survey formations, claim eligible sites and develop outposts","openSection","planets","explore"],
           ["Crossings & atlas","Chart crossings and investigate unexplained signals","setMenuTab","system|travel","route"],
           ["Field Codex","Archived formation surveys and discovery collections","openSection","codex","journal"],
           ["Expedition Threads","Build lasting methods from field evidence and decisions","openSection","fieldthreads","journal"],
           ...(game.frigate.built?[["Concord","Charter settlements and chart supply lanes through flight","openSection","concord","route"],["Civilizations","Discover independent cultures and establish contact","openSection","civilizations","signal"]]:[]),
           ...(game.frigate.built?[["Vault","Archive discoveries and exceptional research breakthroughs","openFrigateTab","vault","vault"]]:[])
-        ])+expeditionBriefHtml()+expeditionResearchArchiveHtml()+
-          (game.frigate.built?card("Nearby signals",activeFrontierContacts().length+" survey and recovery contacts in this system.",btn("Track contact & fly","trackFrontierContact",null,!!n)):"");
+        ])+expeditionBriefHtml()+expeditionResearchArchiveHtml();
       }
       function renderHangarDirectory(){
         ui.menuContent.innerHTML=routeDirectory([
@@ -21346,8 +21452,23 @@
           ...(game.frigate.built?[["Base upgrades","Pioneer capacity and systems","openFrigateTab","upgrades","pioneer"]]:[])
         ]);
       }
+      function journeyGoalHtml() {
+        if (game.system.isTutorial) return "";
+        const {completed, next} = crossReachExpeditionProgress();
+        if (!next) return card("Research complete","Every expedition synthesis has been filed.");
+        const count = completed.length;
+        const description = next.ready ? "Research ready to file" :
+          "Complete local expeditions in "+(next.count-count)+" more reach "+(next.count-count===1?"family":"families")+".";
+        return '<section class="card"><span class="screen-eyebrow">EXPEDITION RESEARCH</span>'+
+          '<h4>'+esc(next.name)+'</h4><div class="field-balance">'+esc(description)+
+          '<progress max="'+next.count+'" value="'+Math.min(next.count,count)+'" aria-label="Research progress"></progress>'+
+          count+' families studied · <b>+'+next.reward+' Data Cores</b></div>'+
+          (next.ready ? '<div class="actions">'+btn("File research","claimCrossReachExpeditionMilestone",next.count)+'</div>' :
+            crossReachExpeditionMilestonesHtml())+
+          '</section>';
+      }
       function renderJournalDirectory(){
-        ui.menuContent.innerHTML=routeDirectory([
+        ui.menuContent.innerHTML=journeyGoalHtml()+routeDirectory([
           ["Ninefold Field Archive","The Nine Worlds, Arcana and observations from this reach","openSection","ninefold","journal"],
           ["Expedition Threads","Interpret surveys, signal clues and cultural decisions","openSection","fieldthreads","journal"],
           ["Tasks","Daily operations, contracts, milestones","setMenuTab","system|ops","route"],
@@ -21497,7 +21618,7 @@
             .map(([k, v]) => Math.floor(v) + " " + label(k))
             .join(" • ") || "Nothing ready yet";
         ui.menuContent.innerHTML =
-          secondaryDetails("Material reference",card("Expedition materials","Operational names and research notes; costs, inventory and production are unchanged.",Object.values(BETWEEN_RESOURCE_NOTES).map(([name,desc])=>'<div class="log"><b>'+esc(name)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
+          secondaryDetails("Material reference",card("Expedition materials","Find out where to collect each material and how to use it.",Object.values(BETWEEN_RESOURCE_NOTES).map(([name,desc])=>'<div class="log"><b>'+esc(name)+'</b><span>'+esc(desc)+'</span></div>').join(""))) +
           card(
             "Colony Output",
             "Claimed formations in this reach supply your expedition during active flight. Rates are estimated per real minute at normal game speed.",
@@ -21512,7 +21633,7 @@
             .map(
               ([k, v]) =>
                 '<div class="res"><b>' +
-                Math.round(game.resources[k] || 0) +
+                Math.floor(game.resources[k] || 0) +
                 " " +
                 esc(v) +
                 "</b></div>",
@@ -21820,20 +21941,34 @@
           "</div></div>"
         );
       }
+      function supplyGap(required, held, pending, perMinute) {
+        const short = Math.max(0, Math.ceil(required - held));
+        const available = Number.isFinite(pending) ? Math.max(0, Math.floor(pending)) : 0;
+        const remaining = Math.max(0, short - available);
+        return {short, gather: Math.min(available, short), remaining,
+          minutes: remaining && Number.isFinite(perMinute) && perMinute > 0
+            ? Math.ceil((remaining - (pending > 0 ? pending % 1 : 0)) / perMinute) : null};
+      }
+      function supplyRate(resource) {
+        let rate = 0;
+        for (const name of game.captured) {
+          const b = body(name);
+          if (!b?.developed || b.type === "star") continue;
+          if (b.resource === resource) rate += productionRate(b);
+          if (resource === "DataCores") rate += researchProductionRate(b);
+        }
+        return productionPerMinute(rate);
+      }
       function missingHints(cost) {
         return Object.entries(cost || {})
           .filter(([k, v]) => (game.resources[k] || 0) < v)
-          .map(
-            ([k, v]) =>
-              '<div class="hint">Need ' +
-              (v - Math.floor(game.resources[k] || 0)) +
-              " more " +
-              esc(label(k)) +
-              ". " +
-              esc(resourceHint(k)) +
-              "</div>",
-          )
-          .join("");
+          .map(([key, price]) => {
+            const gap = supplyGap(price, game.resources[key] || 0, unclaimedProduction[key] || 0, supplyRate(key));
+            const gather = gap.gather ? " Gather "+gap.gather+" in Cargo." : "";
+            const source = gap.minutes ? " About "+gap.minutes+" min of active flight at current output."
+              : gap.remaining ? " "+resourceHint(key) : "";
+            return '<div class="hint">'+esc("Need "+gap.short+" more "+label(key)+"."+gather+source)+'</div>';
+          }).join("");
       }
       function planetMemoryHtml(b) {
         if (!b || b.type === "star") return "";
@@ -22672,7 +22807,7 @@
               hasFactoryAccess() &&
               (canAfford(cost) || reserveReady);
           ui.menuContent.innerHTML = card(
-            "Frigate Project: ODF Pioneer",
+            "Pioneer project",
             "Build your mobile expedition base at First Anchorage. " +
               costHtml(cost) +
               (reserveReady
@@ -22690,12 +22825,12 @@
         }
         const tab=activeTab("frigate","overview"),readyFleet=fleetReadyCount();
         if(tab==="expeditions"&&!expeditionState().active&&!expeditionState().offers.length)generateExpeditionOffers();
-        const overview =
+        const overview = tab !== "overview" ? "" :
           '<div class="card pioneer-hero pioneer-command-landing"><div class="section-focus-title"><div><span class="command-kicker">Your Mobile Headquarters</span><h4>' +
           esc(fieldVesselName(game.frigate.name)) +
           '</h4></div><span class="tag rarity-unusual">' +
           (orbitingFrigate() ? "Docked" : "Remote") +
-          '</span></div><p>Mobile headquarters • '+esc(game.system?.name||"Uncharted")+'</p>' +
+          '</span></div><p>Current reach · '+esc(betweenSectorName(game.system?.name||"Uncharted"))+'</p>' +
           '<details class="pioneer-preview-fold"><summary>View Pioneer hull</summary>' +
           cosmeticPreviewHtml("frigate", game.frigate.skin, "Pioneer") +
           '</details></div>' +
@@ -22708,10 +22843,9 @@
           '</div></div>'+
           pioneerFirstStepsHtml()+
           (fleetFieldIntelligence({type:"exploration"})?'<details class="field-brief"><summary>Local research support active</summary><p>Completed field observations in this reach improve new exploration and anomaly fleet mission resources by 5%. Bonuses are fixed at launch and do not alter missions already underway.</p></details>':"")+
-          '<div class="pioneer-status-strip" aria-label="Pioneer operations">'+
-          '<span>'+readyFleet+' fleet reports ready</span>'+
-          '<span>'+game.fleet.missions.length+' missions active</span>'+
-          '<span>'+vaultSecuredEntries().length+' research records</span></div>'+
+          (readyFleet ? routeRow("Collect fleet rewards",readyFleet+" ready","setMenuTab","frigate|missions","fleet") : "")+
+          (game.fleet.ships.length ? fleetStatusStripHtml() :
+            routeRow("Build your first escort","Open the shipyard to compare costs","setMenuTab","frigate|shipyard","fleet"))+
           '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
@@ -22731,7 +22865,7 @@
           '</span></div><div class="actions"><input id="frigateNameInput" maxlength="24" aria-label="Frigate name" value="' +
           esc(game.frigate.name) +
           '"><button type="button" data-action="renameFrigate" data-arg="">Rename Base</button></div></details>';
-        const upgradeRows = [
+        const upgradeRows = tab !== "upgrades" ? "" : [
           "capacity",
           "reactor",
           "hangar",
@@ -25057,16 +25191,10 @@
                   "</b><br>Open System to choose how the Pioneer responds."
                 : "<b>Open Journey:</b> Chart worlds, follow independent leads, and return whenever you want another adventure.");
         }
-        const ready = Object.values(unclaimedProduction).reduce(
-            (a, v) => a + Math.floor(v || 0),
-            0,
-          ),
-          b = document.querySelector('[data-menu="resources"]');
-        // Readiness belongs on the actual cargo page, not in unexplained badges.
-        b?.classList.remove("show-badge");
-        ui.productionBadge.textContent="";
+        if (ui.productionBadge.textContent) ui.productionBadge.textContent="";
         const action = smartAction();
-        ui.smartBtn.textContent = betweenDisplayText(action.label);
+        const actionLabel = betweenDisplayText(action.label);
+        if (ui.smartBtn.textContent !== actionLabel) ui.smartBtn.textContent = actionLabel;
         ui.smartBtn.disabled = !!action.disabled;
         ui.smartBtn.classList.toggle("travel", action.tone === "travel");
         ui.smartBtn.classList.toggle(
@@ -25080,19 +25208,21 @@
           const contextual = tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
           ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
-          ui.objectivePillTitle.textContent = betweenDisplayText(nba.title);
-          ui.objectivePillSub.textContent = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub) : nba.sub);
+          const heading = betweenDisplayText(nba.title);
+          const hint = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub) : nba.sub);
+          if (ui.objectivePillTitle.textContent !== heading) ui.objectivePillTitle.textContent = heading;
+          if (ui.objectivePillSub.textContent !== hint) ui.objectivePillSub.textContent = hint;
         }
       }
       function tutorialFlightHint(ship,stage,fallback=""){
         if(stage===0){
-          if(ship.orbitLocked&&ship.lockBody==="Earth")return orbitMomentum(ship.lockCharge)>=95?"RELEASE toward Redglass Shelf":"Hold THRUST • free orbit boost";
+          if(ship.orbitLocked&&ship.lockBody==="Earth")return orbitMomentum(ship.lockCharge)>=95?"RELEASE toward Redglass Shelf":"Hold THRUST to gain speed";
           if(ship.orbitLocked&&ship.lockBody==="Mars")return "Scan, then Claim";
           if(ship.orbitLocked)return "Release toward Redglass Shelf";
           return "Follow target • BRAKE, then LOCK";
         }
         if(stage===1)return ship.orbitLocked&&ship.lockBody==="Earth"?"Menu → Vessel upgrades":"Return to First Anchorage • LOCK";
-        if(stage===2)return ship.orbitLocked&&ship.lockBody==="Mars"?"Menu → Formation upgrades":"Return to Redglass Shelf • LOCK";
+        if(stage===2)return ship.orbitLocked&&ship.lockBody==="Mars"?"Menu → Vessel & designs":"Return to Redglass Shelf • LOCK";
         if(stage===3)return "Approach Violet Furnace • Scan";
         if(stage===4)return ship.orbitLocked&&ship.lockBody==="Earth"?"Menu → Pioneer project":"Return to First Anchorage";
         if(stage===5)return "Follow Pioneer • tap LOCK";
@@ -25153,9 +25283,14 @@
         }
         return best;
       }
-      function trackFrontierContact(){
-        const n=nearestFrontierContact();if(!n)return toast("All nearby contacts recovered. Jump to another sector.");
-        manualTargetName="@contact:"+n.contact.id;closeMenu();saveGame(false);
+      function trackFrontierContact(id = null) {
+        if (!game.frigate?.built || game.system.isTutorial) return;
+        const target = id == null ? nearestFrontierContact()?.contact :
+          activeFrontierContacts().find(contact => contact.id === id);
+        if (!target) return toast("That signal is no longer available.");
+        manualTargetName = "@contact:" + target.id;
+        closeMenu();
+        saveGame(false);
       }
       function recoverFrontierContact(){
         const n=nearestFrontierContact();
@@ -25426,8 +25561,8 @@
           ui.discoveryCapture.hidden = !available;
           ui.discoveryCapture.textContent =
             game.ship.orbitLocked && game.ship.lockBody === b.name
-              ? "Capture " + b.name
-              : "Target " + b.name + " for Capture";
+              ? "Claim " + fieldBodyName(b.name)
+              : "Track " + fieldBodyName(b.name);
         }
         beginCinematicPause(ui.discoveryOverlay);
       }
@@ -25962,7 +26097,7 @@
         };
         if(layout.shape==="void"){
           glow(-scale*.36,scale*.22,scale*.38,scale*.09,theme.accent2,.16);
-          c.fillStyle="rgba(0,4,10,.53)";c.fillRect(-scale,-scale,scale*2,scale*2);
+          glow(0,0,scale,scale*.87,"#00040a",.53);
         } else if(layout.shape==="dustlane"){
           glow(0,-scale*.16,scale*.85,scale*.14,theme.accent,.32);
           glow(0,scale*.14,scale*.82,scale*.1,theme.accent2,.24);
@@ -26600,6 +26735,7 @@
           span=Math.max(w,h);
         c.save();
         try{
+          c.globalAlpha = .34;
           // Each depth sheet uses a different perspective origin and scale;
           // lateral openings preserve navigational visibility around the ship.
           for(let layer=p.sheets-1;layer>=0;layer--){
@@ -26793,6 +26929,47 @@
       }
       // END PASS 106 — DISTINCT DIMENSIONAL VISTAS
 
+      // Bake a single seeded bank of illuminated dust into the existing sky canvas.
+      // Its resolution is independent of device pixel ratio and it owns no cache.
+      function reachDustLayout(seed, family, settings) {
+        if (settings.graphics === "Low" || settings.performanceMode === "Battery Saver") return null;
+        const families = ["innerForge","gasFrontier","crystalReach","bioCluster",
+          "ancientArchive","voidRim","parallel","cosmicSpirit"];
+        const index = Math.max(0, families.indexOf(family));
+        const slope = [-.54,.19,.66,-.24,.38,-.68,.52,-.34][index];
+        return { slope, y: (index % 2 ? .68 : .29) + .12 * (premiumVisualNoise(seed, 453) - .5),
+          spread: [.13,.22,.09,.18,.11,.08,.10,.20][index],
+          size: settings.graphics === "Medium" ? 112 : 192 };
+      }
+      function bakeReachDust(c, width, height, system, settings, seed) {
+        const family = system.specialType || system.archetype?.key;
+        const layout = reachDustLayout(seed, family, settings);
+        if (!layout) return;
+        const palette = premiumVisualProfile(system, settings).colors;
+        const key = hex(palette[0]), shadow = hex(palette[1]);
+        const w = Math.max(1, Math.round(layout.size * width / Math.max(width,height)));
+        const h = Math.max(1, Math.round(layout.size * height / Math.max(width,height)));
+        const image = rasterAsset(w,h,data => {
+          for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+            const u=x/w, v=y/h, i=4*(y*w+x);
+            const warp = visualFbm(u*3,v*4,.9,seed,3) - .5;
+            const depth = (v-layout.y-layout.slope*(u-.5)+warp*.39)/layout.spread;
+            const grain = visualFbm(u*11+warp*3,v*16,1.7,seed+73,4);
+            const ridge = Math.exp(-depth*depth*1.5);
+            const scatter = Math.pow(Math.max(0,grain-.25),2);
+            data[i]=shadow.r+(key.r-shadow.r)*ridge;
+            data[i+1]=shadow.g+(key.g-shadow.g)*ridge;
+            data[i+2]=shadow.b+(key.b-shadow.b)*ridge;
+            data[i+3]=Math.min(120,scatter*(420*ridge+75*Math.exp(-depth*depth*.15)));
+          }
+        });
+        if (!image) return;
+        c.save();
+        c.globalCompositeOperation="screen";
+        c.globalAlpha=system.isTutorial ? .63 : .9;
+        c.drawImage(image,0,0,width,height);
+        c.restore();
+      }
       function cinematicSky() {
         const kind = cinematicArtKind(), image = environmentImage(kind);
         // Distinct local atmosphere renders before optional bundled image assets load.
@@ -26858,6 +27035,7 @@
         paintCinematicReachArchitecture(c,width,height,game.system,game.settings);
         c.restore();
         if(!tutorial)paintFlightRealmArchitecture(c,width,height,game.system,game.settings);
+        bakeReachDust(c,width,height,game.system,game.settings,seed);
         const vignette = c.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
         vignette.addColorStop(0, "rgba(0,3,9,0)"); vignette.addColorStop(1, "rgba(0,3,9,.4)");
         c.fillStyle = vignette; c.fillRect(0, 0, width, height);
@@ -27537,7 +27715,7 @@
         if (typeof ResizeObserver !== "function") return;
         const controls = document.querySelectorAll(
           "#stick, #fuelHud, #touchThrust, #touchBrake, #orbitRelease, #smartBtn, " +
-          "#objectivePill, #menuLauncher, #pauseBtn, #miniMap, #hudToggle"
+          "#objectivePill, #menuLauncher, #pauseBtn, #miniMap, #hudToggle, #toasts"
         );
         let pending = false;
         function refresh() {
@@ -27680,6 +27858,30 @@
         paintPremiumFormationStonework(ctx,b,p.x,p.y,r,game.settings);
         paintMineralSections(ctx,b,p.x,p.y,r,game.settings);
         paintAbyssRim(ctx,b,p.x,p.y,r);
+        if (r >= 15 && game.settings.graphics !== "Low" && game.settings.performanceMode !== "Battery Saver") {
+          // Break the rim at the terminator so even a small irregular body reads as solid.
+          ctx.save();
+          betweenContourPath(ctx,b,p.x,p.y,r);
+          ctx.clip();
+          const star = game.system.bodies.find(body => body.type === "star");
+          const angle = star ? Math.atan2(star.y-b.y,star.x-b.x) : -2.4;
+          const dx = Math.cos(angle)*r, dy = Math.sin(angle)*r;
+          const shade = ctx.createLinearGradient(p.x+dx,p.y+dy,p.x-dx,p.y-dy);
+          shade.addColorStop(0,"rgba(224,245,252,.29)");
+          shade.addColorStop(.37,"rgba(191,225,233,0)");
+          shade.addColorStop(.68,"rgba(1,6,17,.21)");
+          shade.addColorStop(1,"rgba(1,5,11,.48)");
+          ctx.fillStyle = shade;
+          ctx.fillRect(p.x-r*1.3,p.y-r*1.3,r*2.6,r*2.6);
+          const rim = ctx.createLinearGradient(p.x+dx,p.y+dy,p.x-dx*.3,p.y-dy*.3);
+          rim.addColorStop(0,"rgba(245,252,255,.94)");
+          rim.addColorStop(.6,rgba(light(b.color||"#94bfd3",.45),.36));
+          rim.addColorStop(1,"rgba(195,221,244,0)");
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = Math.min(4,1.6+r*.025);
+          ctx.stroke();
+          ctx.restore();
+        }
         if(f&&r>8&&game.settings?.graphics!=="Low"&&["dust halo","inclined rings","split rings"].includes(f.feature)&&b.pattern!=="rings"){
           ctx.save();ctx.strokeStyle=rgba(f.accent,.23);ctx.lineWidth=Math.max(.6,r*.035);ctx.beginPath();ctx.ellipse(p.x,p.y,r*1.45,r*.7,f.tilt,0,TAU);ctx.stroke();ctx.restore();
         }
@@ -28527,7 +28729,11 @@
         if(p.x+margin<0||p.x-margin>W||p.y+margin<0||p.y-margin>H)return;
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(f.heading || f.angle || 0);
+        const heading = f.heading || f.angle || 0;
+        // Reserve the rotated Pioneer silhouette before placing survey captions.
+        const along = Math.abs(Math.cos(heading)), across = Math.abs(Math.sin(heading));
+        reserveFlightSpace(p.x,p.y,r*(220*along+120*across),r*(120*along+220*across));
+        ctx.rotate(heading);
         drawFrigateVisual(ctx, r, skin);
         drawFrigateUpgradeModules(ctx, r, skin);
         drawFleetEscorts(ctx, r);
@@ -29197,7 +29403,7 @@
       }
       function drawStarshipTrail(c, ship, trailSkin, hullSkin) {
         const budget = flightVisualBudget(game.settings);
-        const points = ship.trail.slice(-budget.points);
+        const points = ship.trail.length <= budget.points ? ship.trail : ship.trail.slice(-budget.points);
         if (points.length < 3) return;
         const tier = trailSkin.visualTier || 1,
           motif = trailSkin.motif || "ion",
@@ -29208,6 +29414,13 @@
             trailSkin.glow || hullSkin.glow,
           ];
         const projected = points.map(point => screen(point.x, point.y));
+        // Adjacent points share a tangent across all colored trail strands.
+        for (let i=0; i<projected.length; i++) {
+          const prev=projected[Math.max(0,i-1)], next=projected[Math.min(projected.length-1,i+1)];
+          const dx=next.x-prev.x, dy=next.y-prev.y, length=Math.hypot(dx,dy)||1;
+          projected[i].nx=-dy/length;
+          projected[i].ny=dx/length;
+        }
         c.save();
         c.globalCompositeOperation = "screen";
         for (let strand = 0; strand < strands; strand++) {
@@ -29220,15 +29433,16 @@
                 motif === "parallel"
                   ? (index % 7 < 3 ? -1 : 1) * offset
                   : Math.sin(index * 0.16 + strand * 1.8) * offset,
-              prev = projected[Math.max(0,index-1)], next = projected[Math.min(projected.length-1,index+1)],
-              dx = next.x-prev.x, dy=next.y-prev.y, len=Math.hypot(dx,dy)||1,
-              x = p.x-dy/len*wave,
-              y = p.y+dx/len*wave;
+              x = p.x + p.nx * wave,
+              y = p.y + p.ny * wave;
             if (index) c.lineTo(x, y);
             else c.moveTo(x, y);
           });
           const fade = c.createLinearGradient(projected[0].x,projected[0].y,projected.at(-1).x+0.001,projected.at(-1).y);
-          fade.addColorStop(0,rgba(color,.025));fade.addColorStop(.5,rgba(color,.12+tier*.045));fade.addColorStop(1,rgba(color,.27+tier*.09));
+          fade.addColorStop(0,rgba(color,0));
+          fade.addColorStop(.55,rgba(color,.08+tier*.035));
+          fade.addColorStop(.91,rgba(color,.24+tier*.07));
+          fade.addColorStop(1,rgba(hullSkin.accent || color,.48+tier*.055));
           c.strokeStyle = fade;
           c.lineWidth = Math.max(1.1, 1.25 + tier * 0.58 - strand * 0.08);
           c.lineCap = "round";
@@ -29242,7 +29456,7 @@
         if (tier >= 3 && budget.particles) {
           const step = motif === "relic" ? 8 : 12;
           for (let i = 4; i < points.length; i += step) {
-            const p = screen(points[i].x, points[i].y),
+            const p = projected[i],
               color = colors[i % colors.length],
               size = 1.1 + ((i / step) % 3) * 0.45;
             c.fillStyle = rgba(color, 0.34 + (points[i].a || 0) * 0.34);
@@ -29301,6 +29515,20 @@
         const braking=keys.has("brake")||keys.has("s"),
           thrust=keys.has("w")||keys.has("touch")||keys.has("shift"),
           fx=flightPresentation(s,game.settings,braking,thrust);
+        if (thrust && flightVisualBudget(game.settings).glow) {
+          ctx.save();
+          ctx.scale(sc,sc);
+          ctx.globalCompositeOperation = "screen";
+          const reach = 35 + 32 * fx.power;
+          const plume = ctx.createLinearGradient(-23,0,-reach,0);
+          plume.addColorStop(0,"rgba(232,250,255,.88)");
+          plume.addColorStop(.32,rgba(skin.glow || "#87cde8",.48));
+          plume.addColorStop(1,"rgba(25,85,144,0)");
+          ctx.fillStyle = plume;
+          ctx.beginPath();
+          ctx.moveTo(-23,-4);ctx.lineTo(-reach,0);ctx.lineTo(-23,4);ctx.fill();
+          ctx.restore();
+        }
         drawShipVisual(ctx,sc,skin,thrust,fx.power);
         drawPremiumShipMaterial(ctx,sc,skin);
         if(fx.brakeGlow){
@@ -29331,6 +29559,46 @@
       function updateCaptureEffects(dt) {
         captureFX = captureFX.filter((e) => (e.t += dt / 60) < e.dur);
       }
+      function surveyLines(reward, limit, measure) {
+        const lines = [];
+        for (const part of reward.split(" • ")) {
+          const line = lines.at(-1);
+          if (line && measure(line+" · "+part) <= limit) lines[lines.length-1] += " · "+part;
+          else lines.push(part);
+        }
+        return lines;
+      }
+      function drawSurveyReadout() {
+        if (!surveyReadout) return;
+        const age = performance.now() - surveyReadout.started;
+        if (age > 2800) { surveyReadout = null; return; }
+        const {name,rarity,color,reward} = surveyReadout;
+        const w = Math.min(W - 36, 288), x = W / 2;
+        ctx.save();
+        ctx.font = "12px system-ui";
+        if (!surveyReadout.lines || surveyReadout.width !== w) {
+          surveyReadout.lines = surveyLines(reward || "Survey added to the Field Codex",w-20,
+            text => ctx.measureText(text).width);
+          surveyReadout.width = w;
+        }
+        const lines = surveyReadout.lines, height = 36 + 16 * lines.length;
+        const y = [.31,.36,.26,.63,.41,.7].map(f => Math.round(f * H))
+          .find(top => flightLabelFits(x,top,w,height,flightObstacles,H));
+        if (y === undefined) { ctx.restore(); return; }
+        reserveFlightSpace(x,y,w,height);
+        const top = y - height/2;
+        ctx.globalAlpha = Math.min(1,(2800-age)/420);
+        ctx.fillStyle = "rgba(4,12,21,.94)";
+        ctx.beginPath();rr(ctx,x-w/2,top,w,height,10);ctx.fill();
+        if (["Rare","Exotic","Mythic"].includes(rarity)) {
+          ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.stroke();
+        }
+        ctx.textAlign = "center";ctx.font = "600 13px system-ui";ctx.fillStyle = color;
+        ctx.fillText(rarity+" · "+name,x,top+20,w-20);
+        ctx.font = "12px system-ui";ctx.fillStyle = "#edf6ff";
+        lines.forEach((line,i) => ctx.fillText(line,x,top+39+16*i,w-20));
+        ctx.restore();
+      }
       function drawCaptureEffects() {
         if (!captureFX.length) return;
         ctx.save();
@@ -29343,6 +29611,18 @@
             rad = base + (game.settings?.motion==="Reduced"?.35:1-Math.pow(1-q,2)) * 68 * zoom,
             alpha = 1 - q;
           if(p.x+rad+12<0||p.x-rad-12>W||p.y+rad+12<0||p.y-rad-12>H)continue;
+          if (b && base>4 && game.settings.graphics !== "Low" && game.settings.performanceMode !== "Battery Saver") {
+            ctx.save();
+            betweenContourPath(ctx,b,p.x,p.y,base);
+            ctx.clip();
+            const tint = ctx.createLinearGradient(p.x-base,p.y-base,p.x+base,p.y+base);
+            const center = game.settings.motion === "Reduced" ? .5 : .15+.7*q;
+            tint.addColorStop(center-.14,rgba(e.color,0));
+            tint.addColorStop(center,rgba(e.color,.62*alpha));
+            tint.addColorStop(center+.14,rgba(e.color,0));
+            ctx.fillStyle=tint;ctx.fillRect(p.x-base,p.y-base,base*2,base*2);
+            ctx.restore();
+          }
           ctx.strokeStyle = rgba(e.color, 0.62 * alpha);
           ctx.lineWidth = 3 * (1 - q) + 1;
           ctx.beginPath();
@@ -29355,7 +29635,7 @@
           ctx.arc(p.x, p.y, rad * 0.72, phase, phase + TAU * 0.84);
           ctx.stroke();
           ctx.setLineDash([]);
-          const particles = visualDetailBudget(game.settings).particles;
+          const particles = game.settings.motion === "Reduced" ? 0 : visualDetailBudget(game.settings).particles;
           for (let i = 0; i < particles; i++) {
             const a = (i * TAU) / particles + t * 0.025,
               rrr = rad * 0.86;
@@ -30186,7 +30466,7 @@
         renderAssets.builds = 0;
         if (cinematicArt.images.get(cinematicArtKind())?.ready) renderAssets.skyJob = null;
         else advanceSkyBuild();
-        renderDiscoveryPortrait();
+        if (activeDiscoveryBody) renderDiscoveryPortrait();
         if (titleOpen) { drawBackdrop(); drawTitleShowcase(); return; }
         ctx.imageSmoothingEnabled = game.settings?.graphics !== "Low";
         ctx.imageSmoothingQuality =
@@ -30224,6 +30504,7 @@
         drawCaptureEffects();
         drawUpgradeEffects();
         drawObjective(target);
+        drawSurveyReadout();
         paintFlightLabels();
         drawScreenFX();
         drawJumpArrival();
@@ -30621,6 +30902,12 @@
         const theme=activeVisualTheme||sectorVisualTheme(),cx=W*.5,cy=H*.5,span=Math.hypot(W,H),palette=dimensionalPalette(game.system);
         ctx.save();ctx.fillStyle=rgba(theme.deep,.46*frame.fade);ctx.fillRect(0,0,W,H);
         if(frame.rays){
+          const veil = ctx.createLinearGradient(0,0,W,H);
+          const focus = .18 + .64 * frame.progress;
+          veil.addColorStop(focus-.17,"rgba(0,0,0,0)");
+          veil.addColorStop(focus,rgba(palette[1],.26 * frame.fade));
+          veil.addColorStop(focus+.17,"rgba(0,0,0,0)");
+          ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
           ctx.globalAlpha=frame.fade;const count=betweenArtBudget(game.settings).aperture;
           for(let i=count-1;i>=0;i--){
             const r=span*(.14+frame.progress*.64+i*.045);
@@ -31319,11 +31606,12 @@
         const p = screen(target.x,target.y),
           radius = (target.type === "frigate" ? target.radius || 42 : visualRadius(target))*zoom;
         if (!bodyOnScreen(target,p,radius)) return;
-        const color = locked ? "#e8ce9c" : "#a2e2d3", r = Math.max(12,radius+8);
+        const color = locked ? "#f0d19a" : "#a2e2d3", r = Math.max(12,radius+8);
+        const charge = locked ? Math.min(1,Math.max(0,Number(ship.lockCharge)||0)/100) : 0;
         ctx.save();
         ctx.strokeStyle=rgba(color,locked ? .68 : .48);ctx.lineWidth=1.3;
         ctx.beginPath();
-        for(let i=0;i<4;i++){const a=i*TAU/4+.15;ctx.moveTo(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r);ctx.arc(p.x,p.y,r,a,a+.34);}
+        for(let i=0;i<4;i++){const a=i*TAU/4+.15;ctx.moveTo(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r);ctx.arc(p.x,p.y,r,a,a+.34+charge*.65);}
         ctx.stroke();
         if(locked && Number.isFinite(ship.lockRadius) && ship.lockRadius>0) {
           ctx.strokeStyle=rgba(color,.22);ctx.lineWidth=.85;ctx.setLineDash([3,8]);
@@ -31437,7 +31725,9 @@
         if(!flying||loop.engineAt===undefined||now<loop.engineAt||now-loop.engineAt>=40){
           updateEngineAudio();loop.engineAt=now;
         }
-        if (shouldRenderFrame(now)) draw();
+        // Command covers the flight surface. Keep the HUD, audio and timers alive,
+        // but stop drawing a stationary sky and its layered formations behind it.
+        if (shouldRenderFrame(now) && (!ui.menu.classList.contains("open") || activeDiscoveryBody)) draw();
         if (!loop.mapAt || now - loop.mapAt >= (batterySaver ? 125 : 66)) {
           drawMiniMap(); loop.mapAt = now;
         }
