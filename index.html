@@ -7053,12 +7053,14 @@
       const BETWEEN_TITLE = "Ninefold: Between the Nine";
       const BETWEEN_BODY_LABELS = Object.freeze({
         Sun:"Bindlight Knot", Mercury:"Needle Shard", Venus:"Violet Furnace",
-        Earth:"First Anchorage", Mars:"Redglass Shelf", Jupiter:"Hollow Crown",
+        "Opposite Earth":"Inverted Anchorage", Earth:"First Anchorage", Mars:"Redglass Shelf", Jupiter:"Hollow Crown",
         Saturn:"Veilwheel", Uranus:"Glasswake", Neptune:"Stillrift"
       });
       const BETWEEN_UI_LABELS=Object.freeze({"Orbital Drift":"Between the Nine","Orbital Drift: Sol":"Between the Nine","ODF Pioneer":"Pioneer","Sol System":"First Reach","Sol":"First Reach","Worlds":"Formations","Planets":"Formations","World":"Formation","Planet":"Formation","Planet Codex":"Field Codex","System Atlas":"Crossing Atlas","System":"Reach","Frontier System":"Frontier Reach","Living System":"Living Reach","Cosmic Spirit":"Veil Presence","Parallel System":"Folded Reach","Jump":"Cross","Jump Outward":"Cross Outward","Begin Uncharted Jump":"Open Crossing","Return to Space":"Resume Flight","Capture":"Claim","Enter Black Hole":"Enter collapse gate","Scan World":"Scan formation","Unknown world":"Unknown formation","Living Systems":"Living events","Parallel Systems":"Folded reaches","Cosmic Spirit Systems":"Veil reaches","Star Atlas":"Crossing Atlas","Captured":"Claimed","Capturable":"Claimable","Capturing Planets":"Claiming Formations","Capture capacity":"Claim capacity","Black Hole":"Collapse Gate","Black Holes":"Collapse Gates","Helium-3":"Anchor Flux","Dark Matter":"Veil Residue","DarkMatter":"Veil Residue","Frigate":"Pioneer","Resources":"Cargo","World upgrades":"Formation upgrades","Planet Upgrades":"Formation upgrades","World status":"Formation status","Unknown World":"Unknown formation","Planet Class":"Formation class","Planetary Survey":"Formation survey","Factory Worlds":"Factory formations","Orbital Concord":"Concord","Captain Log":"Expedition Log","Pilot Manual":"Flight Manual","Starling designs":"Vessel designs","Ship & designs":"Vessel & designs","Ship upgrades":"Vessel upgrades","Ship Class":"Vessel class","Travel & atlas":"Crossings & atlas","Menu Home":"Command","CURRENT SYSTEM":"CURRENT REACH","Quantum Crystal":"Crystal","Protected homeworld":"Protected expedition anchorage","Gas Giant":"Pressure mass","Gas giant":"Pressure mass","Solar systems":"Crossing reaches"});
       function betweenDisplayText(value) {
         if(typeof value!=="string"||!value)return value;
+        value=value.replace(/Opposite Earth/g,"Inverted Anchorage")
+          .replace("a non-returnable universe","a one-way Folded Reach within the Between");
         const trimmed=value.trim(),exact=Object.prototype.hasOwnProperty.call(BETWEEN_BODY_LABELS,trimmed)?BETWEEN_BODY_LABELS[trimmed]:Object.prototype.hasOwnProperty.call(BETWEEN_UI_LABELS,trimmed)?BETWEEN_UI_LABELS[trimmed]:null;
         if(exact)return value.replace(trimmed,exact);
         let s=value;
@@ -8689,7 +8691,7 @@
           motif: "parallel",
           type: "achievement",
           price: 0,
-          desc: "A mythic starship skin unlocked only by entering a Parallel system through a collapsing black hole. Its alien hull looks folded from another universe, with impossible neon geometry, void-glass armor, and chaotic reality seams.",
+          desc: "A mythic hull unlocked by crossing into a Folded Reach. Strips of void-glass armor trace the creases of the passage.",
         },
         {
           key: "High Tech",
@@ -9547,7 +9549,7 @@
         {
           type: "raid",
           title: "Frontier Resource Raid",
-          desc: "Raid a planet when full.",
+          desc: "Lock onto an unclaimed, uninhabited formation and raid it once.",
           reward: { Alloy: 18, DataCores: 5 },
         },
         {
@@ -9951,7 +9953,7 @@
           { key: "aurora-spawning", name: "Aurora Spawning", desc: "Magnetic lifeforms are gathering inside a planet-wide aurora.", color: "#4ade80", visual: "auroraTide", choices: [{ label: "Observe quietly", result: "The spawning pattern becomes a new xenology reference.", reward: { DataCores: 12, BioGel: 10 } }, { label: "Stabilize the field", result: "The Pioneer prevents a magnetic collapse and recovers charged crystals.", reward: { Crystal: 14, Plasma: 8 } }] },
           { key: "relay-market", name: "Wayfarer Relay Market", desc: "A temporary market has assembled around an old communications relay.", color: "#fde68a", visual: "crystalMotes", choices: [{ label: "Trade expedition charts", result: "Fresh route intelligence reaches the bridge.", reward: { Helium3: 16, DataCores: 8 } }, { label: "Restock the fleet", result: "The quarterdeck secures useful hull stock and repair metal.", reward: { Alloy: 22, Titanium: 10 } }] },
           { key: "moon-shedding", name: "Moon Shedding", desc: "A small moon is releasing its crystalline crust into a glittering orbital ring.", color: "#c4b5fd", visual: "crystalMotes", choices: [{ label: "Collect stable fragments", result: "The crew gathers only pieces that have cleared the gravity lane.", reward: { Crystal: 22, Titanium: 8 } }, { label: "Protect nearby traffic", result: "Convoys cross safely and repay the Pioneer in supplies.", reward: { Alloy: 18, Helium3: 14 } }] },
-          { key: "solar-bloom", name: "Solar Bloom", desc: "A temporary flower of plasma is unfolding above the system's star.", color: "#fb923c", visual: "ionLightning", choices: [{ label: "Sample the outer petals", result: "Shielded probes capture unusually stable plasma.", reward: { Plasma: 24, DataCores: 7 } }, { label: "Warn the colonies", result: "Every settlement shutters before the wave arrives.", reward: { Titanium: 16, Alloy: 18 } }] },
+          { key: "solar-bloom", name: "Solar Bloom", desc: "Plasma petals are opening over this reach’s gravity knot.", color: "#fb923c", visual: "ionLightning", choices: [{ label: "Sample the outer petals", result: "Shielded probes capture unusually stable plasma.", reward: { Plasma: 24, DataCores: 7 } }, { label: "Warn the colonies", result: "Every settlement shutters before the wave arrives.", reward: { Titanium: 16, Alloy: 18 } }] },
           { key: "drift-nursery", name: "Drift Nursery", desc: "Newborn vacuum organisms are using the Pioneer as a navigation landmark.", color: "#86efac", visual: "auroraTide", choices: [{ label: "Escort the nursery", result: "The creatures reach a quiet magnetosphere unharmed.", reward: { BioGel: 20, DataCores: 9 } }, { label: "Map their instincts", result: "Their route reveals a rich Helium-3 current.", reward: { Helium3: 24, Crystal: 6 } }] },
           { key: "echo-rain", name: "Echo Rain", desc: "Fragments of old flight paths are falling through the system like luminous rain.", color: "#a78bfa", visual: "prismaticTide", choices: [{ label: "Record the lost routes", result: "The archive recovers maneuvers flown by unknown pilots.", reward: { DataCores: 18, Crystal: 10 } }, { label: "Guide ships through", result: "The Pioneer turns the strange rain into a safe gravity corridor.", reward: { Helium3: 18, Alloy: 14 } }] },
           { key: "colony-festival", name: "Frontier Light Festival", desc: "A captured world's settlements are celebrating the Pioneer overhead.", color: "#f9a8d4", visual: "spiritChoir", choices: [{ label: "Join the celebration", result: "Crew morale rises and the colony sends its best provisions.", reward: { BioGel: 16, Alloy: 16 } }, { label: "Stage a fleet flyby", result: "The escort formation becomes the evening's brightest constellation.", reward: { Titanium: 14, DataCores: 10 } }] },
@@ -10627,7 +10629,7 @@
   {
     "title": "Vessel systems",
     "action": "Upgrade the Starling",
-    "text": "WHY: Upgrade the Starling for longer passages. Lock to First Anchorage, then open Command → Vessel & designs → Vessel upgrades. Buy one upgrade.",
+    "text": "WHY: Upgrade the Starling for longer passages. From anywhere, open Command → Vessel & designs → Vessel upgrades. Buy one upgrade.",
     "menu": "upgrades",
     "target": "Earth"
   },
@@ -10648,7 +10650,7 @@
   {
     "title": "Expedition foundation",
     "action": "Build the Pioneer",
-    "text": "WHY: The Pioneer is your mobile headquarters. Lock to First Anchorage and open Command → Pioneer project. The training reserve covers missing materials.",
+    "text": "WHY: The Pioneer is your mobile headquarters. From anywhere, open Command → Pioneer project. The training reserve covers missing materials.",
     "menu": "frigate",
     "target": "Earth"
   },
@@ -10669,7 +10671,7 @@
 ];
       function tutorialObjective(stage = game.missionStage || 0) {
         const step = tutorialObjectives[clamp(Math.floor(stage),0,tutorialObjectives.length-1)];
-        return { ...step, text: step.text.replace(/^WHY: /, "") };
+        return { ...step, text: flightInstructions(step.text.replace(/^WHY: /, "")) };
       }
       const badWords = [
         "fuck",
@@ -11812,7 +11814,7 @@
         return {
           key: "parallel",
           name: "Inverted Physics",
-          desc: "A broken-reality sector from another universe. Every world is Mythic, gravity bends strangely, rewards are powerful, and navigation feels unstable.",
+          desc: "An unstable Folded Reach within the Between. Once you leave, this route cannot be retraced. Every world is Mythic, gravity bends strangely, rewards are powerful, and navigation feels unstable.",
           fuel: 1.18,
           production: 1.35,
           reward: 1.65,
@@ -13115,7 +13117,7 @@
             );
             showMissionPanel(
               "Parallel System Breached!",
-              "You crossed a collapsing black hole into a non-returnable universe. Parallel Chaos has been unlocked in the Cosmetic Store.",
+              "You crossed into an unstable Folded Reach within the Between. Once you leave, this route cannot be retraced. Parallel Chaos has been unlocked in the Cosmetic Store.",
               [
                 ["Unlocked", "Parallel Chaos"],
                 ["Resource Loss", fmt(lost) || "None"],
@@ -13481,6 +13483,28 @@
       }
       // END PASS 89 RELEASE RELIABILITY
 
+      // A storage event is only a notification. Never adopt a revision until
+      // this tab has actually loaded it or successfully written it.
+      let journeyBase, conflictReported = false;
+      try { journeyBase = localStorage.getItem(SAVE_KEY); } catch {}
+      function newRevision() {
+        return globalThis.crypto?.randomUUID?.() || Date.now()+"-"+Math.random();
+      }
+      function acceptJourney(raw) {
+        journeyBase = raw;
+        // A load or import must not rotate its recovery copy on the first frame.
+        lastAutosave = Date.now();
+        conflictReported = false;
+      }
+      function journeyWritable(manual = false) {
+        if (localStorage.getItem(SAVE_KEY) === journeyBase) return true;
+        lastAutosave = Date.now();
+        lastSaveMessage = "Save changed in another tab. Saving stopped. Reload before continuing.";
+        if (manual || !conflictReported) toast(lastSaveMessage);
+        conflictReported = true;
+        updateSaveStatus();
+        return false;
+      }
       function saveGame(manual = false, quiet = false) {
         // A deleted save must not silently return via autosave or app background.
         if (saveDeletedUntilExplicitSave && !manual) return false;
@@ -13489,23 +13513,28 @@
           return false;
         }
         try {
+          if (!journeyWritable(manual)) return false;
           const snapshot = saveState();
+          snapshot.revision = newRevision();
           const serialized = JSON.stringify(snapshot);
           // An optional backup write must not block a new primary save if
           // storage is near quota. Retain an older valid backup if it fails.
           try {
+            if (!journeyWritable(manual)) return false;
             const previous = localStorage.getItem(SAVE_KEY);
             const previousSnapshot = selectValidRecoverySnapshot(previous,null);
+            if (previousSnapshot && previous !== journeyBase) return false;
             if (previousSnapshot)
               localStorage.setItem(SAVE_BACKUP_KEY, previousSnapshot.raw);
           } catch (backupError) {
             console.warn("Backup rotation unavailable",backupError);
           }
+          if (!journeyWritable(manual)) return false;
           localStorage.setItem(SAVE_KEY, serialized);
+          acceptJourney(serialized);
           saveDeletedUntilExplicitSave = false;
           lastSaveMeta = snapshot.meta;
           saveFailureNotified = false;
-          lastAutosave = Date.now();
           lastSaveMessage =
             (manual ? "Manual save" : "Autosave") +
             " completed at " +
@@ -13765,9 +13794,16 @@
             "Loaded save from " +
             (d.savedAt ? new Date(d.savedAt).toLocaleString() : "unknown time");
           if (manual && !titleOpen) toast("Flight record restored.");
+          if (!supplied) acceptJourney(storedPrimary);
+          retireImpossibleRaid();
           if (recoveredBackup) {
             // A readable backup remains playable even if repairing the primary hits a quota error.
-            try { localStorage.setItem(SAVE_KEY, raw); }
+            try {
+              if (localStorage.getItem(SAVE_KEY) === storedPrimary) {
+                localStorage.setItem(SAVE_KEY, raw);
+                acceptJourney(raw);
+              }
+            }
             catch(error) { console.warn("Primary save repair unavailable",error); }
             toast("Primary save was damaged. Loaded the automatic backup.");
             addActivity(
@@ -13918,7 +13954,7 @@
             link = document.createElement("a");
           link.href = url;
           link.download =
-            "orbital-drift-save-" +
+            "between-the-nine-save-" +
             new Date().toISOString().slice(0, 10) +
             ".json";
           link.click();
@@ -13945,7 +13981,7 @@
           const text = await file.text(),
             data = JSON.parse(text);
           if (!validSavePayload(data))
-            return errorToast("That file is not a compatible Orbital Drift save."), false;
+            return errorToast("That file is not a compatible Between the Nine save."), false;
           confirmAction(
             "Import Save Backup?",
             "This replaces the current local save after preserving it as an automatic backup.",
@@ -13956,8 +13992,11 @@
               let current, backup, wrotePrimary = false, wroteBackup = false;
               try {
                 current = localStorage.getItem(SAVE_KEY);
+                if (!journeyWritable(true) || current !== journeyBase) return;
+                data.revision = newRevision();
                 backup = localStorage.getItem(SAVE_BACKUP_KEY);
                 if (!loadGame(false, data)) throw new Error("Imported journey could not be restored");
+                if (!journeyWritable(true)) throw new Error("Save changed during import");
                 if (current) {
                   try {
                     if (validSavePayload(JSON.parse(current))) {
@@ -13968,11 +14007,13 @@
                     if (error.name !== "SyntaxError") throw error;
                   }
                 }
+                if (!journeyWritable(true)) throw new Error("Save changed during import");
                 localStorage.setItem(SAVE_KEY, JSON.stringify(data));
                 wrotePrimary = true;
                 saveDeletedUntilExplicitSave = false;
                 lastSaveMeta = data.meta || saveMeta(data);
                 refreshTitleButtons();
+                acceptJourney(JSON.stringify(data));
               } catch (error) {
                 if (previousState) loadGame(false, previousState);
                 else initGame(false, false);
@@ -13981,6 +14022,7 @@
                 // Roll back BOTH storage slots if any step after writing the
                 // imported primary save fails. The prior journey must survive.
                 try {
+                  if (localStorage.getItem(SAVE_KEY) !== (wrotePrimary ? JSON.stringify(data) : current)) throw new Error("Save changed during rollback");
                   if (wrotePrimary) {
                     if (current === null) localStorage.removeItem(SAVE_KEY);
                     else localStorage.setItem(SAVE_KEY, current);
@@ -14010,9 +14052,11 @@
       }
       function deleteSave() {
         // Manual Save or New Game is required to create a new slot afterwards.
+        if (!journeyWritable(true)) return;
         saveDeletedUntilExplicitSave = true;
         localStorage.removeItem(SAVE_KEY);
         localStorage.removeItem(SAVE_BACKUP_KEY);
+        acceptJourney(null);
         lastSaveMeta = null;
         lastSaveMessage = "Save deleted. Autosave suspended until Manual Save or New Game.";
         toast("Save deleted. Use Manual Save to keep this session.");
@@ -14025,7 +14069,7 @@
         refreshTitleButtons();
       }
       function autosave() {
-        if (Date.now() - lastAutosave > 15000) saveGame(false);
+        if (!conflictReported && Date.now() - lastAutosave > 15000) saveGame(false);
       }
       function sanitizeFlags() {
         for (const s of systems)
@@ -15032,7 +15076,7 @@
               .join("")
           : '<div class="log"><b>Mission Board Empty</b><span>Refresh the board to generate new opportunities.</span></div>';
         return (
-          '<div class="card" id="fleetMissions"><h4>Active Fleet Missions</h4><div class="list">' +
+          '<div class="card" id="fleetMissions"><h4>Active Fleet Missions</h4><p>Mission timers keep running while paused. Pause or dock with Pioneer to wait safely.</p><div class="list">' +
           active +
           '</div></div><div class="card"><h4>Fleet Mission Board</h4><p>Mission types reward different play styles. Send the matching ship type whenever possible for faster completion and better rewards.</p><div class="list">' +
           board +
@@ -15202,8 +15246,7 @@
           hasFactoryAccess()
         );
       }
-      function releasePioneerConstructionReserve(cost = buildCost()) {
-        if (!pioneerConstructionReserveAvailable()) return {};
+      function constructionShortfall(cost) {
         const supplied = {};
         Object.entries(cost).forEach(([resource, required]) => {
           const missing = Math.max(
@@ -15211,8 +15254,15 @@
             Math.ceil(required - (game.resources[resource] || 0)),
           );
           if (!missing) return;
-          game.resources[resource] = (game.resources[resource] || 0) + missing;
           supplied[resource] = missing;
+        });
+        return supplied;
+      }
+      function releasePioneerConstructionReserve(cost = buildCost()) {
+        if (!pioneerConstructionReserveAvailable()) return {};
+        const supplied = constructionShortfall(cost);
+        Object.entries(supplied).forEach(([resource, missing]) => {
+          game.resources[resource] = (game.resources[resource] || 0) + missing;
         });
         if (Object.keys(supplied).length)
           addActivity(
@@ -16645,16 +16695,17 @@
         );
         triggerCaptureEffect(b);
         if(firstCapture)completeContract("capture");
+        retireImpossibleRaid();
         checkAchievements();
         if (b.name === "Mars" && game.missionStage < 1) {
           game.missionStage = 1;
           showMissionPanel(
             "Redglass Shelf claimed",
-            "Your first outpost is secured. Return to First Anchorage, lock orbit and open Vessel & designs → Vessel upgrades.",
+            "Your first outpost is secured. Open Command → Vessel & designs → Vessel upgrades.",
             [
               ["Reward", amount + " " + label(b.resource)],
               ["Fuel", "+28 restored"],
-              ["Next", "Menu → Vessel & designs"],
+              ["Next", "Command → Vessel & designs"],
             ],
           );
         }
@@ -16662,10 +16713,9 @@
           game.missionStage = 4;
           showMissionPanel(
             "Violet Furnace surveyed",
-            "Build the Pioneer at First Anchorage to unlock crossings.",
+            "Build the Pioneer from Command → Pioneer project to unlock crossings.",
             [
-              ["Next", "Return to First Anchorage"],
-              ["Action", "Menu → Pioneer project"],
+              ["Next", "Command → Pioneer project"],
               ["Goal", "Build the Pioneer"],
             ],
           );
@@ -16675,8 +16725,8 @@
         renderMenu();
       }
       function raid(b) {
-        if(!b||b.civilization||b.type==="star"||!b.capturable||game.captured.has(b.name)||!game.ship.orbitLocked||game.ship.lockBody!==b.name||body(b.name)!==b)return false;
-        if(b.memory?.raidRewardClaimed){toast("This world has already been raided.");return false;}
+        if (!raidEligible(b, game.captured) || !game.ship.orbitLocked ||
+            game.ship.lockBody !== b.name || body(b.name) !== b) return false;
         if(!b.memory)b.memory=defaultMemory();
         b.memory.raidRewardClaimed=true;
         const amount = Math.round(
@@ -16714,13 +16764,13 @@
           "Your network supports " +
           captureLimit() +
           " formations in addition to protected First Anchorage. Replace one or raid " +
-          b.name +
+          fieldBodyName(b.name) +
           " once.";
         ui.choiceList.innerHTML = "";
         const rb = document.createElement("button");
         rb.type = "button";
         rb.textContent = b.memory?.raidRewardClaimed?"Raid already completed":"Raid " + fieldBodyName(b.name) + " once for resources";
-        rb.disabled=!!b.memory?.raidRewardClaimed;
+        rb.disabled=!raidEligible(b,game.captured);
         rb.onclick = () => raid(b);
         ui.choiceList.appendChild(rb);
         [...game.captured]
@@ -16779,25 +16829,21 @@
           ...defaultShipSystems(),
           ...(game.shipSystems || {}),
         };
-        const beforeStats = shipStats(),
-          beforeClass = game.upgradeLevel,
-          lvl = game.shipSystems[key] || 0;
+        const plan = shipPurchasePreview(key), beforeStats = plan.before,
+          beforeClass = game.upgradeLevel, lvl = game.shipSystems[key] || 0;
         if (lvl >= def.max) return toast(def.name + " is maxed.");
         const cost = shipSubsystemCost(key);
         if (!canAfford(cost))
           return toast(def.name + " requires " + fmt(cost) + ".");
         spend(cost);
-        game.shipSystems[key] = lvl + 1;
+        game.shipSystems[key] = plan.next;
         trackDaily("upgradeShip", 1);
         const promo = syncShipClassFromSystems(),
-          afterStats = shipStats(),
+          afterStats = plan.after,
           milestone = shipSubsystemMilestoneReward(key, lvl + 1),
           reward = grantReward(milestone, "Subsystem milestone reward");
         game.ship.maxFuel = afterStats.maxFuel;
-        game.ship.fuel = Math.min(
-          afterStats.maxFuel,
-          game.ship.fuel + afterStats.maxFuel * 0.32,
-        );
+        game.ship.fuel = plan.fuel;
         playSound("upgrade");
         vibrate("upgrade");
         const rewardMsg = fmt(reward),
@@ -17056,7 +17102,7 @@
             "Complete the tutorial objectives before building the frigate.",
           );
         if (!game.system.isTutorial || !hasFactoryAccess())
-          return toast("Build the Pioneer while locked to First Anchorage.");
+          return toast("Pioneer construction requires the First Reach factory link.");
         const cost = buildCost();
         const reserve = releasePioneerConstructionReserve(cost);
         if (!canAfford(cost))
@@ -17077,11 +17123,8 @@
           "Your frigate is online. Complete a rendezvous with the Pioneer to synchronize its jump drive.",
           [
             ["Unlocked", "Pioneer rendezvous"],
-            ["Base", game.frigate.name],
-            [
-              "First Anchorage reserve",
-              fmt(reserve) || "Construction materials were already complete",
-            ],
+            ["Your supplies", fmt(Object.fromEntries(Object.entries(cost).map(([k,v]) => [k,v-(reserve[k] || 0)]))) || "None"],
+            ...(Object.keys(reserve || {}).length ? [["First Anchorage reserve", fmt(reserve)]] : []),
             ["Next", "Target Pioneer, approach, then LOCK"],
           ],
         );
@@ -17162,16 +17205,20 @@
         {type:"signal",title:"Decode the Reach",desc:"Decode the unknown signal in this reach.",reward:{DataCores:7,Crystal:3}},
         {type:"encounter",title:"Complete the Account",desc:"Resolve the local exploration encounter.",reward:{Alloy:12,BioGel:4}}
       ]);
+      function raidEligible(b, captured) {
+        return !!b && b.type !== "star" && !!b.capturable && !b.civilization &&
+          !b.captured && !captured?.has(b.name) && !b.memory?.raidRewardClaimed;
+      }
       function availableFieldContractTypes(system,context={}){
         const bodies=(system?.bodies||[]).filter(b=>b&&b.type!=="star");
         const frontier=!!system&&!system.isTutorial;
         const survey=bodies.some(b=>!b.discoveryRewardClaimed);
         const capture=bodies.some(b=>b.capturable&&!b.civilization&&!b.captured);
-        const managed=bodies.some(b=>b.captured&&!b.civilization);
+        const canRaid=bodies.some(b=>raidEligible(b,context.captured));
         return new Set(["speed","echo",
           ...(survey?["survey"]:[]),
           ...(capture&&Number(context.captureCapacity??1)>0?["capture"]:[]),
-          ...(frontier&&managed?["raid"]:[]),
+          ...(frontier&&canRaid?["raid"]:[]),
           ...(frontier&&context.signalActive?["signal"]:[]),
           ...(frontier&&context.encounterActive?["encounter"]:[])
         ]);
@@ -17180,6 +17227,7 @@
         const frontier=!!game.frigate?.built&&!game.system?.isTutorial;
         const event=frontier?game.sectorEvent:null;
         return availableFieldContractTypes(game.system,{
+          captured:game.captured,
           captureCapacity:Math.max(0,captureLimit()-captureCapacityUsed()),
           signalActive:!!event&&!event.mysteryScanned,
           encounterActive:!!event&&!event.complete
@@ -17213,6 +17261,12 @@
         return null;
       }
       // END PASS 88 GAMEPLAY COHESION
+      function retireImpossibleRaid() {
+        const pending = game.contracts?.find(c => c.type === "raid" && !c.complete);
+        if (!pending || game.system.bodies.some(b => raidEligible(b, game.captured))) return;
+        game.contracts = game.contracts.filter(c => c !== pending);
+        toast("No raid targets remain. Raid contract withdrawn. Continue surveying this reach.");
+      }
       function generateContracts(seed) {
         const previous=(game.contracts||[]).map(x=>x.type);
         game.contracts=balancedContractOffers(seed,activeContractTypes(),previous).map((entry,i)=>({
@@ -17875,7 +17929,10 @@
       function completeExpeditionArc() {
         const state = expeditionState(), active = state.active;
         if (!active) return false;
-        const reward = scaleReward(active.reward, expeditionRewardMultiplier(active)),
+        active.recap = game.majorThreat?.summary || "All expedition stages complete";
+        const multiplier = expeditionRewardMultiplier(active);
+        active.bonus = ((multiplier-1)*100).toFixed(1)+"% from lead, fleet duty and Quartermaster";
+        const reward = scaleReward(active.reward, multiplier),
           vaultTemplate = vaultCatalog.find((entry) => entry.key === active.vaultKey);
         grantReward(reward, active.name + " expedition reward");
         const vaultFind = vaultTemplate
@@ -17893,8 +17950,9 @@
           game.retention.firstExpeditionCompleteAt = Date.now();
         markMeaningfulMoment("expedition-complete");
         generateExpeditionOffers(true);
-        addActivity("discovery", active.name + " completed", active.rewardText);
+        addActivity("discovery", active.name + " completed", fmt(reward));
         showMissionPanel("Expedition Complete: " + active.name, "The Pioneer closes this adventure and opens new leads whenever you are ready.", [
+          ["Outcome", active.recap], ["Reward bonus", active.bonus],
           ["Themed Reward", fmt(reward)],
           ["Vault Record", vaultFind?.name || "Archive updated"],
           ["Crew", lead ? lead.name + " led the expedition" : "Pioneer crew"],
@@ -18205,17 +18263,10 @@
         const threat = game.majorThreat;
         if (!threat || threat.status !== "active") return toast("No major threat is active.");
         if (threat.preparations.includes(kind)) return toast("That preparation is already complete.");
-        const options = {
-          crew: { cost: { DataCores: 8 }, value: 2 + Math.floor(crewState().members.length / 2), label: "Crew briefing" },
-          fleet: { cost: { Alloy: 15, Helium3: 8 }, value: 2 + Math.min(3, game.fleet?.ships?.length || 0), label: "Fleet screen", needsFleet: true },
-          systems: { cost: { Titanium: 12, Plasma: 6 }, value: 3 + crewDutyPower("systems") * 0.35, label: "Pioneer fortification" },
-        }, option = options[kind];
+        const option = preparationPlan(kind);
         if (!option) return;
         if (option.needsFleet && !(game.fleet?.ships?.length > 0)) return toast("Build a fleet escort first.");
-        const cost = scaleReward(
-          option.cost,
-          Math.max(0.72, 1 - crewRolePower("Chief Engineer") * 0.025),
-        );
+        const cost = option.cost;
         if (!canAfford(cost)) return toast(option.label + " requires " + fmt(cost) + ".");
         spend(cost);
         threat.preparations.push(kind);
@@ -18229,16 +18280,11 @@
           template = threatTemplate(threat?.templateKey),
           strategy = template?.strategies.find((entry) => entry.key === strategyKey);
         if (!threat || threat.status !== "active" || !strategy) return toast("Threat response is unavailable.");
-        const rolePower = crewRolePower(strategy.role),
-          lead = crewMember(expeditionState().active?.leadCrewId),
-          leadBonus = lead?.role === strategy.role ? Number(lead.level || 1) * 0.8 : 0,
-          fleetBonus = Math.min(3, game.fleet?.ships?.length || 0) * 0.55,
-          score = Number(threat.readiness || 0) + rolePower + leadBonus + fleetBonus,
-          required = threat.rating * 2.15;
+        const { score, required, detail, retreatHull } = threatForecast(threat,strategy);
         if (score < required) {
           threat.setbacks++;
           threat.readiness += 1.5;
-          game.ship.hull = Math.max(12, Number(game.ship.hull || HULL_MAX) - Math.max(4, threat.rating * 2));
+          game.ship.hull = retreatHull;
           addActivity("warning", threat.name + " forced a retreat", "Readiness " + score.toFixed(1) + " / " + required.toFixed(1));
           toast("The response was underprepared. The Pioneer withdrew safely; readiness improved for another attempt.");
           saveGame(false);
@@ -18246,6 +18292,7 @@
           return false;
         }
         threat.status = "resolved";
+        threat.summary = strategy.label+" · "+detail+" · Retreats "+(threat.setbacks || 0);
         threat.strategy = strategy.label;
         threat.resolvedAt = Date.now();
         worldEventState().history.unshift({ kind: "threat", ...structuredClone(threat) });
@@ -18280,6 +18327,31 @@
         saveGame(false);
         renderMenu();
         return true;
+      }
+      function preparationPlan(kind) {
+        const options = {
+          crew: { cost: { DataCores: 8 }, value: 2 + Math.floor(crewState().members.length / 2), label: "Crew briefing" },
+          fleet: { cost: { Alloy: 15, Helium3: 8 }, value: 2 + Math.min(3, game.fleet?.ships?.length || 0), label: "Fleet screen", needsFleet: true },
+          systems: { cost: { Titanium: 12, Plasma: 6 }, value: 3 + crewDutyPower("systems") * 0.35, label: "Pioneer fortification" },
+        }, option = options[kind];
+        if (!Object.hasOwn(options,kind)) return null;
+        const cost = scaleReward(
+          option.cost,
+          Math.max(0.72, 1 - crewRolePower("Chief Engineer") * 0.025),
+        );
+        return { ...option, cost };
+      }
+      function threatForecast(threat,strategy) {
+        const rolePower = crewRolePower(strategy.role),
+          lead = crewMember(expeditionState().active?.leadCrewId),
+          leadBonus = lead?.role === strategy.role ? Number(lead.level || 1) * 0.8 : 0,
+          fleetBonus = Math.min(3, game.fleet?.ships?.length || 0) * 0.55,
+          score = Number(threat.readiness || 0) + rolePower + leadBonus + fleetBonus,
+          required = threat.rating * 2.15;
+        const detail = strategy.role+" +"+rolePower.toFixed(2)+" · Lead +"+leadBonus.toFixed(2)+
+          " · Escorts +"+fleetBonus.toFixed(2)+" · Total "+score.toFixed(2)+" / "+required.toFixed(2);
+        const retreatHull = Math.max(12, Number(game.ship.hull || HULL_MAX) - Math.max(4, threat.rating * 2));
+        return { score, required, detail, retreatHull };
       }
       function systemMysteryProfile(system = game.system) {
         const family = system?.specialType || system?.archetype?.key;
@@ -19724,6 +19796,7 @@
       }
       function currentTarget() {
         if (!game.system) return null;
+        if (game.system.isTutorial && [1,4].includes(game.missionStage)) return null;
         if (manualTargetName && !tutorialRequiresObjective()) {
           if (manualTargetName === "__FRIGATE__") {
             const f = frigatePosition();
@@ -19868,11 +19941,9 @@
           else if (game.missionStage === 3)
             sub = target ? "Violet Furnace distance: " + Math.round(Math.max(0, dist(game.ship, target) - visualRadius(target))) + " km" : "Follow the Violet Furnace marker";
           else if (game.missionStage === 4)
-            sub = pioneerConstructionReserveAvailable()
-              ? "Pioneer construction ready — training reserve secured"
-              : canAfford(buildCost())
-                ? "Pioneer construction ready"
-                : "Return to First Anchorage";
+            sub = canAfford(buildCost()) ? "Pioneer construction ready"
+              : pioneerConstructionReserveAvailable() ? "Training reserve covers missing materials"
+              : "Review Pioneer requirements";
           else if (game.missionStage === 5)
             sub = target ? "Pioneer distance: " + Math.round(Math.max(0, dist(game.ship, target) - (target.radius || 42))) + " km" : "Set the Pioneer target";
           else if (game.missionStage === 6)
@@ -20320,7 +20391,7 @@
           if ((game.shipSystems?.[key] || 0) >= def.max)
             return def.name + " is already maxed.";
           if (!hasFactoryAccess())
-            return "Return to a claimed factory formation. First Anchorage is your first factory.";
+            return "Link a claimed factory formation. First Anchorage is your first factory.";
           return firstMissingReason(cost) || "";
         }
         if (kind === "planetUpgrade") {
@@ -20339,7 +20410,7 @@
           if (game.system.isTutorial && game.missionStage < 4)
             return "Complete the First Reach training objectives first.";
           if (!game.system.isTutorial || !hasFactoryAccess())
-            return "Return to First Anchorage to build the Pioneer.";
+            return "Pioneer construction requires the First Reach factory link.";
           if (pioneerConstructionReserveAvailable()) return "";
           return firstMissingReason(buildCost()) || "";
         }
@@ -21385,6 +21456,23 @@
         return Object.values(stock).reduce((sum,n) =>
           sum + (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 0), 0);
       }
+      function optionalFieldRoute() {
+        if (game.system.isTutorial || !game.frigate?.built) return "";
+        const nearest = signalChoices(activeFrontierContacts(),game.ship)[0];
+        const goal = nearest ? routeRow("Track "+nearest.contact.name,
+          Math.round(nearest.distance)+" km · Approach within 100 km to collect field evidence.",
+          "trackFrontierContact",nearest.contact.id,"signal") : "";
+        const fleet = game.fleet?.ships?.length;
+        const follow = fleet ? ["Match an escort","Compare mission time and rewards before launch","setMenuTab","frigate|missions","fleet"]
+          : ["Plan your first escort","Check construction costs at the shipyard","setMenuTab","frigate|shipyard","fleet"];
+        const paths = game.upgradeLevel >= 3 ? [
+          ["Survey route","Finish local research to boost exploration and anomaly payouts by 5%","openSection","explore","explore"],
+          ["Expedition route","Match the lead specialist to a finale strategy","setMenuTab","frigate|expeditions","route"],
+          ["Logistics route","Assign fleet duty to improve expedition rewards","setMenuTab","frigate|crew","crew"]
+        ] : [];
+        return '<section class="field-brief"><h4>Optional fieldwork · '+esc(fieldReachProfile(game.system).name)+'</h4>'+goal+
+          routeDirectory([follow,...paths])+'</section>';
+      }
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
@@ -21408,7 +21496,7 @@
           esc(betweenSectorName(game.system?.name || "Uncharted")) +
           '</h2><div class="command-meter" style="--commandProgress:' +
           Math.round(scanned/Math.max(1,worlds.length)*100) + '%"><span></span></div></section>' +
-          directory + next + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
+          directory + optionalFieldRoute() + next + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>';
       }
       function signalChoices(contacts,ship) {
@@ -21683,7 +21771,7 @@
                 !!s && s.type !== "star" && !bodySurveyed(s) && scanRange <= 230,
               ) +
               btn("Clear Target", "clearTarget") +
-              (s?.capturable&&!game.captured.has(s.name)?btnWhy("Capture "+s.name,"capture",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this formation first.")+(!game.system.isTutorial&&!s.memory?.raidRewardClaimed?btnWhy("Raid for salvage","raidSelectedWorld",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this world first."):""):"") +
+              (s?.capturable&&!game.captured.has(s.name)?btnWhy("Capture "+s.name,"capture",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this formation first.")+(!game.system.isTutorial&&raidEligible(s,game.captured)?btnWhy("Raid for salvage","raidSelectedWorld",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this world first."):""):"") +
               btnWhy(
                 "Upgrade formation",
                 "upgradePlanet",
@@ -22020,25 +22108,25 @@
         if (tab === "planet") {
           html +=
             card(
-              "Develop a World",
-              "Improve your selected planet to increase its output and unlock more options.",
+              "Develop an outpost",
+              "Upgrade a claimed formation to increase production.",
             ) +
             (sel
               ? upgradeCardHtml(
                   "planet",
-                  "Planet Upgrade: " + sel.name,
+                  "Formation upgrade · " + fieldBodyName(sel.name),
                   "Level " + (sel.level || 0),
                   "Level " + ((sel.level || 0) + 1),
                   planetUpgradeCost(sel),
                   planetUpgradeBenefits(sel),
                   planetReason,
                   canUpgradePlanet(sel),
-                  "Upgrade " + sel.name,
+                  "Upgrade " + fieldBodyName(sel.name),
                   "upgradePlanet",
                 )
               : card(
-                  "Planet Upgrade",
-                  "Select a planet from <b>Planets</b> first.",
+                  "Formation upgrades",
+                  "Choose a claimed formation in Explore first.",
                 )) +
             upgradeQuickSelectHtml();
         } else {
@@ -22103,8 +22191,7 @@
             : !factoryReady
               ? "Factory link required."
               : firstMissingReason(cost),
-          next = lvl + 1,
-          stat = subsystemPreview(key, lvl, next);
+          stat = subsystemPreview(key);
         return (
           '<div class="branch upgrade-card ' +
           (ready ? "ready" : "blocked") +
@@ -22121,8 +22208,7 @@
           ":</b> " +
           esc(stat) +
           "</div>" +
-          costHtml(cost) +
-          missingHints(cost) +
+          (maxed ? "" : costHtml(cost) + missingHints(cost)) +
           '<div class="actions">' +
           btnWhy(
             maxed ? "Maxed" : "Upgrade " + def.short,
@@ -22134,40 +22220,28 @@
           "</div></div>"
         );
       }
-      function subsystemPreview(key, lvl, next) {
-        const before = shipStats(game.upgradeLevel, {
-            ...game.shipSystems,
-            [key]: lvl,
-          }),
-          after = shipStats(game.upgradeLevel, {
-            ...game.shipSystems,
-            [key]: next,
-          });
-        if (key === "fuel")
-          return Math.round(before.maxFuel) + " → " + Math.round(after.maxFuel);
-        if (key === "thrust" || key === "accel")
-          return (
-            Math.round(before.thrust * 1000) +
-            " → " +
-            Math.round(after.thrust * 1000)
-          );
-        if (key === "brake")
-          return (
-            Math.round(before.brake * 1000) +
-            " → " +
-            Math.round(after.brake * 1000)
-          );
-        if (key === "handling")
-          return (
-            Math.round(before.turn * 1000) +
-            " → " +
-            Math.round(after.turn * 1000)
-          );
-        if (key === "cargo")
-          return (
-            "x" + before.cargo.toFixed(2) + " → x" + after.cargo.toFixed(2)
-          );
-        return "Level " + lvl + " → " + next;
+      function shipPurchasePreview(key) {
+        const level = game.shipSystems[key] || 0;
+        const next = Math.min(shipSubsystemDefs[key].max, level + 1);
+        const systems = { ...game.shipSystems, [key]: next };
+        const before = shipStats();
+        const after = level >= next ? before : shipStats(shipClassFromSystems(systems), systems);
+        const fuel = level >= next ? game.ship.fuel :
+          Math.min(after.maxFuel, game.ship.fuel + after.maxFuel * 0.32);
+        return { level, next, before, after, fuel };
+      }
+      function subsystemPreview(key) {
+        const { level, next, before, after, fuel } = shipPurchasePreview(key);
+        const primary = { fuel:"maxFuel", handling:"turn", accel:"thrust" }[key] || key;
+        const format = (stat,v) => stat === "cargo" ? "×"+v.toFixed(2) :
+          String(Math.round(v * (stat === "maxFuel" ? 1 : 1000)));
+        if (level >= next) return format(primary,before[primary]);
+        const labels = { maxFuel:"Tank", thrust:"Thrust", turn:"Turn", cargo:"Cargo", brake:"Brake" };
+        const changes = [primary,...Object.keys(labels).filter(k => k !== primary && before[k] !== after[k])]
+          .map(k => (k === primary ? "" : labels[k]+" ")+format(k,before[k])+" → "+format(k,after[k]));
+        if (before.name !== after.name) changes.push("Class "+after.name);
+        changes.push("Refill 32% of capacity · Fuel after purchase "+fuel.toFixed(1));
+        return changes.join(" · ");
       }
       function upgradeResourceHelp(cost, benefit) {
         const missing = Object.entries(cost || {}).filter(
@@ -22238,7 +22312,7 @@
       function visualUpgradeNote(kind, current, next) {
         if (kind === "ship")
           return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> New hull modules, armor plating, engine glow, and advanced geometry will be added to the starship after this upgrade.</div>';
-        return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> Planet infrastructure visibly expands after upgrading. Captured worlds gain beacons, surface lights, satellites, orbital stations, and a factory ring at Level 4.</div>';
+        return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> As your outpost grows, it gains beacons, surface lights, satellites, orbital stations, and a factory ring at Level 4.</div>';
       }
       function upgradeStatusChips(kind) {
         if (kind === "ship") {
@@ -22305,7 +22379,7 @@
           rate = (productionPerMinute(productionRate(b))).toFixed(1);
         return (
           "Raises " +
-          b.name +
+          fieldBodyName(b.name) +
           " to Level " +
           future +
           ", improves " +
@@ -22324,12 +22398,12 @@
           .filter((b) => b && b.type !== "star" && b.upgradeable);
         if (!owned.length) return "";
         return (
-          '<div class="card"><h4>Choose Planet to Upgrade</h4><p>Selecting a planet here updates the Planet Upgrade card above.</p><div class="actions">' +
+          '<div class="card"><h4>Choose a formation</h4><p>Select an outpost to review its upgrade.</p><div class="actions">' +
           owned
             .map((b) =>
               btn(
                 (b.name === selectedPlanetName ? "✓ " : "") +
-                  b.name +
+                  fieldBodyName(b.name) +
                   " Lv. " +
                   (b.level || 0),
                 "selectUpgradePlanet",
@@ -22470,6 +22544,10 @@
       function crewDutyLabel(duty) {
         return ({bridge:"Bridge",vault:"Vault",fleet:"Fleet",systems:"Systems"})[duty] || "Bridge";
       }
+      function competingPurchase(cost, other) {
+        return canAfford(cost) && canAfford(other) && Object.keys(other).some(k =>
+          (game.resources[k] || 0) - (cost[k] || 0) < other[k]);
+      }
       function crewCardHtml(member) {
         const template=crewTemplate(member.id), needed=crewXpNeeded(member),
           cost=crewUpgradeCost(member.id), maxed=member.level>=6,
@@ -22484,6 +22562,8 @@
           '</span></div><div class="crew-xp" role="progressbar" aria-label="Training experience" aria-valuemin="0" aria-valuemax="'+
           needed+'" aria-valuenow="'+Math.min(needed,member.xp)+'"><div style="width:'+
           (maxed?100:clamp(member.xp/Math.max(1,needed)*100,0,100))+'%"></div></div>'+
+          (ready && (game.frigate.vaultLevel || 0)<6 && competingPurchase(cost,frigateCost("vault"))
+            ? "<p>Training now would leave too little for the next Vault upgrade.</p>" : "")+
           '<div class="crew-train"><span>'+esc(reason)+'</span>'+
           btn(maxed?"Mastered":"Train", "upgradeCrew",member.id,ready)+'</div>'+
           secondaryDetails("Manage "+member.name,
@@ -22543,9 +22623,11 @@
             esc(stage?.label || "Return to the Pioneer") +
             '</div><div class="chip"><b>Crew Lead</b><br>' +
             esc(lead ? lead.name + " • Lv. " + lead.level : "Choose a specialist") +
-            '</div><div class="chip"><b>Final Reward</b><br>' +
-            esc(active.rewardText) +
+            '</div><div class="chip"><b>Projected reward</b><br>' +
+            esc(fmt(scaleReward(active.reward, expeditionRewardMultiplier(active)))) +
             "</div></div>" +
+            (game.majorThreat?.status === "active" ? routeRow("Review threat responses",
+              "Compare preparations, crew bonuses and retreat outcomes","setMenuTab","system|travel","route") : "") +
             expeditionStagesHtml(active) +
             '<div class="actions">' +
             crewState().members
@@ -22624,6 +22706,7 @@
                         esc(entry.name) +
                         "</b><span>" +
                         esc(entry.status === "completed" ? "Adventure completed • " + fmt(entry.finalReward) : "Archived by the Pioneer") +
+                        (entry.recap ? "</span><span>"+esc(entry.recap)+" · "+esc(entry.bonus || "") : "") +
                         "</span></div>",
                     )
                     .join("") +
@@ -22686,16 +22769,20 @@
             required.toFixed(1) +
             ' • Safe retreats: ' +
             Number(threat.setbacks || 0) +
-            '</span><div class="actions">' +
-            btn("Brief Crew", "prepareMajorThreat", "crew", !threat.preparations.includes("crew")) +
-            btn("Deploy Fleet Screen", "prepareMajorThreat", "fleet", !threat.preparations.includes("fleet")) +
-            btn("Fortify Pioneer", "prepareMajorThreat", "systems", !threat.preparations.includes("systems")) +
-            (template?.strategies || [])
-              .map((strategy) =>
-                btn(strategy.label + " • " + strategy.role, "resolveMajorThreat", strategy.key),
-              )
-              .join("") +
-            "</div></div>",
+            '</span>' +
+            ["crew","fleet","systems"].map(kind => {
+              const plan = preparationPlan(kind);
+              if (threat.preparations.includes(kind)) return "<p>"+esc(plan.label)+" ✓</p>";
+              const missing = plan.needsFleet && !game.fleet?.ships?.length;
+              return '<div class="actions">'+btn(plan.label,"prepareMajorThreat",kind,!missing && canAfford(plan.cost))+
+                '</div><p>+'+plan.value.toFixed(2)+" readiness · "+esc(missing?"Build an escort first":fmt(plan.cost))+"</p>";
+            }).join("") +
+            (template?.strategies || []).map(strategy => {
+              const {score,required,detail,retreatHull} = threatForecast(threat,strategy);
+              const outcome = score >= required ? "Ready" : "Retreat · Hull after retreat "+retreatHull+" · +1.5 readiness";
+              return '<p>'+esc(detail)+" · "+esc(outcome)+'</p><div class="actions">'+
+                btn(strategy.label,"resolveMajorThreat",strategy.key)+"</div>";
+            }).join("") + "</div>",
         );
       }
       function journeyPulseHtml() {
@@ -22747,6 +22834,9 @@
           '</div><div class="chip"><b>Total Discoveries</b><br>' +
           vault.entries.length + " / "+vaultCatalog.length+
           '</div></div><div class="actions">' +
+          (upgradeReady && crewState().members.some(m => m.level<6 && m.xp>=crewXpNeeded(m) &&
+            competingPurchase(frigateCost("vault"),crewUpgradeCost(m.id)))
+            ? "<p>Upgrading now would delay an available crew training session.</p>" : "")+
           btnWhy(
             level >= 6 ? "Vault Fully Upgraded" : "Upgrade Pioneer Vault",
             "upgradeFrigate",
@@ -22800,7 +22890,7 @@
         refreshSkins(false);
         if (!game.frigate.built) {
           const cost = buildCost(),
-            reserveReady = pioneerConstructionReserveAvailable(),
+            reserveReady = !canAfford(cost) && pioneerConstructionReserveAvailable(),
             ready =
               game.system.isTutorial &&
               game.missionStage >= 4 &&
@@ -22808,10 +22898,10 @@
               (canAfford(cost) || reserveReady);
           ui.menuContent.innerHTML = card(
             "Pioneer project",
-            "Build your mobile expedition base at First Anchorage. " +
+            "Build your mobile expedition base remotely in the First Reach. " +
               costHtml(cost) +
               (reserveReady
-                ? '<div class="upgrade-impact"><b>First Anchorage construction reserve</b><span>Your tutorial progress is protected. First Anchorage supplies any missing training materials when you build.</span></div>'
+                ? '<div class="upgrade-impact"><b>First Anchorage construction reserve</b><span>First Anchorage will supply '+esc(fmt(constructionShortfall(cost)))+'. You pay the rest.</span></div>'
                 : missingHints(cost)),
             btnWhy(
               "Build the Pioneer",
@@ -22841,11 +22931,12 @@
           (orbitingFrigate()&&game.ship.fuel<game.ship.maxFuel*.94?btn("Refuel Starling","refuel"):"")+
           ""+
           '</div></div>'+
+          optionalFieldRoute()+
           pioneerFirstStepsHtml()+
           (fleetFieldIntelligence({type:"exploration"})?'<details class="field-brief"><summary>Local research support active</summary><p>Completed field observations in this reach improve new exploration and anomaly fleet mission resources by 5%. Bonuses are fixed at launch and do not alter missions already underway.</p></details>':"")+
           (readyFleet ? routeRow("Collect fleet rewards",readyFleet+" ready","setMenuTab","frigate|missions","fleet") : "")+
-          (game.fleet.ships.length ? fleetStatusStripHtml() :
-            routeRow("Build your first escort","Open the shipyard to compare costs","setMenuTab","frigate|shipyard","fleet"))+
+          (game.fleet.ships.length ? fleetStatusStripHtml() : game.system.isTutorial ?
+            routeRow("Build your first escort","Open the shipyard to compare costs","setMenuTab","frigate|shipyard","fleet") : "")+
           '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
@@ -23499,9 +23590,9 @@
             "</b><span>State</span><b>" +
             (paused ? "Paused" : titleOpen ? "Title" : "Playing") +
             "</b><span>Target</span><b>" +
-            esc(target?.name || "None") +
+            esc(fieldBodyName(target?.name || "None")) +
             "</b><span>Nearest</span><b>" +
-            esc(n.body?.name || "None") +
+            esc(fieldBodyName(n.body?.name || "None")) +
             "</b><span>Orbit</span><b>" +
             (s.orbitLocked ? esc(s.lockBody==="__FRIGATE__"?fieldVesselName(game.frigate.name):fieldBodyName(s.lockBody)) : "Free Flight") +
             "</b><span>Fuel</span><b>" +
@@ -24339,7 +24430,7 @@
   ],
   [
     "The Pioneer",
-    "Your mobile base unlocks after training. Build at First Anchorage. Crew, fleet, adventures, Vault and base upgrades are under Pioneer."
+    "Your mobile base unlocks after training. Open Command → Pioneer project. Crew, fleet, adventures, Vault and base upgrades are under Pioneer."
   ],
   [
     "Crossings and atlas",
@@ -24444,7 +24535,7 @@
           {
             group: "Gameplay",
             label: "Tutorial target exists",
-            pass: !!currentTarget(),
+            pass: !!currentTarget() || (game.system.isTutorial && [1,4].includes(game.missionStage)),
           },
           {
             group: "Gameplay",
@@ -24667,7 +24758,7 @@
   ],
   [
     "The Pioneer",
-    "Your mobile base unlocks after training. Build at First Anchorage. Crew, fleet, adventures, Vault and base upgrades are under Pioneer."
+    "Your mobile base unlocks after training. Open Command → Pioneer project. Crew, fleet, adventures, Vault and base upgrades are under Pioneer."
   ],
   [
     "Crossings and atlas",
@@ -24923,11 +25014,11 @@
           "</span><span>Speed</span><span>" +
           Math.hypot(s.vx, s.vy).toFixed(2) +
           "</span><span>Orbit</span><span>" +
-          (s.orbitLocked ? s.lockBody : "Free") +
+          (s.orbitLocked ? esc(s.lockBody==="__FRIGATE__"?"Pioneer":fieldBodyName(s.lockBody)) : "Free") +
           "</span><span>Target</span><span>" +
-          esc(target?.name || "None") +
+          esc(fieldBodyName(target?.name || "None")) +
           "</span><span>Nearest</span><span>" +
-          esc(n.body?.name || "None") +
+          esc(fieldBodyName(n.body?.name || "None")) +
           " " +
           Math.round(n.d || 0) +
           "</span><span>Menu</span><span>" +
@@ -24939,10 +25030,11 @@
           "Start a New Journey?",
           "This will replace your current local journey and begin again at First Anchorage. Continue?",
           () => {
-            deleteSave();
+            if (!journeyWritable(true)) return;
             onboardingDismissed = false;
             tutorialDismissed = true;
             initGame(false);
+            saveGame(true);
             closePause();
             closeMenu();
             titleMenuMode = false;
@@ -25209,22 +25301,28 @@
           ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
           const heading = betweenDisplayText(nba.title);
-          const hint = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub) : nba.sub);
+          const hint = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
           if (ui.objectivePillTitle.textContent !== heading) ui.objectivePillTitle.textContent = heading;
           if (ui.objectivePillSub.textContent !== hint) ui.objectivePillSub.textContent = hint;
         }
       }
-      function tutorialFlightHint(ship,stage,fallback=""){
+      function keyboardFlight() {
+        return window.matchMedia?.("(min-width: 901px)")?.matches || game.settings?.controls === "Off";
+      }
+      function flightInstructions(text) {
+        return keyboardFlight() ? text.replace(/hold thrust/gi,"hold W").replace(/THRUST while/g,"W while") : text;
+      }
+      function tutorialFlightHint(ship,stage,fallback="",keyboard=false){
         if(stage===0){
-          if(ship.orbitLocked&&ship.lockBody==="Earth")return orbitMomentum(ship.lockCharge)>=95?"RELEASE toward Redglass Shelf":"Hold THRUST to gain speed";
+          if(ship.orbitLocked&&ship.lockBody==="Earth")return orbitMomentum(ship.lockCharge)>=95?"RELEASE toward Redglass Shelf":keyboard?"Hold W to gain speed":"Hold THRUST to gain speed";
           if(ship.orbitLocked&&ship.lockBody==="Mars")return "Scan, then Claim";
           if(ship.orbitLocked)return "Release toward Redglass Shelf";
           return "Follow target • BRAKE, then LOCK";
         }
-        if(stage===1)return ship.orbitLocked&&ship.lockBody==="Earth"?"Menu → Vessel upgrades":"Return to First Anchorage • LOCK";
-        if(stage===2)return ship.orbitLocked&&ship.lockBody==="Mars"?"Menu → Vessel & designs":"Return to Redglass Shelf • LOCK";
+        if(stage===1)return "Command → Vessel & designs";
+        if(stage===2)return ship.orbitLocked&&ship.lockBody==="Mars"?"Command → Vessel & designs":"Return to Redglass Shelf • LOCK";
         if(stage===3)return "Approach Violet Furnace • Scan";
-        if(stage===4)return ship.orbitLocked&&ship.lockBody==="Earth"?"Menu → Pioneer project":"Return to First Anchorage";
+        if(stage===4)return "Command → Pioneer project";
         if(stage===5)return "Follow Pioneer • tap LOCK";
         if(stage===6)return "Docked? Tap Cross Outward";
         return fallback;
@@ -25403,12 +25501,13 @@
             show: true,
             tone: "travel",
           };
+        const scanRelevant = b => !game.system.isTutorial || game.missionStage !== 0 || b.name === "Mars";
         if (game.ship.orbitLocked && game.ship.lockBody) {
           const b=body(game.ship.lockBody);
           if(b&&b.type!=="star"){
             if(culturalHarbor(b)&&game.ship.fuel<game.ship.maxFuel*.94)return {label:"Refuel at "+b.name,run:refuel,show:true};
             if(b.civilization&&bodySurveyed(b)&&(civilizationProfile(b)?.stage<3||!culturalCommitment(b)?.complete))return {label:"Contact "+b.name,run:()=>openWorldDetails(b.name),show:true};
-            if(!b.discoveryRewardClaimed&&!game.captured.has(b.name)&&dist(game.ship,b)-visualRadius(b)<=230)return {label:"Scan "+b.name,run:()=>scanPlanet(b.name),show:true};
+            if(scanRelevant(b)&&!b.discoveryRewardClaimed&&!game.captured.has(b.name)&&dist(game.ship,b)-visualRadius(b)<=230)return {label:"Scan "+b.name,run:()=>scanPlanet(b.name),show:true};
             if(b.capturable&&!game.captured.has(b.name))return {label:"Capture "+b.name,run:capture,show:true};
             if(game.captured.has(b.name)&&game.ship.fuel<game.ship.maxFuel*.94)return {label:"Refuel",run:refuel,show:true};
           }
@@ -25420,7 +25519,7 @@
           return { label: "Enter Black Hole", run: enterBlackHole, show: true };
         const contact=nearestFrontierContact();
         if(contact&&contact.d<=100)return {label:(contact.contact.kind==="cosmic"?"Observe ":"Recover ")+contact.contact.name,run:recoverFrontierContact,show:true};
-        if(n.body)return {label:"Scan "+n.body.name,run:()=>scanPlanet(n.body.name),show:true};
+        if(n.body&&scanRelevant(n.body))return {label:"Scan "+n.body.name,run:()=>scanPlanet(n.body.name),show:true};
         if(fuelTarget.body&&game.ship.fuel<game.ship.maxFuel*.94)return {label:"Refuel",run:refuel,show:true};
         if (ev && !ev.event.mysteryScanned && ev.d < mysteryScanRadius())
           return {
@@ -25442,7 +25541,7 @@
         modalFreeze = true;
         onboardStep = i;
         ui.onboardTitle.textContent = betweenDisplayText(onboardingSteps[i][0]);
-        ui.onboardText.textContent = betweenDisplayText(onboardingSteps[i][1]);
+        ui.onboardText.textContent = betweenDisplayText(flightInstructions(onboardingSteps[i][1]));
         const intro=ui.onboardingOverlay.querySelector?.(".expedition-intro");
         if(intro?.dataset)intro.dataset.expeditionStep=String(i);
         ui.onboardProgress.style.width =
@@ -25480,7 +25579,7 @@
         paused = true;
         tutorialStep = i;
         ui.tutorialTitle.textContent = betweenDisplayText(tutorials[i][0]);
-        ui.tutorialText.textContent = betweenDisplayText(tutorials[i][1]);
+        ui.tutorialText.textContent = betweenDisplayText(flightInstructions(tutorials[i][1]));
         ui.nextTip.textContent =
           i >= tutorials.length - 1 ? "Start Flying" : "Next";
         ui.tutorialOverlay.classList.remove("closing");
@@ -32976,6 +33075,7 @@
       }
       addEventListener("resize", queueViewportResize);
       addEventListener("storage", (event) => {
+        if (hasActiveJourney && (event.key === SAVE_KEY || event.key === null)) journeyWritable();
         if (event.key === SAVE_KEY || event.key === SAVE_BACKUP_KEY || event.key === null)
           refreshTitleButtons();
       });
@@ -33055,6 +33155,7 @@
           return;
         }
         if (e.target?.closest?.("input, textarea, select, [contenteditable='true']") ||
+            ((k === " " || k === "enter") && e.target?.closest?.("button,summary")) ||
             !canResumePlay() || paused || modalFreeze) return;
         keys.add(k);
         if (
@@ -33182,6 +33283,7 @@
       }
       function startNew() {
         const begin = () => {
+          if (!journeyWritable(true)) return;
           saveDeletedUntilExplicitSave = false;
           initGame(false);
           document.body.classList.remove("pause-open");
@@ -33303,6 +33405,7 @@
           "Restart This Journey?",
           "Return to First Anchorage and begin again? This replaces your saved journey when the game next saves. Export a backup first if you want to keep it.",
           () => {
+            if (!journeyWritable(true)) return;
             initGame(false);
             modalFreeze = false;
             closePause();
@@ -33630,11 +33733,9 @@
           .then((registration) => {
             registration.addEventListener("updatefound", () => {
               const worker = registration.installing;
+              const updating = !!navigator.serviceWorker.controller;
               worker?.addEventListener("statechange", () => {
-                if (
-                  worker.state === "installed" &&
-                  navigator.serviceWorker.controller
-                )
+                if (updating && worker.state === "activated")
                   toast("A new Between the Nine build is ready. Reload to update.");
               });
             });
@@ -33656,6 +33757,65 @@
       registerNativeLifecycle();
       registerNativePurchaseUpdates();
       installBetweenPresentation();
+      function installDialogFocus() {
+        if (!window.MutationObserver || !document.body.children) return;
+        const panels = Array.from(document.querySelectorAll(".overlay, #menu"));
+        const background = new Map(), openers = new Map();
+        const preferred = { titleOverlay:"#loadBtn, #newGameBtn", pauseOverlay:"#pauseResumeBtn",
+          onboardingOverlay:"#nextOnboard", confirmOverlay:"#confirmCancel" };
+        let top = null;
+        const visible = node => node && !node.disabled && node.getClientRects().length;
+        const controls = () => Array.from(top.querySelectorAll(
+          'button, a[href], input, select, textarea, summary, [tabindex="0"]'
+        )).filter(node => node.tabIndex >= 0 && visible(node) && getComputedStyle(node).visibility !== "hidden");
+        function sync() {
+          const next = panels.filter(p => p.classList.contains(p.id === "menu" ? "open" : "show"))
+            .sort((a,b) => (parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0)).pop();
+          if (top === next) return;
+          const previous = top, focused = document.activeElement;
+          const restore = openers.get(previous);
+          if (previous && !previous.matches(".show,.open")) openers.delete(previous);
+          if (next && !openers.has(next)) openers.set(next, focused);
+          top = next;
+          for (const el of document.body.children) {
+            if (el.matches("script,style,link")) continue;
+            if (top && !el.contains(top) && !(top.id === "menu" && el.id === "menuScrim")) {
+              if (!background.has(el)) background.set(el,[el.inert,el.getAttribute("aria-hidden")]);
+              el.inert = true;
+            } else if (background.has(el)) {
+              const [inert, hidden] = background.get(el);
+              el.inert = inert;
+              if (hidden === null) el.removeAttribute("aria-hidden");
+              else el.setAttribute("aria-hidden",hidden);
+              background.delete(el);
+            }
+          }
+          let target = visible(restore) && !restore.closest("[inert]") ? restore : null;
+          if (top) {
+            top.setAttribute("role","dialog");
+            top.setAttribute("aria-modal","true");
+            if (!top.hasAttribute("aria-labelledby")) top.setAttribute("aria-label",
+              top.querySelector("h1,h2,h3")?.textContent || top.id.replace("Overlay",""));
+            top.tabIndex = -1;
+            if (!target || !top.contains(target)) target = controls().find(el =>
+              preferred[top.id] && el.matches(preferred[top.id])) || controls()[0] || top;
+          }
+          target?.focus({preventScroll:true});
+          for (const el of background.keys()) el.setAttribute("aria-hidden","true");
+        }
+        const observer = new MutationObserver(sync);
+        panels.forEach(panel => observer.observe(panel,{attributes:true,attributeFilter:["class"]}));
+        document.addEventListener("keydown", e => {
+          if (e.key !== "Tab" || !top) return;
+          const list = controls(), i = list.indexOf(document.activeElement);
+          if (i < 0 || (e.shiftKey ? i === 0 : i === list.length-1)) {
+            e.preventDefault();
+            (list[e.shiftKey ? list.length-1 : 0] || top).focus();
+          }
+        });
+        sync();
+      }
+      installDialogFocus();
       observeFlightControls();
       requestAnimationFrame(loop);
     </script>

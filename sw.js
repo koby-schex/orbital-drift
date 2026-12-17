@@ -1,6 +1,7 @@
-const CACHE_NAME = "orbital-drift-v0.26.0-between16";
+const CACHE_NAME = "orbital-drift-v0.26.0-between17";
 const CORE_ASSETS = [
   "./assets/threshold-vista.svg",
+  "./assets/threshold-cinematic-premium.svg",
   "./assets/between-shelves.svg",
   "./assets/between-fold.svg",
   "./assets/between-veil.svg",
@@ -21,7 +22,10 @@ self.addEventListener("install", (event) => {
   // Keep the previous version available if a required asset fails to download.
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      // An HTTP cache hit can otherwise install yesterday's shell under a new key.
+      .then((cache) => cache.addAll(CORE_ASSETS.map((path) =>
+        new Request(new URL(path, self.registration.scope), { cache: "reload" })
+      )))
       .then(() => self.skipWaiting()),
   );
 });
