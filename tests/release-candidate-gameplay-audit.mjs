@@ -66,6 +66,6 @@ assert.ok(importStart >= 0 && importEnd > importStart);
 const importCode = html.slice(importStart, importEnd);
 assert.match(importCode,/const previousDeletedState = saveDeletedUntilExplicitSave/);
 assert.match(importCode,/saveDeletedUntilExplicitSave = previousDeletedState/);
-assert.match(importCode,/localStorage\.setItem\(SAVE_KEY, JSON\.stringify\(data\)\)/);
+assert.match(importCode,/journeySlots\.setItem\(SAVE_KEY, JSON\.stringify\(data\)\)/);
 assert.match(html,/if \(!state\.retiredFamilies\.includes\(offer\.family\)\)/);
 console.log("Release candidate gameplay audit passed: crew, expeditions, partial progress, import rollback.");

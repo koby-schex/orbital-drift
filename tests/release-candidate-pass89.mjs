@@ -42,8 +42,8 @@ assert.notEqual(key,canvasResizeSignature(390,844,2,{...old,motion:"Reduced"}));
 
 for(const integration of [
  /const serialized = JSON\.stringify\(snapshot\)/,
- /if \(previousSnapshot\)\s+localStorage\.setItem\(SAVE_BACKUP_KEY, previousSnapshot\.raw\)/,
- /localStorage\.setItem\(SAVE_KEY, serialized\)/,
+ /if \(previousSnapshot\)\s+journeySlots\.setItem\(SAVE_BACKUP_KEY, previousSnapshot\.raw\)/,
+ /journeySlots\.setItem\(SAVE_KEY, serialized\)/,
  /selectValidRecoverySnapshot\(storedPrimary,storedBackup\)/,
  /const \{raw,data:d,recoveredBackup\} = selected/,
  /if\(saveGame\(false,true\)\)lastLifecycleSaveAt=backgroundAt/,

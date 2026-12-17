@@ -46,6 +46,12 @@ assert.deepEqual(h.data.saves[0],[false,true],"Background saves must be silent")
 assert.equal(h.keys.size,0,"Flight input must stop when app is backgrounded");
 h.callbacks.native({active:true});
 assert.equal(h.data.saves.length,1,"Foreground must not trigger a save");
+const unloading=harness();
+unloading.callbacks.pagehide({type:"pagehide"});
+unloading.callbacks.beforeunload({type:"beforeunload"});
+assert.equal(unloading.data.saves.length,0,"Unload must never start a new write");
+assert.match(html,/journeyDB\.transaction\("journey","readwrite"\)/);
+assert.match(html,/read\.result\?\.token !== expected/);
 const deleted=harness({deleted:true});
 deleted.suspendJourneyForBackground();
 assert.equal(deleted.data.saves.length,0,"Deleted slots must stay deleted during background");
@@ -57,6 +63,6 @@ assert.doesNotMatch(html,/toast\("Autosaved\."\)/,"Routine saves must never inte
 assert.doesNotMatch(html,/id="flightSaveStatus"|id="autosaveSelect"/);
 assert.match(html,/game\.settings\.autosaveIndicator = "Off"/);
 assert.match(html,/let current, backup, wrotePrimary = false, wroteBackup = false/);
-assert.match(html,/if \(wrotePrimary\) \{[\s\S]*?localStorage\.setItem\(SAVE_KEY, current\)/);
-assert.match(html,/if \(wroteBackup\) \{[\s\S]*?localStorage\.setItem\(SAVE_BACKUP_KEY, backup\)/);
+assert.match(html,/if \(wrotePrimary\) \{[\s\S]*?journeySlots\.setItem\(SAVE_KEY, current\)/);
+assert.match(html,/if \(wroteBackup\) \{[\s\S]*?journeySlots\.setItem\(SAVE_BACKUP_KEY, backup\)/);
 console.log("iOS lifecycle passed: native suspend/resume, duplicate-save protection, no phantom/deleted saves, and import rollback checks.");

@@ -7059,7 +7059,7 @@
       const BETWEEN_UI_LABELS=Object.freeze({"Orbital Drift":"Between the Nine","Orbital Drift: Sol":"Between the Nine","ODF Pioneer":"Pioneer","Sol System":"First Reach","Sol":"First Reach","Worlds":"Formations","Planets":"Formations","World":"Formation","Planet":"Formation","Planet Codex":"Field Codex","System Atlas":"Crossing Atlas","System":"Reach","Frontier System":"Frontier Reach","Living System":"Living Reach","Cosmic Spirit":"Veil Presence","Parallel System":"Folded Reach","Jump":"Cross","Jump Outward":"Cross Outward","Begin Uncharted Jump":"Open Crossing","Return to Space":"Resume Flight","Capture":"Claim","Enter Black Hole":"Enter collapse gate","Scan World":"Scan formation","Unknown world":"Unknown formation","Living Systems":"Living events","Parallel Systems":"Folded reaches","Cosmic Spirit Systems":"Veil reaches","Star Atlas":"Crossing Atlas","Captured":"Claimed","Capturable":"Claimable","Capturing Planets":"Claiming Formations","Capture capacity":"Claim capacity","Black Hole":"Collapse Gate","Black Holes":"Collapse Gates","Helium-3":"Anchor Flux","Dark Matter":"Veil Residue","DarkMatter":"Veil Residue","Frigate":"Pioneer","Resources":"Cargo","World upgrades":"Formation upgrades","Planet Upgrades":"Formation upgrades","World status":"Formation status","Unknown World":"Unknown formation","Planet Class":"Formation class","Planetary Survey":"Formation survey","Factory Worlds":"Factory formations","Orbital Concord":"Concord","Captain Log":"Expedition Log","Pilot Manual":"Flight Manual","Starling designs":"Vessel designs","Ship & designs":"Vessel & designs","Ship upgrades":"Vessel upgrades","Ship Class":"Vessel class","Travel & atlas":"Crossings & atlas","Menu Home":"Command","CURRENT SYSTEM":"CURRENT REACH","Quantum Crystal":"Crystal","Protected homeworld":"Protected expedition anchorage","Gas Giant":"Pressure mass","Gas giant":"Pressure mass","Solar systems":"Crossing reaches"});
       function betweenDisplayText(value) {
         if(typeof value!=="string"||!value)return value;
-        value=value.replace(/Opposite Earth/g,"Inverted Anchorage")
+        value=value.replace(/collapsing (?:collapse gate|black hole)/gi,"Collapse Gate").replace(/Opposite Earth/g,"Inverted Anchorage")
           .replace("a non-returnable universe","a one-way Folded Reach within the Between");
         const trimmed=value.trim(),exact=Object.prototype.hasOwnProperty.call(BETWEEN_BODY_LABELS,trimmed)?BETWEEN_BODY_LABELS[trimmed]:Object.prototype.hasOwnProperty.call(BETWEEN_UI_LABELS,trimmed)?BETWEEN_UI_LABELS[trimmed]:null;
         if(exact)return value.replace(trimmed,exact);
@@ -13483,10 +13483,109 @@
       }
       // END PASS 89 RELEASE RELIABILITY
 
-      // A storage event is only a notification. Never adopt a revision until
-      // this tab has actually loaded it or successfully written it.
-      let journeyBase, conflictReported = false;
-      try { journeyBase = localStorage.getItem(SAVE_KEY); } catch {}
+      // One IndexedDB row is the authority for both slots. Old clients can
+      // still write their v12 keys, but migration only reads them once.
+      let journeyBase, conflictReported = false, journeyDB, journeyToken;
+      let pendingWrites = 0, storageReady = false;
+      const stagedSlots = new Map();
+      let journeySlots = {
+        getItem: key => stagedSlots.get(key) ?? null,
+        setItem: (key,value) => stagedSlots.set(key,value),
+        removeItem: key => stagedSlots.delete(key)
+      };
+      const changeKey = SAVE_KEY + "-changed";
+      function blockJourney(message) {
+        storageReady = false;
+        conflictReported = true;
+        lastSaveMessage = message;
+        updateSaveStatus();
+        toast(message);
+        if (titleOpen) {
+          $("titleJourney").hidden = false;
+          $("titleJourney").textContent = message;
+        }
+      }
+      function initializeJourneyStorage() {
+        $("newGameBtn").disabled = true;
+        const unavailable = () => blockJourney("Save storage unavailable. Reload before playing.");
+        try {
+          const request = indexedDB.open("between-the-nine-journey",1);
+          request.onupgradeneeded = () => request.result.createObjectStore("journey");
+          request.onerror = request.onblocked = unavailable;
+          request.onsuccess = () => {
+            journeyDB = request.result;
+            journeyDB.onversionchange = () => { journeyDB.close(); unavailable(); };
+            const tx = journeyDB.transaction("journey","readwrite");
+            const store = tx.objectStore("journey"), read = store.get("slots");
+            let row;
+            tx.onabort = unavailable;
+            read.onsuccess = () => {
+              row = read.result;
+              if (row === undefined) {
+                row = {token:newRevision(),primary:localStorage.getItem(SAVE_KEY),
+                  backup:localStorage.getItem(SAVE_BACKUP_KEY)};
+                store.add(row,"slots");
+              }
+              if (!row?.token || !["primary","backup"].every(k =>
+                row[k] === null || typeof row[k] === "string")) tx.abort();
+            };
+            tx.oncomplete = () => {
+              journeyToken = row.token;
+              journeySlots.setItem(SAVE_KEY,row.primary);
+              journeySlots.setItem(SAVE_BACKUP_KEY,row.backup);
+              journeyBase = row.primary;
+              storageReady = true;
+              $("newGameBtn").disabled = false;
+              refreshTitleButtons();
+              if (titleOpen && !ui.menu.classList.contains("open"))
+                ($("loadBtn").hidden ? $("newGameBtn") : $("loadBtn")).focus();
+            };
+          };
+        } catch { unavailable(); }
+      }
+      // Each queued checkpoint depends on the preceding token. A failed or
+      // killed writer cannot publish a partial pair or rebase a stale snapshot.
+      function commitSlots(done) {
+        const expected = journeyToken;
+        const row = {token:newRevision(),primary:journeySlots.getItem(SAVE_KEY),
+          backup:journeySlots.getItem(SAVE_BACKUP_KEY)};
+        let tx;
+        try {
+          tx = journeyDB.transaction("journey","readwrite");
+        } catch {
+          blockJourney("Storage closed. Export this session and reload.");
+          return;
+        }
+        const store = tx.objectStore("journey"), read = store.get("slots");
+        journeyToken = row.token;
+        pendingWrites++;
+        let stale = false;
+        read.onsuccess = () => {
+          if (read.result?.token !== expected) {
+            stale = true;
+            tx.abort();
+            return;
+          }
+          store.put(row,"slots");
+        };
+        tx.onabort = () => {
+          pendingWrites--;
+          if (storageReady) blockJourney(stale
+            ? "Another tab changed this journey. Saving stopped. Reload to continue."
+            : "Save failed. Export this session and reload before continuing.");
+        };
+        tx.oncomplete = () => {
+          pendingWrites--;
+          try {
+            if (row.primary === null && row.backup === null) {
+              localStorage.removeItem(SAVE_KEY);
+              localStorage.removeItem(SAVE_BACKUP_KEY);
+            }
+            localStorage.setItem(changeKey,row.token);
+          } catch {}
+          done();
+        };
+      }
       function newRevision() {
         return globalThis.crypto?.randomUUID?.() || Date.now()+"-"+Math.random();
       }
@@ -13497,7 +13596,11 @@
         conflictReported = false;
       }
       function journeyWritable(manual = false) {
-        if (localStorage.getItem(SAVE_KEY) === journeyBase) return true;
+        if (!storageReady) {
+          if (manual) toast(lastSaveMessage || "Waiting for storage.");
+          return false;
+        }
+        if (journeySlots.getItem(SAVE_KEY) === journeyBase) return true;
         lastAutosave = Date.now();
         lastSaveMessage = "Save changed in another tab. Saving stopped. Reload before continuing.";
         if (manual || !conflictReported) toast(lastSaveMessage);
@@ -13517,38 +13620,42 @@
           const snapshot = saveState();
           snapshot.revision = newRevision();
           const serialized = JSON.stringify(snapshot);
-          // An optional backup write must not block a new primary save if
-          // storage is near quota. Retain an older valid backup if it fails.
+          // Stage only a valid predecessor. The database commits both slots
+          // together, so a quota failure cannot consume the recovery copy.
           try {
             if (!journeyWritable(manual)) return false;
-            const previous = localStorage.getItem(SAVE_KEY);
+            const previous = journeySlots.getItem(SAVE_KEY);
             const previousSnapshot = selectValidRecoverySnapshot(previous,null);
             if (previousSnapshot && previous !== journeyBase) return false;
             if (previousSnapshot)
-              localStorage.setItem(SAVE_BACKUP_KEY, previousSnapshot.raw);
+              journeySlots.setItem(SAVE_BACKUP_KEY, previousSnapshot.raw);
           } catch (backupError) {
             console.warn("Backup rotation unavailable",backupError);
           }
           if (!journeyWritable(manual)) return false;
-          localStorage.setItem(SAVE_KEY, serialized);
+          journeySlots.setItem(SAVE_KEY, serialized);
           acceptJourney(serialized);
           saveDeletedUntilExplicitSave = false;
           lastSaveMeta = snapshot.meta;
           saveFailureNotified = false;
-          lastSaveMessage =
-            (manual ? "Manual save" : "Autosave") +
-            " completed at " +
-            new Date().toLocaleTimeString();
-          if (manual) {
-            toast("Flight record saved.");
-            addActivity(
-              "save",
-              "Manual save completed",
-              game.system?.name || "Current sector",
-            );
-          }
+          lastSaveMessage = "Saving…";
           updateSaveStatus();
-          refreshTitleButtons(snapshot.meta);
+          commitSlots(() => {
+            lastSaveMessage =
+              (manual ? "Manual save" : "Autosave") +
+              " completed at " +
+              new Date().toLocaleTimeString();
+            if (manual) {
+              toast("Flight record saved.");
+              addActivity(
+                "save",
+                "Manual save completed",
+                game.system?.name || "Current sector",
+              );
+            }
+            updateSaveStatus();
+            refreshTitleButtons(snapshot.meta);
+          });
           return true;
         } catch (e) {
           console.error(e);
@@ -13568,6 +13675,10 @@
       }
       function loadGame(manual = false, supplied = null) {
         if (supplied) return restoreGame(manual, supplied);
+        if (!storageReady || pendingWrites) {
+          if (manual) toast(pendingWrites ? "Wait for saving to finish." : "Reload to access the latest save.");
+          return false;
+        }
         const previousReady = hasActiveJourney;
         const previous = previousReady ? saveState() : null;
         const loaded = restoreGame(manual);
@@ -13580,8 +13691,8 @@
       }
       function restoreGame(manual = false, supplied = null) {
         try {
-          const storedPrimary = supplied ? JSON.stringify(supplied) : localStorage.getItem(SAVE_KEY);
-          const storedBackup = supplied ? null : localStorage.getItem(SAVE_BACKUP_KEY);
+          const storedPrimary = supplied ? JSON.stringify(supplied) : journeySlots.getItem(SAVE_KEY);
+          const storedBackup = supplied ? null : journeySlots.getItem(SAVE_BACKUP_KEY);
           const selected = selectValidRecoverySnapshot(storedPrimary,storedBackup);
           if (!selected) {
             if (manual) toast(storedPrimary||storedBackup
@@ -13786,6 +13897,7 @@
           game.majorThreat = d.majorThreat && typeof d.majorThreat === "object"
             ? structuredClone(d.majorThreat)
             : null;
+          reconcileFinale();
           ensureSectorEventEncounter(game.sectorEvent);
           resetSystemVisualPhenomena();
           buildBackdrop();
@@ -13796,12 +13908,13 @@
           if (manual && !titleOpen) toast("Flight record restored.");
           if (!supplied) acceptJourney(storedPrimary);
           retireImpossibleRaid();
-          if (recoveredBackup) {
+          if (recoveredBackup && !supplied) {
             // A readable backup remains playable even if repairing the primary hits a quota error.
             try {
-              if (localStorage.getItem(SAVE_KEY) === storedPrimary) {
-                localStorage.setItem(SAVE_KEY, raw);
+              if (journeySlots.getItem(SAVE_KEY) === storedPrimary) {
+                journeySlots.setItem(SAVE_KEY, raw);
                 acceptJourney(raw);
+                commitSlots(() => {});
               }
             }
             catch(error) { console.warn("Primary save repair unavailable",error); }
@@ -13809,7 +13922,7 @@
             addActivity(
               "save",
               "Backup save restored",
-              "The damaged primary save was replaced with its last valid backup.",
+              "Flight resumed from the last valid backup.",
             );
           }
           hasActiveJourney = true;
@@ -13867,7 +13980,7 @@
       function getStoredSaveMeta() {
         for (const key of [SAVE_KEY, SAVE_BACKUP_KEY]) {
           try {
-            const raw = localStorage.getItem(key);
+            const raw = journeySlots.getItem(key);
             if (!raw) continue;
             const d = JSON.parse(raw);
             if (!validSavePayload(d)) continue;
@@ -13946,9 +14059,9 @@
         return normalizePioneerRecovery(value);
       }
       function exportSaveFile() {
-        if (!saveGame(false)) return;
+        if (!hasActiveJourney) return toast("Continue a journey before exporting.");
         try {
-          const payload = localStorage.getItem(SAVE_KEY),
+          const payload = JSON.stringify(saveState()),
             blob = new Blob([payload], { type: "application/json" }),
             url = URL.createObjectURL(blob),
             link = document.createElement("a");
@@ -13991,16 +14104,16 @@
               const previousDeletedState = saveDeletedUntilExplicitSave;
               let current, backup, wrotePrimary = false, wroteBackup = false;
               try {
-                current = localStorage.getItem(SAVE_KEY);
+                current = journeySlots.getItem(SAVE_KEY);
                 if (!journeyWritable(true) || current !== journeyBase) return;
                 data.revision = newRevision();
-                backup = localStorage.getItem(SAVE_BACKUP_KEY);
+                backup = journeySlots.getItem(SAVE_BACKUP_KEY);
                 if (!loadGame(false, data)) throw new Error("Imported journey could not be restored");
                 if (!journeyWritable(true)) throw new Error("Save changed during import");
                 if (current) {
                   try {
                     if (validSavePayload(JSON.parse(current))) {
-                      localStorage.setItem(SAVE_BACKUP_KEY, current);
+                      journeySlots.setItem(SAVE_BACKUP_KEY, current);
                       wroteBackup = true;
                     }
                   } catch (error) {
@@ -14008,12 +14121,13 @@
                   }
                 }
                 if (!journeyWritable(true)) throw new Error("Save changed during import");
-                localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+                journeySlots.setItem(SAVE_KEY, JSON.stringify(data));
                 wrotePrimary = true;
                 saveDeletedUntilExplicitSave = false;
                 lastSaveMeta = data.meta || saveMeta(data);
                 refreshTitleButtons();
                 acceptJourney(JSON.stringify(data));
+                commitSlots(() => toast("Save backup imported successfully."));
               } catch (error) {
                 if (previousState) loadGame(false, previousState);
                 else initGame(false, false);
@@ -14022,14 +14136,14 @@
                 // Roll back BOTH storage slots if any step after writing the
                 // imported primary save fails. The prior journey must survive.
                 try {
-                  if (localStorage.getItem(SAVE_KEY) !== (wrotePrimary ? JSON.stringify(data) : current)) throw new Error("Save changed during rollback");
+                  if (journeySlots.getItem(SAVE_KEY) !== (wrotePrimary ? JSON.stringify(data) : current)) throw new Error("Save changed during rollback");
                   if (wrotePrimary) {
-                    if (current === null) localStorage.removeItem(SAVE_KEY);
-                    else localStorage.setItem(SAVE_KEY, current);
+                    if (current === null) journeySlots.removeItem(SAVE_KEY);
+                    else journeySlots.setItem(SAVE_KEY, current);
                   }
                   if (wroteBackup) {
-                    if (backup === null) localStorage.removeItem(SAVE_BACKUP_KEY);
-                    else localStorage.setItem(SAVE_BACKUP_KEY, backup);
+                    if (backup === null) journeySlots.removeItem(SAVE_BACKUP_KEY);
+                    else journeySlots.setItem(SAVE_BACKUP_KEY, backup);
                   }
                 } catch (restoreError) { console.warn("Save rollback unavailable", restoreError); }
                 errorToast("Import failed. Your previous journey was restored where storage permits.");
@@ -14040,7 +14154,7 @@
               ui.titleOverlay.classList.remove("show");
               closeMenu();
               settleOverlayPause();
-              toast("Save backup imported successfully.");
+
             },
           );
           return true;
@@ -14054,19 +14168,17 @@
         // Manual Save or New Game is required to create a new slot afterwards.
         if (!journeyWritable(true)) return;
         saveDeletedUntilExplicitSave = true;
-        localStorage.removeItem(SAVE_KEY);
-        localStorage.removeItem(SAVE_BACKUP_KEY);
+        journeySlots.removeItem(SAVE_KEY);
+        journeySlots.removeItem(SAVE_BACKUP_KEY);
         acceptJourney(null);
         lastSaveMeta = null;
-        lastSaveMessage = "Save deleted. Autosave suspended until Manual Save or New Game.";
-        toast("Save deleted. Use Manual Save to keep this session.");
-        addActivity(
-          "save",
-          "Local save deleted",
-          "Save slot cleared from this device.",
-        );
-        updateSaveStatus();
-        refreshTitleButtons();
+        commitSlots(() => {
+          lastSaveMessage = "Save deleted. Autosave suspended until Manual Save or New Game.";
+          toast("Save deleted. Use Manual Save to keep this session.");
+          addActivity("save", "Local save deleted", "Save slot cleared from this device.");
+          updateSaveStatus();
+          refreshTitleButtons();
+        });
       }
       function autosave() {
         if (!conflictReported && Date.now() - lastAutosave > 15000) saveGame(false);
@@ -16626,7 +16738,7 @@
         if (!b.capturable)
           return errorToast(b.name + " is survey-only: " + b.hazard);
         if (game.captured.has(b.name))
-          return errorToast(b.name + " is already captured.");
+          return errorToast(fieldBodyName(b.name) + " is already claimed.");
         if (captureCapacityUsed() >= captureLimit()) return openChoice(b);
         finishCapture(b);
       }
@@ -17834,6 +17946,7 @@
         if (!offer) return toast("That expedition lead is no longer available.");
         state.active = {
           ...structuredClone(offer),
+          runId: newRevision(),
           status: "active",
           stageIndex: 0,
           leadCrewId: null,
@@ -17860,13 +17973,30 @@
         saveGame(false);
         renderMenu();
       }
+      function reconcileFinale() {
+        const active = expeditionState().active, threat = game.majorThreat;
+        const finale = currentExpeditionStage(active)?.type === "threat";
+        const legacy = active && !active.runId;
+        if (legacy) active.runId = newRevision();
+        if (threat?.source === "expedition") {
+          const matches = finale && threat.templateKey === active.threatKey &&
+            threat.status === "active" && (threat.runId === active.runId ||
+              (legacy && !threat.runId && !(threat.appearedAt < active.acceptedAt)));
+          if (matches) threat.runId = active.runId;
+          else game.majorThreat = null;
+        }
+        if (finale && !game.majorThreat) spawnMajorThreat(active.threatKey,"expedition");
+      }
       function archiveExpedition() {
         const state = expeditionState(), active = state.active;
         if (!active) return;
         confirmAction(
           "Archive This Expedition?",
-          "Its current progress will close permanently, and this lead will not be offered again.",
+          "This run’s progress will be lost. This adventure may return later as a new run.",
           () => {
+            if (expeditionState().active !== active) return;
+            if (game.majorThreat?.source === "expedition" && game.majorThreat.runId === active.runId)
+              game.majorThreat = null;
             state.history.unshift({ ...active, status: "archived", endedAt: Date.now() });
             state.history = state.history.slice(0, 80);
             state.active = null;
@@ -17889,6 +18019,9 @@
           active = state.active,
           stage = currentExpeditionStage(active);
         if (!active || !stage || stage.type !== type) return false;
+        if (type === "threat" && (game.majorThreat?.status !== "resolved" ||
+            game.majorThreat.source !== "expedition" || game.majorThreat.runId !== active.runId ||
+            game.majorThreat.templateKey !== active.threatKey)) return false;
         if (type === "jump" && active.systemsVisited.includes(game.system?.name)) {
           toast(active.name + ": this system is already charted for the current route.");
           return false;
@@ -17912,7 +18045,7 @@
         const next = currentExpeditionStage(active);
         addActivity("travel", active.name + " advanced", next.label);
         toast("Expedition advanced: " + next.label + ".");
-        if (next.type === "threat") spawnMajorThreat(active.threatKey, "expedition");
+        if (next.type === "threat") reconcileFinale();
         saveGame(false);
         return true;
       }
@@ -17929,7 +18062,7 @@
       function completeExpeditionArc() {
         const state = expeditionState(), active = state.active;
         if (!active) return false;
-        active.recap = game.majorThreat?.summary || "All expedition stages complete";
+        active.recap = game.majorThreat?.runId === active.runId && game.majorThreat?.summary || "All expedition stages complete";
         const multiplier = expeditionRewardMultiplier(active);
         active.bonus = ((multiplier-1)*100).toFixed(1)+"% from lead, fleet duty and Quartermaster";
         const reward = scaleReward(active.reward, multiplier),
@@ -17945,7 +18078,8 @@
         state.history.unshift({ ...structuredClone(active), status: "completed", endedAt: Date.now(), finalReward: reward });
         state.history = state.history.slice(0, 80);
         state.active = null;
-        game.majorThreat = null;
+        if (game.majorThreat?.source === "expedition" && game.majorThreat.runId === active.runId)
+          game.majorThreat = null;
         if (!game.retention.firstExpeditionCompleteAt)
           game.retention.firstExpeditionCompleteAt = Date.now();
         markMeaningfulMoment("expedition-complete");
@@ -18227,9 +18361,14 @@
       function spawnMajorThreat(key, source = "ambient") {
         const template = threatTemplate(key);
         if (!template || game.majorThreat?.status === "active") return game.majorThreat || null;
+        if (source === "expedition") {
+          const owner = expeditionState().active;
+          if (!owner?.runId || owner.threatKey !== key || currentExpeditionStage(owner)?.type !== "threat") return null;
+        }
         game.majorThreat = {
           id: "threat-" + key + "-" + Date.now(),
           templateKey: key,
+          runId: source === "expedition" ? expeditionState().active?.runId : null,
           name: template.name,
           rating: template.rating,
           color: template.color,
@@ -18280,6 +18419,11 @@
           template = threatTemplate(threat?.templateKey),
           strategy = template?.strategies.find((entry) => entry.key === strategyKey);
         if (!threat || threat.status !== "active" || !strategy) return toast("Threat response is unavailable.");
+        if (threat.source === "expedition") {
+          const owner = expeditionState().active;
+          if (!owner?.runId || owner.runId !== threat.runId || owner.threatKey !== threat.templateKey ||
+              currentExpeditionStage(owner)?.type !== "threat") return false;
+        }
         const { score, required, detail, retreatHull } = threatForecast(threat,strategy);
         if (score < required) {
           threat.setbacks++;
@@ -18292,7 +18436,8 @@
           return false;
         }
         threat.status = "resolved";
-        threat.summary = strategy.label+" · "+detail+" · Retreats "+(threat.setbacks || 0);
+        threat.cleanResolution = !threat.setbacks;
+        threat.summary = (threat.cleanResolution ? "Clean Resolution · " : "")+strategy.label+" · "+detail+" · Retreats "+(threat.setbacks || 0);
         threat.strategy = strategy.label;
         threat.resolvedAt = Date.now();
         worldEventState().history.unshift({ kind: "threat", ...structuredClone(threat) });
@@ -18350,7 +18495,8 @@
           required = threat.rating * 2.15;
         const detail = strategy.role+" +"+rolePower.toFixed(2)+" · Lead +"+leadBonus.toFixed(2)+
           " · Escorts +"+fleetBonus.toFixed(2)+" · Total "+score.toFixed(2)+" / "+required.toFixed(2);
-        const retreatHull = Math.max(12, Number(game.ship.hull || HULL_MAX) - Math.max(4, threat.rating * 2));
+        const hull = Number(game.ship.hull ?? HULL_MAX);
+        const retreatHull = Math.min(hull, Math.max(12, hull - Math.max(4, threat.rating * 2)));
         return { score, required, detail, retreatHull };
       }
       function systemMysteryProfile(system = game.system) {
@@ -20449,7 +20595,7 @@
           if (b.type === "star") return "Stars cannot be captured.";
           if (!b.capturable) return b.name + " is survey-only: " + b.hazard;
           if (game.captured.has(b.name))
-            return b.name + " is already captured.";
+            return fieldBodyName(b.name) + " is already claimed.";
           return "";
         }
         return "";
@@ -22651,7 +22797,7 @@
         return (
           card(
             "Open Expedition Board",
-            "Choose self-contained adventures whenever you want a new horizon. Completed and archived leads never return, keeping future expeditions distinct.",
+            "New adventures appear first. Later runs restart at the first objective. Supplies repeat, unique finds stay in your Vault.",
             '<div class="grid"><div class="chip"><b>Completed Adventures</b><br>' +
               state.completed +
               '</div><div class="chip"><b>Available Leads</b><br>' +
@@ -22673,7 +22819,7 @@
                             '<div class="expedition-card" style="--arcColor:' +
                             esc(offer.color) +
                             '"><b>' +
-                            esc(offer.name) +
+                            (state.retiredFamilies.includes(offer.family) ? "Replay · " : "First run · ") + esc(offer.name) +
                             "</b><p>" +
                             esc(offer.hook) +
                             '</p><span>Recommended lead: ' +
@@ -23475,7 +23621,7 @@
         const checks = [
           [
             "Save system working",
-            !!localStorage &&
+            storageReady &&
               typeof saveGame === "function" &&
               typeof loadGame === "function",
           ],
@@ -33075,21 +33221,29 @@
       }
       addEventListener("resize", queueViewportResize);
       addEventListener("storage", (event) => {
-        if (hasActiveJourney && (event.key === SAVE_KEY || event.key === null)) journeyWritable();
+        if (event.key === changeKey && storageReady && event.newValue !== journeyToken) {
+          // Notifications can be delayed. Verify against the durable token.
+          const read = journeyDB.transaction("journey").objectStore("journey").get("slots");
+          read.onsuccess = () => {
+            if (!pendingWrites && read.result?.token !== journeyToken)
+              blockJourney("Save changed in another tab. Reload to continue.");
+          };
+        }
         if (event.key === SAVE_KEY || event.key === SAVE_BACKUP_KEY || event.key === null)
           refreshTitleButtons();
       });
       let lastLifecycleSaveAt = 0;
-      function suspendJourneyForBackground() {
+      function suspendJourneyForBackground(event) {
         // Native lifecycle, pagehide and visibilitychange may arrive together.
-        // Save once, synchronously, and never resume movement in background.
+        // Checkpoint on visibility loss or native suspension, never on unload.
         loop.last = 0;
         keys.clear();
         endTouch();
         cleanControlButtons();
         if (hasActiveJourney && canResumePlay()) openPause();
+        const unloading = event?.type === "pagehide" || event?.type === "beforeunload";
         const backgroundAt=Date.now();
-        if (hasActiveJourney && !saveDeletedUntilExplicitSave &&
+        if (!unloading && hasActiveJourney && !saveDeletedUntilExplicitSave &&
             backgroundSaveDue(backgroundAt,lastLifecycleSaveAt)) {
           if(saveGame(false,true))lastLifecycleSaveAt=backgroundAt;
         }
@@ -33753,6 +33907,7 @@
       titleOpen = true;
       paused = true;
       if (DEV_BUILD) runTests();
+      initializeJourneyStorage();
       registerOfflineSupport();
       registerNativeLifecycle();
       registerNativePurchaseUpdates();
