@@ -13492,6 +13492,8 @@
       }
       function acceptJourney(raw) {
         journeyBase = raw;
+        // A load or import must not rotate its recovery copy on the first frame.
+        lastAutosave = Date.now();
         conflictReported = false;
       }
       function journeyWritable(manual = false) {
@@ -13533,7 +13535,6 @@
           saveDeletedUntilExplicitSave = false;
           lastSaveMeta = snapshot.meta;
           saveFailureNotified = false;
-          lastAutosave = Date.now();
           lastSaveMessage =
             (manual ? "Manual save" : "Autosave") +
             " completed at " +
@@ -33732,11 +33733,9 @@
           .then((registration) => {
             registration.addEventListener("updatefound", () => {
               const worker = registration.installing;
+              const updating = !!navigator.serviceWorker.controller;
               worker?.addEventListener("statechange", () => {
-                if (
-                  worker.state === "installed" &&
-                  navigator.serviceWorker.controller
-                )
+                if (updating && worker.state === "activated")
                   toast("A new Between the Nine build is ready. Reload to update.");
               });
             });

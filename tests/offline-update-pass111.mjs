@@ -7,8 +7,9 @@ const handlers=new Map();
 const cached=new Map();
 const deleted=[];
 let installResult="ok",skipCalls=0,writeFails=false, network=()=>new Response("online");
+let installed;
 const cache={
- addAll:async()=>{if(installResult==="fail")throw Error("asset unavailable");},
+ addAll:async requests=>{installed=requests;if(installResult==="fail")throw Error("asset unavailable");},
  match:async key=>cached.get(typeof key==="string"?key:key.url)?.clone(),
  put:async(key,value)=>{if(writeFails)throw Error("quota");cached.set(typeof key==="string"?key:key.url,value.clone());}
 };
@@ -19,7 +20,7 @@ const self={
  addEventListener:(type,fn)=>handlers.set(type,fn)
 };
 vm.runInNewContext(source,{
- self,URL,Response,caches:{
+ self,URL,Response,Request,caches:{
  open:async()=>cache,
  keys:async()=>["orbital-drift-v0.26.0-between13","unrelated-app-cache"],
  delete:async name=>{deleted.push(name);return true;}
@@ -37,6 +38,9 @@ assert.equal(skipCalls,0,"Failed shell install must not activate an incomplete w
 installResult="ok";
 await install();
 assert.equal(skipCalls,1);
+assert.ok(installed.every(req=>req.cache==="reload"),"Updates must bypass stale HTTP cache entries");
+for(const path of ["","index.html","assets/threshold-cinematic-premium.svg"])
+ assert.ok(installed.some(req=>req.url===self.registration.scope+path),path+" missing from offline install");
 let active;handlers.get("activate")({waitUntil:p=>active=p});await active;
 assert.deepEqual(deleted,["orbital-drift-v0.26.0-between13"]);
 
