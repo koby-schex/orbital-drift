@@ -1050,12 +1050,15 @@ assert.equal(localStorage.getItem(api.SAVE_BACKUP_KEY), protectedSave);
 // Failed Continue must not silently create a new journey.
 const quietConsole = context.console;
 context.console = {...console, error() {}};
+const importedPrimary = localStorage.getItem(api.SAVE_KEY);
 localStorage.setItem(api.SAVE_KEY, "{bad"); localStorage.removeItem(api.SAVE_BACKUP_KEY);
 api.continueGame();
 assert.equal(api.game.resources.Alloy, 123);
 assert.equal(localStorage.getItem(api.SAVE_KEY), "{bad");
 context.console = quietConsole;
-api.saveGame(false);
+assert.equal(api.saveGame(false), false, "A failed Continue cannot grant overwrite permission");
+localStorage.setItem(api.SAVE_KEY, importedPrimary);
+assert.equal(api.saveGame(false), true);
 
 api.dismissPanels();
 api.keys.add("w"); api.openPause();
@@ -1617,3 +1620,106 @@ navQA.openSection("system","data");assert.match(navQA.markup,/Export Backup/);as
 navQA.openSection("cosmetics","trail");assert.match(navQA.markup,/Starship Trail Designs/);
 navQA.closeMenu();assert.equal(navQA.visible,false);assert.equal(api.paused,false);
 console.log("Unified navigation: all menu pages, back history, home, scroll, focused settings and badge removal passed.");
+
+// Deep playtest regressions use the same storage and game code as the journey above.
+const review = vm.runInContext(`({ raidEligible, availableFieldContractTypes, raid, retireImpossibleRaid,
+  shipPurchasePreview, shipSubsystemCard, shipSubsystemDefs, upgradeShip, syncShipClassFromSystems,
+  defaultShipSystems, shipStats, fieldBodyName, tutorialFlightHint, currentTarget, renderFrigate,
+  markup:()=>ui.menuContent.innerHTML, buildCost, deleteSave, smartAction, body, optionalFieldRoute })`,context);
+api.initGame(false);
+api.dismissPanels();
+assert.equal(api.saveGame(true),true);
+const slots = () => [api.SAVE_KEY,api.SAVE_BACKUP_KEY].map(k=>localStorage.getItem(k));
+const stale = slots()[0];
+const newer = JSON.stringify({...JSON.parse(stale),revision:"other-tab"});
+localStorage.setItem(api.SAVE_KEY,newer);
+const protectedSlots = slots();
+for (const manual of [false,false,true]) {
+  assert.equal(api.saveGame(manual),false);
+  assert.deepEqual(slots(),protectedSlots);
+}
+review.deleteSave();
+assert.deepEqual(slots(),protectedSlots);
+await api.importSaveFile({size:stale.length,text:async()=>stale});
+api.acceptConfirm();
+assert.deepEqual(slots(),protectedSlots);
+assert.equal(api.loadGame(false),true);
+localStorage.removeItem(api.SAVE_KEY);
+localStorage.removeItem(api.SAVE_BACKUP_KEY);
+assert.equal(api.saveGame(false),false);
+assert.equal(api.saveGame(true),false);
+assert.deepEqual(slots(),[null,null]);
+localStorage.setItem(api.SAVE_KEY,newer);
+assert.equal(api.loadGame(false),true);
+assert.equal(api.saveGame(true),true);
+assert.notEqual(JSON.parse(slots()[0]).revision,"other-tab");
+
+const freeTarget = {type:"planet",name:"Drift",capturable:true};
+const ownedTarget = {...freeTarget,name:"Port",captured:true};
+const raidedTarget = {...freeTarget,memory:{raidRewardClaimed:true}};
+for (const [bodies,expected] of [[[ownedTarget],false],[[freeTarget],true],
+  [[ownedTarget,raidedTarget],false],[[{...freeTarget,civilization:{}}],false]]) {
+  assert.equal(review.availableFieldContractTypes({bodies}).has("raid"),expected);
+  assert.equal(bodies.some(b=>review.raidEligible(b)),expected);
+}
+assert.equal(review.availableFieldContractTypes({bodies:[freeTarget]},
+  {captured:new Set(["Drift"])}).has("raid"),false);
+const mars = review.body("Mars");
+assert.equal(review.raid(mars),false);
+assert.equal(review.fieldBodyName(mars.name),"Redglass Shelf");
+assert.equal(review.fieldBodyName("Opposite Earth"),"Inverted Anchorage");
+assert.match(review.tutorialFlightHint({orbitLocked:true,lockBody:"Earth",lockCharge:0},0,"",true),/Hold W/);
+assert.doesNotMatch(review.smartAction().label,/Scan Earth|Scan First Anchorage/);
+for (const stage of [1,4]) {
+  api.game.missionStage=stage;
+  assert.equal(review.currentTarget(),null);
+}
+for (const amount of [0,100000]) {
+  for (const k of Object.keys(review.buildCost())) api.game.resources[k]=amount;
+  review.renderFrigate();
+  assert.equal(review.markup().includes("First Anchorage construction reserve"),!amount);
+}
+for (const k of Object.keys(api.game.resources)) api.game.resources[k]=100000;
+for (const [total,cls] of [[4,"Pathfinder"],[9,"Comet Runner"],[15,"Starfarer"]]) {
+  api.game.shipSystems={...review.defaultShipSystems(),thrust:Math.min(6,total-1),
+    cargo:Math.min(6,Math.max(0,total-7)),handling:Math.max(0,total-13)};
+  review.syncShipClassFromSystems();
+  api.game.ship.fuel=1;
+  const plan=review.shipPurchasePreview("fuel");
+  const row=review.shipSubsystemCard("fuel",review.shipSubsystemDefs.fuel,true);
+  assert.ok(row.includes(cls) && row.includes(plan.fuel.toFixed(1)) && row.includes("Thrust"));
+  review.upgradeShip("fuel");
+  assert.equal(review.shipStats().name,cls);
+  assert.equal(api.game.ship.fuel,1+review.shipStats().maxFuel*.32);
+  assert.deepEqual(review.shipStats(),plan.after);
+  api.dismissPanels();
+}
+for (const k of Object.keys(review.shipSubsystemDefs)) api.game.shipSystems[k]=6;
+for (const [k,def] of Object.entries(review.shipSubsystemDefs)) {
+  const row=review.shipSubsystemCard(k,def,true);
+  assert.match(row,/Maxed/);
+  assert.doesNotMatch(row,/→|NaN|undefined|refill/);
+}
+api.game.contracts=[{type:"raid",complete:false},{type:"raid",complete:true}];
+for (const b of api.game.system.bodies) b.captured=true;
+review.retireImpossibleRaid();
+assert.equal(api.game.contracts.length,1);
+assert.equal(api.game.contracts[0].complete,true);
+console.log("Deep playtest save, raid, guidance, reserve and promotion checks passed.");
+api.initGame(false);
+api.dismissPanels();
+const raidReach = api.prepareVaultTest(626262);
+const salvage = raidReach.bodies.find(b=>review.raidEligible(b,api.game.captured));
+assert.ok(salvage);
+assert.match(review.optionalFieldRoute(),/frigate\|shipyard/);
+api.game.contracts=[{type:"raid",title:"Salvage",reward:{Alloy:4},complete:false}];
+assert.equal(review.raid(salvage),false,"Must lock locally before collecting salvage");
+api.game.ship.lockBody=salvage.name;
+assert.equal(review.raid({...salvage}),false,"A detached body is not the local target");
+review.raid(salvage);
+assert.equal(api.game.contracts[0].complete,true);
+const afterSalvage=JSON.stringify(api.game.resources);
+assert.equal(review.raid(salvage),false);
+assert.equal(JSON.stringify(api.game.resources),afterSalvage);
+assert.equal(api.loadGame(false),true);
+assert.equal(review.raidEligible(review.body(salvage.name),api.game.captured),false);
