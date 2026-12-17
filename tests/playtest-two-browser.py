@@ -151,10 +151,56 @@ def run(browser, url):
     print("Passed save races, interruption, deletion, archive, retreat, ambient and replacement finale")
 
 
+def first_crossing(browser, url):
+    for width, height in [(320, 568), (390, 844)]:
+        page = browser.new_page(viewport=dict(width=width, height=height), has_touch=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        ready(page)
+        page.tap("#newGameBtn")
+        page.tap("#nextOnboard")
+        ev = page.evaluate
+        assert ev("game.ship.lockBody === 'Earth' && !!firstApproach()")
+        assert ev("""() => {
+          const target = {x:100,y:0,vx:2};
+          const ship = {x:0,y:0,vx:1,vy:0};
+          const away = approachVector(ship,target,null);
+          ship.vx = 5;
+          const toward = approachVector(ship,target,null);
+          return away.closing === -1 && !away.aligned && toward.closing === 3 && toward.aligned;
+        }""")
+        assert ev("""() => {
+          const {right} = menuLauncher.getBoundingClientRect();
+          return right <= pauseBtn.getBoundingClientRect().left;
+        }""")
+        ev("""lockShipToBody(body('Mars'));followShipCamera(200)""")
+        assert ev("!firstApproach()")
+        ev("""game.frigate.built=true;game.missionStage=6;placeShipAtFrigate();
+              jumpSystem();openMenu('hub')""")
+        page.get_by_text("Track this signal", exact=True).first.tap(timeout=4000)
+        assert ev("currentTarget().type === 'signal'")
+        ready(page)
+        page.reload()
+        ready(page)
+        ev("continueGame()")
+        assert ev("currentTarget()?.type === 'signal'")
+        ev("""game.ship.orbitLocked=false;game.ship.x=game.sectorEvent.x;
+              game.ship.y=game.sectorEvent.y;game.ship.vx=game.ship.vy=0;
+              smartAction().run()""")
+        assert ev("game.sectorEvent.mysteryScanned && smartAction().label === 'Respond'")
+        ev("smartAction().run()")
+        assert ev("document.body.classList.contains('encounter-open')")
+        assert not errors, errors
+        page.close()
+    print("Passed portrait first flight and tracking through reload, scan and response")
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=ROOT)) as server:
         Thread(target=server.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            first_crossing(browser, "http://127.0.0.1:%d/" % server.server_port)
             run(browser, "http://127.0.0.1:%d/" % server.server_port)
             browser.close()
