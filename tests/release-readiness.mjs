@@ -161,7 +161,7 @@ context.window = context;
 context.globalThis = context;
 vm.createContext(context);
 vm.runInContext(
-  `${script}\n;globalThis.__releaseApi={
+  `${script.replace("      initializeJourneyStorage();","      journeySlots = localStorage; storageReady = true; journeyBase = localStorage.getItem(SAVE_KEY); commitSlots = done => done();")}\n;globalThis.__releaseApi={
     get game(){return game}, get systems(){return systems},
     get currentSystemIndex(){return currentSystemIndex},
     get universeSeed(){return universeSeed},

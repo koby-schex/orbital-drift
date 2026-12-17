@@ -11,14 +11,14 @@ const template = {
   key: "finale-beast", rating: 3,
   strategies: [{ key: "science", label: "Calm the beast", role: "Xenologist" }],
 };
-function scenario({sourceKind, threatKey = "finale-beast", expedition = true, stageType = "threat"}) {
+function scenario({sourceKind, runId="current", threatKey = "finale-beast", expedition = true, stageType = "threat"}) {
   const active = expedition ? {
-    threatKey: "finale-beast", leadCrewId: null, stageIndex: 3,
+    runId: "current", threatKey: "finale-beast", leadCrewId: null, stageIndex: 3,
     stages: [{type: "jump"}, {type: "survey"}, {type: "event"}, {type: stageType, progress: 0, goal: 1}],
   } : null;
   const game = {
     majorThreat: {
-      templateKey: threatKey, source: sourceKind,
+      runId, templateKey: threatKey, source: sourceKind,
       name: "Encounter", rating: 3, status: "active",
       readiness: 50, setbacks: 0, strategies: template.strategies,
     },
@@ -73,3 +73,8 @@ assert.equal(noExpedition.effects.spawned.length, 0);
 assert.equal(noExpedition.game.majorThreat, null);
 
 console.log("Expedition finale matching passed: ambient obstruction, correct finale, unrelated threats and no active arc.");
+
+const staleReplay = scenario({sourceKind:"expedition",runId:"archived"});
+assert.equal(staleReplay.result,false);
+assert.equal(staleReplay.effects.progress,0);
+assert.equal(staleReplay.effects.history.length,0);
