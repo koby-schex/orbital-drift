@@ -444,7 +444,13 @@ assert.ok(livingEvent.reward && Object.keys(livingEvent.reward).length, "Living-
 api.game.majorThreat = null;
 const threat = api.spawnMajorThreat("thermal-burrower", "ambient");
 const hullBeforeRetreat = api.game.ship.hull;
+const threatPreview = api.majorThreatHtml();
+assert.match(threatPreview,/Lead .*Escorts .*Total/);
+assert.match(threatPreview,/Build an escort first/);
+assert.doesNotThrow(()=>api.prepareMajorThreat("unknown"));
 assert.equal(api.resolveMajorThreat("engineering"), false, "An unprepared major threat should force a safe retreat");
+assert.ok(threatPreview.includes("Hull after retreat "+api.game.ship.hull));
+assert.equal(threat.readiness,1.5);
 assert.ok(api.game.ship.hull < hullBeforeRetreat, "A retreat should carry a recoverable hull setback");
 api.game.fleet.ships = [{ id: "threat-screen", type: "scout", status: "idle" }];
 api.prepareMajorThreat("crew");

@@ -17949,7 +17949,7 @@
           game.retention.firstExpeditionCompleteAt = Date.now();
         markMeaningfulMoment("expedition-complete");
         generateExpeditionOffers(true);
-        addActivity("discovery", active.name + " completed", active.rewardText);
+        addActivity("discovery", active.name + " completed", fmt(reward));
         showMissionPanel("Expedition Complete: " + active.name, "The Pioneer closes this adventure and opens new leads whenever you are ready.", [
           ["Outcome", active.recap], ["Reward bonus", active.bonus],
           ["Themed Reward", fmt(reward)],
@@ -18279,11 +18279,11 @@
           template = threatTemplate(threat?.templateKey),
           strategy = template?.strategies.find((entry) => entry.key === strategyKey);
         if (!threat || threat.status !== "active" || !strategy) return toast("Threat response is unavailable.");
-        const { score, required, detail } = threatForecast(threat,strategy);
+        const { score, required, detail, retreatHull } = threatForecast(threat,strategy);
         if (score < required) {
           threat.setbacks++;
           threat.readiness += 1.5;
-          game.ship.hull = Math.max(12, Number(game.ship.hull || HULL_MAX) - Math.max(4, threat.rating * 2));
+          game.ship.hull = retreatHull;
           addActivity("warning", threat.name + " forced a retreat", "Readiness " + score.toFixed(1) + " / " + required.toFixed(1));
           toast("The response was underprepared. The Pioneer withdrew safely; readiness improved for another attempt.");
           saveGame(false);
@@ -18333,6 +18333,7 @@
           fleet: { cost: { Alloy: 15, Helium3: 8 }, value: 2 + Math.min(3, game.fleet?.ships?.length || 0), label: "Fleet screen", needsFleet: true },
           systems: { cost: { Titanium: 12, Plasma: 6 }, value: 3 + crewDutyPower("systems") * 0.35, label: "Pioneer fortification" },
         }, option = options[kind];
+        if (!Object.hasOwn(options,kind)) return null;
         const cost = scaleReward(
           option.cost,
           Math.max(0.72, 1 - crewRolePower("Chief Engineer") * 0.025),
@@ -18348,7 +18349,8 @@
           required = threat.rating * 2.15;
         const detail = strategy.role+" +"+rolePower.toFixed(2)+" · Lead +"+leadBonus.toFixed(2)+
           " · Escorts +"+fleetBonus.toFixed(2)+" · Total "+score.toFixed(2)+" / "+required.toFixed(2);
-        return { score, required, detail };
+        const retreatHull = Math.max(12, Number(game.ship.hull || HULL_MAX) - Math.max(4, threat.rating * 2));
+        return { score, required, detail, retreatHull };
       }
       function systemMysteryProfile(system = game.system) {
         const family = system?.specialType || system?.archetype?.key;
@@ -22105,8 +22107,8 @@
         if (tab === "planet") {
           html +=
             card(
-              "Develop a World",
-              "Improve your selected planet to increase its output and unlock more options.",
+              "Develop an outpost",
+              "Upgrade a claimed formation to increase production.",
             ) +
             (sel
               ? upgradeCardHtml(
@@ -22122,8 +22124,8 @@
                   "upgradePlanet",
                 )
               : card(
-                  "Planet Upgrade",
-                  "Select a planet from <b>Planets</b> first.",
+                  "Formation upgrades",
+                  "Choose a claimed formation in Explore first.",
                 )) +
             upgradeQuickSelectHtml();
         } else {
@@ -22309,7 +22311,7 @@
       function visualUpgradeNote(kind, current, next) {
         if (kind === "ship")
           return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> New hull modules, armor plating, engine glow, and advanced geometry will be added to the starship after this upgrade.</div>';
-        return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> Planet infrastructure visibly expands after upgrading. Captured worlds gain beacons, surface lights, satellites, orbital stations, and a factory ring at Level 4.</div>';
+        return '<div class="visual-upgrade-note"><b>Visual upgrade:</b> As your outpost grows, it gains beacons, surface lights, satellites, orbital stations, and a factory ring at Level 4.</div>';
       }
       function upgradeStatusChips(kind) {
         if (kind === "ship") {
@@ -22620,9 +22622,11 @@
             esc(stage?.label || "Return to the Pioneer") +
             '</div><div class="chip"><b>Crew Lead</b><br>' +
             esc(lead ? lead.name + " • Lv. " + lead.level : "Choose a specialist") +
-            '</div><div class="chip"><b>Final Reward</b><br>' +
-            esc(active.rewardText) +
+            '</div><div class="chip"><b>Projected reward</b><br>' +
+            esc(fmt(scaleReward(active.reward, expeditionRewardMultiplier(active)))) +
             "</div></div>" +
+            (game.majorThreat?.status === "active" ? routeRow("Review threat responses",
+              "Compare preparations, crew bonuses and retreat outcomes","setMenuTab","system|travel","route") : "") +
             expeditionStagesHtml(active) +
             '<div class="actions">' +
             crewState().members
@@ -22773,9 +22777,8 @@
                 '</div><p>+'+plan.value.toFixed(2)+" readiness · "+esc(missing?"Build an escort first":fmt(plan.cost))+"</p>";
             }).join("") +
             (template?.strategies || []).map(strategy => {
-              const {score,required,detail} = threatForecast(threat,strategy);
-              const outcome = score >= required ? "Ready" : "Retreat · Hull falls to "+
-                Math.max(12,Number(game.ship.hull || HULL_MAX)-Math.max(4,threat.rating*2))+" · +1.5 readiness";
+              const {score,required,detail,retreatHull} = threatForecast(threat,strategy);
+              const outcome = score >= required ? "Ready" : "Retreat · Hull after retreat "+retreatHull+" · +1.5 readiness";
               return '<p>'+esc(detail)+" · "+esc(outcome)+'</p><div class="actions">'+
                 btn(strategy.label,"resolveMajorThreat",strategy.key)+"</div>";
             }).join("") + "</div>",
@@ -22931,8 +22934,8 @@
           pioneerFirstStepsHtml()+
           (fleetFieldIntelligence({type:"exploration"})?'<details class="field-brief"><summary>Local research support active</summary><p>Completed field observations in this reach improve new exploration and anomaly fleet mission resources by 5%. Bonuses are fixed at launch and do not alter missions already underway.</p></details>':"")+
           (readyFleet ? routeRow("Collect fleet rewards",readyFleet+" ready","setMenuTab","frigate|missions","fleet") : "")+
-          (game.fleet.ships.length ? fleetStatusStripHtml() :
-            routeRow("Build your first escort","Open the shipyard to compare costs","setMenuTab","frigate|shipyard","fleet"))+
+          (game.fleet.ships.length ? fleetStatusStripHtml() : game.system.isTutorial ?
+            routeRow("Build your first escort","Open the shipyard to compare costs","setMenuTab","frigate|shipyard","fleet") : "")+
           '<div class="pioneer-deck-directory"><h4 class="directory-heading">Pioneer systems</h4>'+
           routeDirectory([["Adventures","Accept or review an expedition","setMenuTab","frigate|expeditions","route"],["Fleet",readyFleet?readyFleet+" mission rewards ready":"Manage escorts and deploy missions","setMenuTab","frigate|fleet","fleet"],["Crew","Recruit, train and assign specialists","setMenuTab","frigate|crew","crew"],["Vault","Archive specimens and exceptional research","setMenuTab","frigate|vault","vault"],["Base upgrades","Improve your mobile headquarters","setMenuTab","frigate|upgrades","pioneer"],["Appearance","Equip Pioneer and fleet designs","openSection","cosmetics","layers"]])+
           '</div>' +
