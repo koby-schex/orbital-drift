@@ -151,8 +151,55 @@ def run(browser, url):
     print("Passed save races, interruption, deletion, archive, retreat, ambient and replacement finale")
 
 
+def touch_recovery(browser, url, width, height):
+    """No save fixture or state changes. Touch controls only, timed by visible cues."""
+    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=True)
+    page.goto(url)
+    ready(page)
+    page.tap("#newGameBtn")
+    page.tap("#nextOnboard")
+    page.wait_for_selector("#orbitRelease.release-mode")
+    page.tap("#orbitRelease")
+    page.wait_for_function("ui.objectivePillTitle.textContent.includes('another pass')", timeout=60000)
+    page.tap("#objectivePill")
+    assert page.evaluate("game.ship.lockBody === 'Earth'")
+    session = page.context.new_cdp_session(page)
+    for attempt in range(3):
+        thrust = page.locator("#touchThrust").bounding_box()
+        release = page.locator("#orbitRelease").bounding_box()
+        session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[
+            dict(x=thrust["x"]+25, y=thrust["y"]+25)]))
+        page.wait_for_function("ui.orbitRelease.classList.contains('aligned')", timeout=60000)
+        session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
+        page.touchscreen.tap(release["x"]+25, release["y"]+25)
+        page.wait_for_function("""ui.objectivePillSub.textContent.includes('LOCK now') ||
+            ui.objectivePillTitle.textContent.includes('another pass')""", timeout=60000)
+        if page.is_visible("#orbitRelease.lock-mode"):
+            page.touchscreen.tap(release["x"]+25, release["y"]+25)
+            if page.evaluate("game.ship.lockBody === 'Mars'"):
+                break
+        page.wait_for_function("ui.objectivePillTitle.textContent.includes('another pass')", timeout=60000)
+        page.tap("#objectivePill")
+    assert page.evaluate("game.ship.lockBody === 'Mars'")
+    page.tap("#smartBtn")
+    page.wait_for_selector("#discoveryOverlay.show")
+    page.tap("#discoveryText")
+    for expanded in (False, True):
+        if expanded:
+            page.tap("#surveyDetails summary")
+        for selector in ("#discoveryCapture", "#surveyContinue"):
+            bounds = page.locator(selector).bounding_box()
+            assert bounds and bounds["y"] + bounds["height"] <= height, bounds
+        assert not page.is_visible("#toasts .toast")
+    page.tap("#discoveryCapture")
+    assert page.evaluate("game.captured.has('Mars')")
+    print("Touch recovery and first Claim passed at", width, "on retry", attempt+1)
+    page.close()
+
+
 def first_crossing(browser, url):
     for width, height in [(320, 568), (390, 844)]:
+        touch_recovery(browser, url, width, height)
         page = browser.new_page(viewport=dict(width=width, height=height), has_touch=True)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -176,6 +223,11 @@ def first_crossing(browser, url):
         }""")
         ev("""lockShipToBody(body('Mars'));followShipCamera(200)""")
         assert ev("!firstApproach()")
+        for landscape in (900, 901, 932, 1024):
+            page.set_viewport_size(dict(width=landscape, height=430))
+            assert page.is_visible("#touchThrust") and page.is_visible("#stick")
+            assert not ev("keyboardFlight()")
+        page.set_viewport_size(dict(width=width, height=height))
         ev("""game.frigate.built=true;game.missionStage=6;placeShipAtFrigate();
               jumpSystem();openMenu('hub')""")
         page.get_by_text("Track this signal", exact=True).first.tap(timeout=4000)
@@ -185,11 +237,25 @@ def first_crossing(browser, url):
         ready(page)
         ev("continueGame()")
         assert ev("currentTarget()?.type === 'signal'")
+        ev("placeShipAtFrigate();game.ship.fuel=game.ship.maxFuel/2")
+        assert ev("smartAction().label === 'Refuel at Pioneer'")
+        ev("game.ship.fuel=game.ship.maxFuel;openMenu('hub')")
+        assert ev("smartAction().label === 'Jump Outward'")
+        page.get_by_text("Untrack signal", exact=True).tap(timeout=4000)
+        assert ev("!manualTargetName")
+        page.get_by_text("Track this signal", exact=True).first.tap(timeout=4000)
         ev("""game.ship.orbitLocked=false;game.ship.x=game.sectorEvent.x;
               game.ship.y=game.sectorEvent.y;game.ship.vx=game.ship.vy=0;
               smartAction().run()""")
         assert ev("game.sectorEvent.mysteryScanned && smartAction().label === 'Respond'")
-        ev("smartAction().run()")
+        ev("""placeShipAtFrigate();
+             expeditionState().offers=[makeExpeditionOffer(expeditionTemplate("vanished-surveyors"),1)];
+             acceptExpedition(expeditionState().offers[0].id)""")
+        assert ev("commandLead().includes('Find a fresh signal') && currentExpeditionStage().progress===0")
+        ev("""game.ship.orbitLocked=false;game.ship.x=game.sectorEvent.x+190;
+              game.ship.y=game.sectorEvent.y;game.ship.vx=game.ship.vy=0""")
+        assert ev("smartAction().label !== 'Respond'")
+        ev("game.ship.x=game.sectorEvent.x;smartAction().run()")
         assert ev("document.body.classList.contains('encounter-open')")
         assert not errors, errors
         page.close()
