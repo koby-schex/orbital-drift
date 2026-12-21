@@ -2995,7 +2995,7 @@
       .section-focus-title .tag {
         flex: 0 0 auto;
       }
-      @media (max-width: 900px) {
+      @media (max-width: 900px) , (any-pointer: coarse) {
         .menu-nav {
           top: calc(44px + var(--safeTop));
           margin-left: -10px;
@@ -3550,7 +3550,7 @@
           padding: 8px 9px;
         }
       }
-      @media (max-width: 900px) {
+      @media (max-width: 900px) , (any-pointer: coarse) {
         .pause-dialog {
           width: 100vw;
           height: 100dvh;
@@ -3968,7 +3968,7 @@
       .mini-map:hover {
         transform: scale(1.015);
       }
-      @media (max-width: 900px) {
+      @media (max-width: 900px) , (any-pointer: coarse) {
         .menu {
           background: linear-gradient(
             180deg,
@@ -4857,7 +4857,7 @@
         from { opacity: 0; transform: translateY(8px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      @media (max-width: 900px) {
+      @media (max-width: 900px) , (any-pointer: coarse) {
         .menu { transform: translateY(26px) scale(.99); transform-origin: 50% 100%; }
         .menu.open { transform: translateY(0) scale(1); }
         .frigate-deck-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -5152,7 +5152,7 @@
       body.hud-collapsed .hud-toggle { min-width: 60px; }
       .pause-btn { min-width: 44px; min-height: 44px; }
       .menu-launcher { min-width: 72px; min-height: 44px; padding: 6px 10px; }
-      @media (max-width: 900px) {
+      @media (max-width: 900px) , (any-pointer: coarse) {
         .touch, .brake { bottom: calc(10px + var(--safeBottom)); }
         .orbit-release { bottom: calc(108px + var(--safeBottom)); }
         .brake { right: 112px; }
@@ -5568,7 +5568,7 @@
       @media (prefers-reduced-motion:reduce){.touch,.brake,.orbit-release,.objective-pill,.smart{transition:none!important}}
 
       /* PASS 49 — The Between: cohesive mobile command surfaces and safe flight controls */
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         .stick{bottom:calc(126px + var(--safeBottom));left:18px}
         body.joystick-large .stick{bottom:calc(126px + var(--safeBottom))}
         .fuel-hud{bottom:calc(12px + var(--safeBottom))!important;left:14px!important;width:min(140px,calc(100vw - 214px))!important;min-height:0!important;padding:8px 10px!important;border-radius:11px!important}
@@ -6107,7 +6107,7 @@
         #titleOverlay .title-version{font-size:8px!important;}
         #titleOverlay .title-sub{margin:3px auto 0!important;}
         #titleOverlay .title-panel-kicker{margin-bottom:6px!important;}
-        #titleOverlay .title-actions button{min-height:42px!important;padding:9px!important;}
+        #titleOverlay .title-actions button{min-height:44px!important;padding:9px!important;}
         #titleOverlay .title-actions.has-save #loadBtn,#titleOverlay .title-actions:not(.has-save) #newGameBtn{min-height:46px!important;}
       }
       @media(prefers-reduced-motion:reduce){
@@ -6162,7 +6162,7 @@
       /* END PASS 91 — CINEMATIC INSTRUMENT FINISH */
 
       /* BEGIN PASS 92 — COMPACT SAFE FLIGHT ZONES */
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         /* The fuel gauge remains below the joystick even at large control size. */
         .stick{bottom:calc(132px + var(--safeBottom))!important;}
         body.joystick-large .stick{bottom:calc(148px + var(--safeBottom))!important;}
@@ -6257,7 +6257,7 @@
       body.menu-open .menu,body.menu-section-open .menu{
         background:linear-gradient(180deg,#0a121a,#080e17)!important;
       }
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         button.touch{display:flex!important;}
         /* Full-width, native-feeling command sheet, not a floating desktop window. */
         .menu{
@@ -6298,7 +6298,7 @@
 
 
       /* BEGIN PASS 100 — MOBILE INSTRUMENT HIERARCHY */
-      @media (max-width:900px) {
+      @media (max-width:900px) , (any-pointer: coarse) {
         /* Keep the command view single-column and thumb-friendly. */
         .menu .content {min-width:0;overflow-wrap:break-word;}
         .menu .card,.menu .log,.menu .quest {
@@ -6344,7 +6344,7 @@
       .field-brief-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;}
       .field-brief-links button {min-width:0!important;min-height:44px!important;font-size:11px!important;padding:8px!important;}
       .pioneer-preview-fold {margin:8px 0 0;}
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         .dock {display:none!important;}
         .hud:not(.collapsed) {width:min(296px,calc(100vw - 100px))!important;max-height:32dvh;overflow-y:auto;}
         .hud .mission,.hud .tracker {display:none!important;}
@@ -6384,7 +6384,7 @@
       .menu-compact-detail[open] {border-color:rgba(216,190,142,.39);}
       .pioneer-status-strip {display:flex;gap:7px;flex-wrap:wrap;padding:3px 0 10px;}
       .pioneer-status-strip span {font-size:11px;color:#d9d2c4;padding:7px 9px;border-radius:9px;min-width:0;background:rgba(196,173,134,.07);border:1px solid rgba(196,173,134,.21);}
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         .menu {left:0!important;right:0!important;top:0!important;bottom:0!important;transform-origin:50% 50%!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border-left:0!important;border-right:0!important;padding:calc(9px + var(--safeTop)) 12px calc(18px + var(--safeBottom))!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;}
         .menu-head {top:calc(-9px - var(--safeTop))!important;margin:calc(-9px - var(--safeTop)) -12px 8px!important;padding:calc(9px + var(--safeTop)) 12px 9px!important;gap:7px!important;grid-template-columns:minmax(66px,auto) minmax(0,1fr) minmax(86px,auto)!important;}
         .menu-head h3 {font-size:15px!important;min-width:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -6443,7 +6443,7 @@
       .menu .actions button:focus-visible,.menu .game-action:focus-visible,.menu .nav-link:focus-visible{
         outline:2px solid #d6c9a8!important;outline-offset:2px!important;
       }
-      @media(max-width:900px){
+      @media(max-width:900px), (any-pointer: coarse) {
         .menu .card,.menu .field-brief,.menu .route-row{border-radius:9px!important;}
         .menu .actions button,.menu .game-action,.menu .nav-link{
           min-height:44px!important;max-width:100%;font-size:12px!important;line-height:1.25!important;
@@ -6492,7 +6492,7 @@
         .menu .command-launch .route-icon {display:none!important}
         .menu .command-launch .route-row {min-height:58px!important}
       }
-      @media(max-width:900px) {
+      @media(max-width:900px) , (any-pointer: coarse) {
         body.hud-collapsed .objective-pill.training #objectivePillSub {
           display:block!important;font-size:11px!important;color:#c0d6e5!important;
           white-space:normal!important;line-height:1.3!important;margin-top:3px;
@@ -6506,6 +6506,17 @@
         .menu:not(.reduced-motion) .command-launch .route-row {transition:background-color .12s,transform .12s}
         .menu:not(.reduced-motion) .command-launch .route-row:active {transform:scale(.98)}
       }
+      .evidence-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .approach-card > button + button {margin-top:8px}
+      body #objectivePill.guiding:not(.hidden) {display:flex!important;height:auto!important;max-height:none!important;width:min(228px,calc(100vw - 130px))!important}
+      body #objectivePill.guiding #objectivePillSub {display:block!important;white-space:normal!important;line-height:1.3!important;font-size:11px!important}
+      body:has(#discoveryOverlay.show) #toasts {visibility:hidden}
+      #discoveryOverlay .dialog {max-height:calc(100dvh - 32px - var(--safeTop) - var(--safeBottom))!important;overflow-y:auto;padding-bottom:0!important}
+      #surveyDetails summary {padding:14px 0;cursor:pointer;color:#ead3a6}
+      #discoveryOverlay .actions {display:flex!important;position:sticky;bottom:0;background:#0b1520;padding:10px 0 calc(10px + var(--safeBottom));gap:8px;z-index:5}
+      #discoveryOverlay .actions button {min-height:46px;white-space:normal;flex:1}
+      #discoveryCapture[hidden] {display:none!important}
+      #discoveryOverlay #discoveryArt {height:clamp(112px,28dvh,260px)!important;min-height:0!important}
       #menuLauncher {width:auto!important; min-height:44px!important; font-size:12px!important; padding:0 10px!important}
       #hudToggle {min-height:44px!important}
       #orbitRelease.aligned {outline:2px solid #ffda91;outline-offset:3px;box-shadow:0 0 20px #f9bd5752}
@@ -6946,12 +6957,12 @@
           <div class="discovery-satellite"></div>
           <div class="discovery-classification" id="discoveryClassification">Uncatalogued world</div>
         </div>
-        <div class="grid" id="discoveryStats"></div>
+        <details id="surveyDetails"><summary>Survey details</summary><div class="grid" id="discoveryStats"></div></details>
         <div class="actions">
-          <button id="discoveryCapture" type="button" hidden>Capture World</button
-          >
+          <button id="discoveryCapture" type="button" hidden>Claim formation</button>
+          <button id="surveyContinue" type="button">Continue</button>
         </div>
-        <span class="tap-dismiss-note">Tap anywhere outside a control to return</span>
+
       </div>
     </div>
     <div class="overlay" id="choiceOverlay">
@@ -8582,7 +8593,7 @@
       const resourceInfo = {
           Alloy: "Alloy",
           Helium3: "Helium-3",
-          Crystal: "Quantum Crystal",
+          Crystal: "Crystal",
           BioGel: "BioGel",
           DarkMatter: "Dark Matter",
           Titanium: "Titanium",
@@ -11553,6 +11564,10 @@
       }
       function toast(m) {
         m=typeof betweenDisplayText==="function"?betweenDisplayText(m):m;
+        if (typeof activeDiscoveryBody!=="undefined" && activeDiscoveryBody) {
+          ui.toasts.pendingSurvey=m;
+          return;
+        }
         if (ui.toasts.firstChild?.textContent === m) return;
         while (ui.toasts.children.length) ui.toasts.removeChild(ui.toasts.lastChild);
         const e = document.createElement("div");
@@ -16372,6 +16387,12 @@
           lockCharge: 0,
         });
         if (b.type !== "frigate") selectedPlanetName = b.name;
+        if (game.system.isTutorial && name==="Mars" && game.missionStage===0 && !s.firstShelfLock) {
+          s.firstShelfLock=true;
+          addActivity("flight","First Redglass lock","Reached orbit");
+        }
+        s.retryAvailable=false;
+        s.inTrainingWindow=false;
         startEcho("orbit", b.type === "frigate" ? "Frigate" : b.name);
         playSound("lock");
         vibrate("lock");
@@ -16379,7 +16400,7 @@
           "Orbit locked around " +
             (b.type === "frigate"
               ? game.frigate.name || "ODF Pioneer"
-              : b.name) +
+              : fieldBodyName(b.name)) +
             ".",
         );
         if (
@@ -16390,7 +16411,7 @@
           game.missionStage = 6;
           showMissionPanel(
             "Pioneer Rendezvous Complete!",
-            "The jump drive is synchronized. Continue, then use the green Jump Outward action while you remain in frigate orbit.",
+            "Refuel if prompted, then tap Cross Outward while docked at the Pioneer.",
             [
               ["Orbit", "ODF Pioneer locked"],
               ["Travel", "Jump drive ready"],
@@ -16698,6 +16719,8 @@
         if (!b || b.type === "star") return toast("No surveyable formation is in scanner range.");
         const range = dist(game.ship, b) - visualRadius(b);
         if (range > 230) return toast("Move within 230 km of " + fieldBodyName(b.name) + " to complete a survey scan.");
+        // Queue contract and achievement messages generated by the scan itself.
+        if (game.system.isTutorial) activeDiscoveryBody=b;
         const wasDetected = b.discovered || game.discovered.has(b.name);
         b.discovered = true;
         game.discovered.add(b.name);
@@ -16959,6 +16982,7 @@
           ...defaultShipSystems(),
           ...(game.shipSystems || {}),
         };
+        const trainingResult = game.missionStage === 1 ? subsystemPreview(key) : null;
         const plan = shipPurchasePreview(key), beforeStats = plan.before,
           beforeClass = game.upgradeLevel, lvl = game.shipSystems[key] || 0;
         if (lvl >= def.max) return toast(def.name + " is maxed.");
@@ -17001,7 +17025,7 @@
             classMsg +
             (rewardMsg ? " • Reward " + rewardMsg : ""),
         );
-        showUpgradePanel(
+        if (game.missionStage !== 1) showUpgradePanel(
           promo.advanced ? "Class Promotion!" : "Subsystem Upgraded!",
           def.name + " improved. " + def.identity + classMsg,
           [
@@ -17035,7 +17059,7 @@
             "First Subsystem Upgrade Installed!",
             "Your ship is stronger and partially refueled. Continue improving subsystems to unlock new hull classes.",
             [
-              ["System", def.name],
+              [def.name, trainingResult],
               ["Level", lvl + " → " + (lvl + 1)],
               ["Next", "Develop Redglass Shelf"],
             ],
@@ -17099,9 +17123,9 @@
             "/min" +
             factoryMsg,
         );
-        showUpgradePanel(
+        if (!(b.name === "Mars" && game.missionStage < 3)) showUpgradePanel(
           fieldBodyName(b.name) + " developed",
-          "Planet development improved.",
+          "Outpost production improved.",
           [
             ["Level", oldLevel + " → " + b.level],
             ["Production", oldRate + "/min → " + newRate + "/min"],
@@ -20298,6 +20322,15 @@
           : null;
       }
       function openObjectiveAction() {
+        if (manualTargetName==="@signal") return openMenu("hub");
+        if (firstApproach()?.retry) {
+          lockShipToBody(body("Earth"));
+          game.ship.trail=[];
+          game.ship.retryAvailable=false;
+          addActivity("flight","Another pass","Returned to First Anchorage");
+          followShipCamera(200);
+          return;
+        }
         openRecommendedMenu();
       }
       function feedbackPulse(kind = "action") {
@@ -21702,16 +21735,25 @@
         const contact = nearestSectorEvent(), last = state.history[0];
         const panel = (label,title,detail,action) =>
           '<section class="approach-card"><span class="screen-eyebrow">'+esc(label)+'</span><h3>'+
-          esc(title)+'</h3><p>'+esc(detail)+'</p>'+action+'</section>';
+          esc(title)+'</h3><p>'+esc(detail)+'</p>'+action+
+          (manualTargetName==="@signal" ? btn("Untrack signal","clearTarget") : "")+'</section>';
         if (game.ship.fuel <= .5 && !game.ship.orbitLocked)
           return panel("Fuel depleted","Recover your ship",game.frigate.built ? "Resume flight and call the Pioneer." : "Resume flight and use Recover Ship.",btn("Resume flight","closeMenuAction"));
         if (arc && step) {
           let action = btn("Review adventure","setMenuTab","frigate|expeditions");
-          if (step.type === "signal" && contact && !contact.event.mysteryScanned) action = signalAction();
+          if (step.type === "signal") {
+            if (!contact || contact.event.mysteryScanned)
+              return panel(arc.name,"Find a fresh signal","This Reach is already decoded. Cross outward to decode a new beacon.",btn("Choose crossing","openFieldNote","crossing-atlas"));
+            action = signalAction();
+          }
           if (step.type === "threat") action = btn("Review responses","openFieldNote","response-panel");
-          if (step.type === "fleet") action = btn("Fleet missions","setMenuTab","frigate|missions");
+          if (step.type === "fleet") {
+            action = btn("Send a fleet","setMenuTab","frigate|missions");
+            if (arc.themeKey === "vanished-surveyors")
+              action = '<div class="evidence-actions">'+btn("Survey a formation","openSection","planets")+action+'</div>';
+          }
           if (step.type === "jump") action = btn("Choose crossing","openFieldNote","crossing-atlas");
-          return panel("Active adventure · "+arc.name,step.label,arc.evidence || arc.hook,action);
+          return panel("Active adventure · "+arc.name,step.label+" · "+step.progress+"/"+step.goal,arc.evidence || arc.hook,action);
         }
         if (last?.status === "completed" && last.endedAt && !last.reviewed)
           return panel("Expedition complete",last.name,last.finding || last.recap,
@@ -25471,6 +25513,8 @@
             controlsVisible &&
             (game.ship?.orbitLocked || canOrbitLock(nLock.body))
           );
+        const approach = firstApproach();
+        recordTrainingPass(s,approach);
         if (ui.orbitRelease) {
           ui.orbitRelease.classList.toggle("show", canShowOrbit);
           ui.orbitRelease.classList.toggle(
@@ -25482,7 +25526,7 @@
             canShowOrbit && !!game.ship?.orbitLocked,
           );
           const charge = Math.round(orbitMomentum(s.lockCharge));
-          const aligned = !!firstApproach()?.ready;
+          const aligned = !!approach?.ready;
           ui.orbitRelease.classList.toggle("aligned",aligned);
           ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE" : "LOCK";
           ui.orbitRelease.style.setProperty("--orbit-charge",charge+"%");
@@ -25492,7 +25536,7 @@
             ? fieldVesselName(game.frigate.name)
             : nLock.body ? fieldBodyName(nLock.body.name) : null;
           ui.orbitRelease.setAttribute("aria-label", game.ship?.orbitLocked
-            ? "Release orbit and slingshot, "+charge+" percent momentum"
+            ? (approach ? aligned ? "Aligned, release now" : "Wait for gold alignment, hold thrust" : "Release orbit and slingshot")+", "+charge+" percent momentum"
             : lockName ? "Lock orbit around " + lockName : "Lock orbit");
           ui.orbitRelease.title = game.ship?.orbitLocked
             ? "Release orbit"
@@ -25579,8 +25623,13 @@
           const contextual = tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
           ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
-          const heading = betweenDisplayText(nba.title);
-          const hint = firstApproach()?.hint || betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
+          const signal = manualTargetName==="@signal" && nearestSectorEvent();
+          const heading = approach?.retry ? "Tap to line up another pass" : signal ? (signal.event.mysteryScanned ? signal.event.name : "Unknown signal") : betweenDisplayText(nba.title);
+          ui.objectivePill.classList.toggle("guiding",!!signal || tutor);
+          const hint = signal ? Math.ceil(signal.d)+" km · "+(signal.event.mysteryScanned ?
+            (signal.d<=115 ? "Respond" : "Close to 115 km · Brake") : "Scan within "+Math.round(mysteryScanRadius())+" km") :
+            tutor && game.missionStage===6 && orbitingFrigate() && action.label==="Refuel at Pioneer" ? "Refuel, then Cross Outward" :
+            approach?.hint || betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
           if (ui.objectivePillTitle.textContent !== heading) ui.objectivePillTitle.textContent = heading;
           if (ui.objectivePillSub.textContent !== hint) ui.objectivePillSub.textContent = hint;
         }
@@ -25600,23 +25649,35 @@
         return {angle:Math.atan2(vy,vx),closing,aligned,distance};
       }
       function firstApproach() {
-        if (!game.system?.isTutorial || game.missionStage !== 0 ||
+        if (!game.system?.isTutorial || ![0,3,5].includes(game.missionStage) ||
             game.settings?.tutorialTips === "Off" || pioneerRescue) return null;
-        const ship=game.ship, target=body("Mars");
-        if (!target || (ship.orbitLocked && ship.lockBody!=="Earth")) return null;
+        const ship=game.ship, stage=game.missionStage;
+        const target=stage===5 ? frigatePosition() : body(stage===3 ? "Venus" : "Mars");
+        if (!target || (ship.orbitLocked && (stage===5 ? orbitingFrigate() : ship.lockBody===target.name))) return null;
         const course=approachVector(ship,target,ship.orbitLocked ? orbitAnchor() : null);
-        const edge=course.distance-visualRadius(target);
+        const radius=stage===5 ? target.radius || 42 : visualRadius(target);
+        const edge=course.distance-radius;
+        const range=stage===3 ? 230 : Math.min((target.gravityWell || (stage===5 ? 170 : GRAVITY_MIN))+25,radius+170);
+        const remaining=Math.max(0,Math.ceil(edge-range));
         const ready=ship.orbitLocked && course.aligned && ship.lockCharge>=50;
         let hint;
         if (ship.orbitLocked) {
           hint=ready ? "Ready · RELEASE now" : ship.lockCharge<50 ?
             (keyboardFlight()?"Hold W":"Hold Thrust")+" · no fuel used" : "Wait for gold · then Release";
-        } else if (canOrbitLock(target)) hint="In range · LOCK now";
-        else if (course.closing < -.12) hint="Pulling away · turn, then thrust";
-        else if (course.closing < .12) hint="Point at Redglass · thrust";
-        else if (course.closing > 2 && edge < 220 + course.closing*29) hint="Closing fast · BRAKE";
-        else hint="Closing · blue shows drift";
-        return {...course,ready,hint};
+        } else if (stage===3 ? edge<=range : canOrbitLock(target)) hint=stage===3 ? "Scan now" : "In range · LOCK now";
+        else if (course.closing < -.12) hint="Pulling away · Brake → turn to gold → thrust";
+        else if (course.closing < .12) hint="Turn to gold → thrust";
+        else if (course.closing > 2 && remaining < 120 + course.closing*29) hint="Closing fast · BRAKE · "+remaining+" km";
+        else hint="Closing · "+remaining+" km to "+(stage===3 ? "scan" : "lock");
+        const retry = stage===0 && !ship.orbitLocked && (course.closing<-.12 || ship.retryAvailable) && course.closing<.12 && edge>range;
+        return {...course,ready,hint,retry};
+      }
+      function recordTrainingPass(ship,course) {
+        if (!course || game.missionStage!==0 || ship.orbitLocked) return;
+        const inside=canOrbitLock(body("Mars"));
+        if (ship.inTrainingWindow && !inside) addActivity("flight","Missed Redglass lock","Left lock range");
+        ship.retryAvailable=!!course.retry;
+        ship.inTrainingWindow=inside;
       }
       function drawApproachVector(ship,p) {
         const course=firstApproach();
@@ -25634,7 +25695,7 @@
         ctx.restore();
       }
       function keyboardFlight() {
-        return window.matchMedia?.("(min-width: 901px)")?.matches || game.settings?.controls === "Off";
+        return game.settings?.controls === "Off" || (!!window.matchMedia?.("(min-width: 901px)")?.matches && !window.matchMedia?.("(any-pointer: coarse)")?.matches);
       }
       function flightInstructions(text) {
         return keyboardFlight() ? text.replace(/hold thrust/gi,"hold W").replace(/THRUST while/g,"W while") : text;
@@ -25822,7 +25883,6 @@
             return {label:"Scan signal",run:scanSectorMystery,show:true};
           if (ev.event.mysteryScanned && ev.d <= 115)
             return {label:"Respond",run:completeSectorEvent,show:true};
-          if (orbitingFrigate()) return {label:"",run:noop,show:false};
         }
         if (orbitingFrigate() && game.ship.fuel < game.ship.maxFuel * 0.94)
           return { label: "Refuel at Pioneer", run: refuel, show: true };
@@ -25937,6 +25997,8 @@
       function showDiscovery(b, reward = null) {
         if (!b || b.type === "star") return;
         activeDiscoveryBody = b;
+        $("surveyDetails").open=false;
+        ui.discoveryOverlay.querySelector?.(".dialog")?.scrollTo?.(0,0);
         keys.clear();
         touch.active = false;
         const rar = rarityInfo(b),
@@ -25965,7 +26027,7 @@
         );
         if (ui.discoveryClassification)
           ui.discoveryClassification.textContent =
-            b.rarity + " • " + planetClass(b) + " • " + displayBiome(b);
+            b.rarity + " • " + planetClass(b);
         ui.discoveryStats.innerHTML =
           '<div class="chip ' +
           rarityClass(b) +
@@ -26006,6 +26068,9 @@
         hideOverlayWithTransition(ui.discoveryOverlay);
         activeDiscoveryBody = null;
         settleOverlayPause();
+        const message=ui.toasts.pendingSurvey;
+        ui.toasts.pendingSurvey=null;
+        if (message) toast(message);
       }
       function captureDiscoveryWorld() {
         const b = activeDiscoveryBody;
@@ -33863,10 +33928,10 @@
       ui.skipOnboard.onclick = () => dismissOnboarding(false);
       ui.confirmCancel.onclick = closeConfirm;
       ui.confirmOk.onclick = acceptConfirm;
+      $("surveyContinue").onclick = closeDiscoveryPanel;
       if (ui.discoveryCapture) ui.discoveryCapture.onclick = captureDiscoveryWorld;
       ui.discoveryOverlay.addEventListener("pointerdown", (event) => {
-        if (event.target.closest("button")) return;
-        closeDiscoveryPanel();
+        if (event.target === ui.discoveryOverlay) closeDiscoveryPanel();
       });
       ui.upgradeOverlay.addEventListener("pointerdown", (event) => {
         if (event.target.closest("button, input, select, a")) return;
