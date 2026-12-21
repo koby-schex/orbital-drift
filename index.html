@@ -6506,6 +6506,18 @@
         .menu:not(.reduced-motion) .command-launch .route-row {transition:background-color .12s,transform .12s}
         .menu:not(.reduced-motion) .command-launch .route-row:active {transform:scale(.98)}
       }
+      #menuLauncher {width:auto!important; min-height:44px!important; font-size:12px!important; padding:0 10px!important}
+      #hudToggle {min-height:44px!important}
+      #orbitRelease.aligned {outline:2px solid #ffda91;outline-offset:3px;box-shadow:0 0 20px #f9bd5752}
+      .approach-card {background:linear-gradient(116deg,#172936,#0c151e);border:1px solid #c5ad785e;border-radius:12px;padding:14px;margin:10px 0 14px}
+      .approach-card h3 {font-size:18px;line-height:1.22;color:#fff1cf;margin:6px 0}
+      .approach-card p {font-size:14px;line-height:1.45;color:#c4d5dd;margin:6px 0 12px}
+      .approach-card button {width:100%;min-height:44px}
+      .approach-card button + button {margin-top:7px}
+      .approach-card:focus,.vault-entry:focus {outline:2px solid #efcd89;outline-offset:-2px}
+      #onboardingOverlay .expedition-chapter,#onboardingOverlay .onboard-progress {display:none}
+      #onboardingOverlay .actions {display:flex;flex-wrap:wrap}
+      #onboardingOverlay .actions button {min-height:44px;flex:1 1 110px}
 </style>
   </head>
   <body>
@@ -6567,7 +6579,7 @@
     <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
       <div class="menu-head">
         <button class="menu-back" id="menuBack" type="button">Back</button>
-        <h3 id="menuTitle">Menu</h3>
+        <h3 id="menuTitle">Command</h3>
         <button id="menuClose" type="button">Close</button>
       </div>
       <nav class="menu-nav" id="menuNav" aria-label="Command sections"></nav>
@@ -6592,7 +6604,7 @@
       </span>
       <span class="chev">›</span>
     </button>
-    <button class="menu-launcher" id="menuLauncher" type="button">Menu</button>
+    <button class="menu-launcher" id="menuLauncher" type="button">Command</button>
     <div class="fuel-hud" id="fuelHud">
       <div class="fuel-top">
         <b>Fuel</b><strong id="fuelMiniText">100%</strong>
@@ -6908,7 +6920,7 @@
         </div>
         <div class="onboard-progress"><div id="onboardProgress"></div></div>
         <div class="actions">
-          <button id="skipOnboard" type="button">Skip briefing</button
+          <button id="skipOnboard" type="button">More guidance</button
           ><button id="nextOnboard" type="button">Continue</button>
         </div>
       </div>
@@ -9935,7 +9947,7 @@
         ],
         expeditionThemes = [
           { key: "starwhale-migration", family: "migration", name: "Migration of the Starwhales", hook: "A living convoy is crossing unstable territory, and something enormous is steering it away from home.", color: "#67e8f9", leadRole: "Xenologist", stages: [["jump",2,"Follow the migration wake"],["survey",1,"Survey a feeding world"],["event",1,"Protect the moving herd"],["threat",1,"Face the wounded matriarch"]], threat: "starwhale", reward: { BioGel: 42, Helium3: 38, DataCores: 14 }, vaultKey: "storm-ray", rewardText: "living-tissue cultures, migration fuel, and a protected Storm Ray specimen" },
-          { key: "vanished-surveyors", family: "rescue", name: "The Vanished Surveyors", hook: "Three survey crews disappeared after reporting the same impossible beacon from different systems.", color: "#fde68a", leadRole: "Navigator", stages: [["signal",1,"Decode the abandoned beacon"],["fleet",1,"Search with a fleet escort"],["jump",2,"Trace the final route"],["threat",1,"Break the hunter's ambush"]], threat: "void-leviathan", reward: { DataCores: 46, Alloy: 34, Titanium: 18 }, vaultKey: "cartographer-sarcophagus", rewardText: "recovered charts, rescue salvage, and the Cartographer Sarcophagus" },
+          { key: "vanished-surveyors", family: "rescue", name: "The Vanished Surveyors", hook: "Three survey crews disappeared after reporting the same impossible beacon from different systems.", color: "#fde68a", leadRole: "Navigator", stages: [["signal",1,"Decode the abandoned beacon"],["fleet",1,"Compare an escort report or a new survey"],["jump",2,"Trace the final route"],["threat",1,"Break the hunter's ambush"]], threat: "void-leviathan", reward: { DataCores: 46, Alloy: 34, Titanium: 18 }, vaultKey: "cartographer-sarcophagus", rewardText: "recovered charts, rescue salvage, and the Cartographer Sarcophagus" },
           { key: "glassmaker-ruins", family: "archaeology", name: "The Glassmaker Ruins", hook: "Planetary shards form a map only when observed from several unrelated suns.", color: "#c4b5fd", leadRole: "Xenologist", stages: [["survey",2,"Recover matching glass shards"],["signal",1,"Align the hidden coordinates"],["vault",1,"Secure a relic sample"],["threat",1,"Wake the ruin guardian"]], threat: "archive-custodian", reward: { Crystal: 55, DataCores: 34, Titanium: 16 }, vaultKey: "mnemonic-shard", rewardText: "prismatic research data and an intact Mnemonic Shard" },
           { key: "containment-breach", family: "containment", name: "Containment Breach", hook: "A derelict laboratory is empty, its specimen manifest is not, and the escape trail is fresh.", color: "#86efac", leadRole: "Xenologist", stages: [["vault",1,"Identify the escaped specimen"],["survey",1,"Find its new habitat"],["event",1,"Evacuate the threatened colony"],["threat",1,"Contain the adaptive creature"]], threat: "genesis-beast", reward: { BioGel: 58, Alloy: 24, DataCores: 20 }, vaultKey: "genesis-pod", rewardText: "xenobiology cultures and the stabilized Genesis Pod" },
           { key: "other-pioneer", family: "parallel", name: "The Other Pioneer", hook: "A frigate using your call sign is answering questions several minutes before you transmit them.", color: "#f472b6", leadRole: "Navigator", stages: [["jump",2,"Triangulate the duplicate wake"],["echo",1,"Record the counter-route"],["signal",1,"Separate the two transmissions"],["threat",1,"Close the mirrored breach"]], threat: "counter-pioneer", reward: { DarkMatter: 3, DataCores: 48, Crystal: 26 }, vaultKey: "inverted-astrolabe", rewardText: "parallel navigation data, Dark Matter, and the Inverted Astrolabe" },
@@ -10599,7 +10611,7 @@
       const onboardingSteps = [
   [
     "The assignment",
-    "A small expedition crossed into the Between near the Fractured Meridian. The crossing was possible; the return route was not. You are its pilot. Your purpose is simple: establish a safe passage, recover knowledge, and keep the expedition alive. You are not here to conquer the Nine Worlds."
+    "A small expedition crossed into the Between near the Fractured Meridian. We haven’t found a way back. Your first purpose as pilot is to reach Redglass Shelf and secure supplies for the Pioneer."
   ],
   [
     "Learn the vessel",
@@ -11050,6 +11062,10 @@
             ...base.reputation,
             ...(raw.reputation || {}),
           },
+          choir: Object.fromEntries([1,2,3].map(n => {
+            const key = "silent_choir_"+n;
+            return [key,raw.choir?.[key] || (Array.isArray(raw.decisions) && raw.decisions.find(d=>d?.key===key))];
+          }).filter(([,d]) => d?.choice)),
           decisions: Array.isArray(raw.decisions)
             ? raw.decisions.slice(0, 60)
             : [],
@@ -11065,6 +11081,7 @@
         const state = game.encounters || defaultEncounterState();
         return {
           reputation: { ...state.reputation },
+          choir: state.choir || {},
           decisions: (state.decisions || []).slice(0, 60),
           completed: [...(state.completed || new Set())],
           unlockedPerks: [...(state.unlockedPerks || new Set())],
@@ -11400,7 +11417,7 @@
             ((game.negotiationAnomaly || {}).progress || 0) > 0,
         ],
         [
-          "Return using the Star Atlas later",
+          "Return using the Crossing Atlas later",
           () =>
             game.visitedSectors.some((s) => s.index === 0) &&
             currentSystemIndex === 0 &&
@@ -11651,6 +11668,7 @@
       }
       function fieldObservation(b){
         if(!b)return "No observation recorded.";
+        if(b.name==="Mars")return "Light catches five steps of red glass. A dark seam runs through all five. We can trace it, but we don’t know what cut it.";
         const local=lore(b.name,b.resource,b.atmosphere,b.pattern),feature=b.frontierFeature?frontierFeatureDescription(b):"";
         return [anomalyDesc(b)||local,feature].filter(Boolean).join(" ");
       }
@@ -11814,7 +11832,7 @@
         return {
           key: "parallel",
           name: "Inverted Physics",
-          desc: "An unstable Folded Reach within the Between. Once you leave, this route cannot be retraced. Every world is Mythic, gravity bends strangely, rewards are powerful, and navigation feels unstable.",
+          desc: "An unstable Folded Reach within the Between. Once you leave, this route cannot be retraced. Every formation is Mythic, gravity bends strangely, rewards are powerful, and navigation feels unstable.",
           fuel: 1.18,
           production: 1.35,
           reward: 1.65,
@@ -11827,7 +11845,7 @@
         return {
           key: "parallel",
           name: "Parallel System",
-          desc: "A one-way alternate universe reached through an unstable black hole. After departure, the breach collapses and the system vanishes from the Star Atlas.",
+          desc: "An unstable Folded Reach within the Between. The route cannot be retraced after departure.",
         };
       }
       function cosmicSpiritModifier() {
@@ -13050,7 +13068,7 @@
         const bh = n.blackHole;
         confirmAction(
           "Enter Black Hole?",
-          "This one-use black hole will collapse, remove 22% of your stored resources, and send you to a non-returnable Parallel system. Continue?",
+          "This Collapse Gate costs 22% of stored resources. Complete local research before leaving the Folded Reach. You cannot return. Enter?",
           () => {
             if (pioneerRescue) return toast("Wait for the Pioneer rescue to finish before travelling.");
             resetFlightEffects();
@@ -13110,7 +13128,7 @@
             feedbackPulse("slingshot");
             addActivity(
               "travel",
-              "Parallel system reached",
+              "Folded Reach entered",
               "Parallel Chaos unlocked. Lost resources: " +
                 (fmt(lost) || "none") +
                 ".",
@@ -13231,7 +13249,7 @@
           targetIndex !== currentSystemIndex
         )
           return toast(
-            "Parallel systems cannot be revisited. Find another black hole to enter a new one.",
+            "A Folded Reach cannot be revisited. Look for another Collapse Gate.",
           );
         ensureSystemIndex(targetIndex);
         if (outward) consumeFleetJumpBoosts();
@@ -13290,7 +13308,7 @@
         // Arrival is communicated by the persistent system HUD and captain log.
         addActivity(
           "travel",
-          "Sector jump complete",
+          "Crossing complete",
           "Entered " + game.system.name + " with " + sectorModifierName() + ".",
         );
         saveGame(false);
@@ -13836,7 +13854,7 @@
               ? "Earth"
               : game.system.bodies.find((b) => b.type !== "star")?.name ||
                 game.system.bodies[0].name;
-          manualTargetName = body(d.manualTargetName)||d.manualTargetName==="__FRIGATE__"||(typeof d.manualTargetName==="string"&&d.manualTargetName.startsWith("@contact:"))
+          manualTargetName = body(d.manualTargetName)||d.manualTargetName==="@signal"||d.manualTargetName==="__FRIGATE__"||(typeof d.manualTargetName==="string"&&d.manualTargetName.startsWith("@contact:"))
             ? d.manualTargetName
             : null;
           zoom = d.zoom || 0.68;
@@ -17030,7 +17048,7 @@
       function upgradePlanet() {
         const locked = game.ship?.orbitLocked ? body(game.ship.lockBody) : null,
           b = body(selectedPlanetName) || locked || nearestBody().body;
-        if (!b) return toast("Select a planet.");
+        if (!b) return toast("Select a formation.");
         const reason = planetUpgradeBlockReason(b);
         if (reason) return toast(reason);
         const oldLevel = Number(b.level) || 0,
@@ -18018,10 +18036,16 @@
         const state = expeditionState(),
           active = state.active,
           stage = currentExpeditionStage(active);
+        if (active?.themeKey === "vanished-surveyors" && stage?.type === "fleet" && type === "survey")
+          type = "fleet";
         if (!active || !stage || stage.type !== type) return false;
         if (type === "threat" && (game.majorThreat?.status !== "resolved" ||
             game.majorThreat.source !== "expedition" || game.majorThreat.runId !== active.runId ||
             game.majorThreat.templateKey !== active.threatKey)) return false;
+        if (active.themeKey === "vanished-surveyors") {
+          if (type === "signal") active.evidence = "A repeat in the decoded signal matches three survey call signs. Compare an escort report or survey a fresh formation.";
+          if (type === "fleet") active.evidence = "A second reading separates three wakes. Compare their bearings across two different Reaches.";
+        }
         if (type === "jump" && active.systemsVisited.includes(game.system?.name)) {
           toast(active.name + ": this system is already charted for the current route.");
           return false;
@@ -18063,6 +18087,12 @@
         const state = expeditionState(), active = state.active;
         if (!active) return false;
         active.recap = game.majorThreat?.runId === active.runId && game.majorThreat?.summary || "All expedition stages complete";
+        if (active.themeKey === "vanished-surveyors") {
+          const tactic = game.majorThreat?.strategy === "Break its pursuit pattern"
+            ? "Breaking the pursuit exposed a gap in the repeating wake."
+            : "Driving the hunter away left the beacon clear long enough to read.";
+          active.finding = tactic+" The Cartographer Sarcophagus holds three different course corrections, one for each missing crew. The beacon repeated their charts. It cannot tell us who made it back.";
+        }
         const multiplier = expeditionRewardMultiplier(active);
         active.bonus = ((multiplier-1)*100).toFixed(1)+"% from lead, fleet duty and Quartermaster";
         const reward = scaleReward(active.reward, multiplier),
@@ -18084,8 +18114,8 @@
           game.retention.firstExpeditionCompleteAt = Date.now();
         markMeaningfulMoment("expedition-complete");
         generateExpeditionOffers(true);
-        addActivity("discovery", active.name + " completed", fmt(reward));
-        showMissionPanel("Expedition Complete: " + active.name, "The Pioneer closes this adventure and opens new leads whenever you are ready.", [
+        addActivity("discovery", active.name + " completed", (active.finding || active.recap)+" · "+fmt(reward));
+        showMissionPanel("Expedition Complete: " + active.name, active.finding || "Review the expedition record in Command.", [
           ["Outcome", active.recap], ["Reward bonus", active.bonus],
           ["Themed Reward", fmt(reward)],
           ["Vault Record", vaultFind?.name || "Archive updated"],
@@ -18587,7 +18617,7 @@
           return toast(profile.name + " has already been decoded.");
         if (nearest.d > mysteryScanRadius())
           return toast(
-            "Move within " + Math.round(mysteryScanRadius()) + "u to scan.",
+            "Move within " + Math.round(mysteryScanRadius()) + " km to scan.",
           );
         const state = discoveryState(),
           key = mysteryRecordKey(),
@@ -19079,6 +19109,11 @@
           time: Date.now(),
           story: !!template.story,
         };
+        if (manualTargetName === "@signal") manualTargetName = null;
+        if (/^silent_choir_[123]$/.test(decision.key)) {
+          state.choir ||= {};
+          state.choir[decision.key] = decision;
+        }
         state.decisions.unshift(decision);
         state.decisions = state.decisions.slice(0, 60);
         playSound("encounter");
@@ -19753,7 +19788,7 @@
         if (a.key === "parallelChaos")
           return (
             (game.captainLog.parallelVisits || 0) +
-            "/1 Parallel systems entered"
+            "/1 Folded Reaches entered"
           );
         if (a.key === "cosmicSpirit")
           return (
@@ -19777,7 +19812,7 @@
         if (a.key === "mythicDiscovery")
           return (
             (game.captainLog.mythicDiscoveries || 0) +
-            "/1 Mythic planets discovered"
+            "/1 Mythic formations discovered"
           );
         if (a.key === "producer")
           return (
@@ -19944,6 +19979,11 @@
         if (!game.system) return null;
         if (game.system.isTutorial && [1,4].includes(game.missionStage)) return null;
         if (manualTargetName && !tutorialRequiresObjective()) {
+          if (manualTargetName === "@signal" && nearestSectorEvent()) {
+            const event = game.sectorEvent;
+            return {x:event.x,y:event.y,radius:0,type:"signal",
+              name:event.mysteryScanned ? event.name : "Unknown signal"};
+          }
           if (manualTargetName === "__FRIGATE__") {
             const f = frigatePosition();
             if (f) return f;
@@ -20722,7 +20762,7 @@
           if (ui.menu.classList.contains("open")) return;
           ui.menu.classList.remove("closing");
           delete ui.menu.dataset.section;
-          ui.menuTitle.textContent = "Menu";
+          ui.menuTitle.textContent = "Command";
           ui.menuNav.innerHTML = "";
           ui.menuContent.innerHTML = "";
         }, 320);
@@ -21494,6 +21534,13 @@
           action:"setMenuTab",arg:"system|travel",enabled:true};
       }
       function expeditionBriefPrimaryActionHtml(priority,chain=null){
+        if (typeof nearestSectorEvent === "function" && ["signal","encounter","intelligence"].includes(priority?.key) && nearestSectorEvent())
+          return '<div class="actions">'+signalAction()+'</div>';
+        if (typeof activeMenu !== "undefined" && activeMenu==="system" && menuTabs.system==="travel") {
+          if (priority?.key==="flight") return btn("Open flight study","openFieldNote","flight-method");
+          if (["echo","living"].includes(priority?.key)) return btn("Review event","openFieldNote","living-event");
+          if (priority?.key==="crossing" && !chain?.ready) return btn("View crossings","openFieldNote","crossing-atlas");
+        }
         const step=expeditionBriefPrimaryAction(priority,chain);
         if(!step)return "";
         return '<div class="actions" aria-label="Expedition next action">'+
@@ -21580,7 +21627,7 @@
           livingExpeditionChainHtml(system)+crossReachExpeditionMilestonesHtml(system)+
           '<div class="log"><span>Flight observations: '+esc(flightText)+
           ' · Formation research: '+esc(surveyText)+'</span></div>'+
-          '<details class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
+          '<details id="flight-method" class="field-brief"'+(expanded?" open":"")+'><summary>Local field conditions & research</summary>'+
           '<div class="log"><span>'+esc(note)+'</span>'+
           (study?'<span>Flight method: '+esc(study.task)+'</span>':"")+
           (dossier?'<span>Survey task: '+esc(dossier.label)+'</span>':"")+
@@ -21619,6 +21666,74 @@
         return '<section class="field-brief"><h4>Optional fieldwork · '+esc(fieldReachProfile(game.system).name)+'</h4>'+goal+
           routeDirectory([follow,...paths])+'</section>';
       }
+      function followSignal() {
+        const contact = nearestSectorEvent();
+        if (!contact) return toast("This signal has closed.");
+        manualTargetName = "@signal";
+        if (contact.event.mysteryScanned && contact.d <= 115) return completeSectorEvent();
+        if (!contact.event.mysteryScanned && contact.d <= mysteryScanRadius()) return scanSectorMystery();
+        closeMenu();
+        saveGame(false);
+      }
+      function signalAction() {
+        const contact = nearestSectorEvent();
+        if (!contact) return "";
+        const decoded = contact.event.mysteryScanned;
+        const range = decoded ? 115 : mysteryScanRadius();
+        return btn(contact.d <= range ? (decoded ? "Respond" : "Scan signal") :
+          manualTargetName === "@signal" ? "Resume approach" : "Track this signal","followSignal");
+      }
+      function focusFieldNote(id) {
+        const node = document.getElementById(id);
+        if (!node) return;
+        if (node.tagName === "DETAILS") node.open = true;
+        node.tabIndex = -1;
+        node.focus({preventScroll:true});
+        node.scrollIntoView({block:"start"});
+      }
+      function openFieldNote(id) {
+        const route = id === "surveyors-record" ? "frigate|vault" :
+          id === "arc-result" ? "frigate|expeditions" : "system|travel";
+        if (activeMenu+"|"+menuTabs[activeMenu] !== route) setMenuTab(route);
+        requestAnimationFrame(()=>focusFieldNote(id));
+      }
+      function commandLead() {
+        const state = expeditionState(), arc = state.active, step = currentExpeditionStage(arc);
+        const contact = nearestSectorEvent(), last = state.history[0];
+        const panel = (label,title,detail,action) =>
+          '<section class="approach-card"><span class="screen-eyebrow">'+esc(label)+'</span><h3>'+
+          esc(title)+'</h3><p>'+esc(detail)+'</p>'+action+'</section>';
+        if (game.ship.fuel <= .5 && !game.ship.orbitLocked)
+          return panel("Fuel depleted","Recover your ship",game.frigate.built ? "Resume flight and call the Pioneer." : "Resume flight and use Recover Ship.",btn("Resume flight","closeMenuAction"));
+        if (arc && step) {
+          let action = btn("Review adventure","setMenuTab","frigate|expeditions");
+          if (step.type === "signal" && contact && !contact.event.mysteryScanned) action = signalAction();
+          if (step.type === "threat") action = btn("Review responses","openFieldNote","response-panel");
+          if (step.type === "fleet") action = btn("Fleet missions","setMenuTab","frigate|missions");
+          if (step.type === "jump") action = btn("Choose crossing","openFieldNote","crossing-atlas");
+          return panel("Active adventure · "+arc.name,step.label,arc.evidence || arc.hook,action);
+        }
+        if (last?.status === "completed" && last.endedAt && !last.reviewed)
+          return panel("Expedition complete",last.name,last.finding || last.recap,
+            btn("Review outcome","reviewLastArc"));
+        if (manualTargetName && currentTarget() && manualTargetName !== "@signal")
+          return panel("Tracked",fieldBodyName(currentTarget().name),targetText(),btn("Resume flight","closeMenuAction"));
+        if (!contact) return expeditionBriefHtml();
+        const decoded = contact.event.mysteryScanned;
+        const first = game.visitedSectors.length <= 2;
+        const pulse = first
+          ? "Two short pulses, then a long one. The Pioneer hears our route cadence here. We left no marker."
+          : systemMysteryProfile().clue;
+        return panel(manualTargetName === "@signal" ? "Tracked" : "Recommended now",
+          decoded ? contact.event.name : first ? "Who marked the crossing?" : "Unknown signal",
+          (decoded ? contact.event.mysteryClue : pulse)+
+          " · "+Math.ceil(contact.d)+" km · "+(decoded ? "Respond within 115 km" : "Scan within "+Math.round(mysteryScanRadius())+" km"), signalAction());
+      }
+      function reviewLastArc() {
+        const last = expeditionState().history[0];
+        if (last) { last.reviewed = true; saveGame(false); }
+        openFieldNote("arc-result");
+      }
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
@@ -21636,13 +21751,13 @@
         ]);
         const next = training || (game.system.isTutorial
           ? routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")
-          : expeditionBriefHtml());
+          : commandLead());
         ui.menuContent.innerHTML =
           '<section class="command-status"><span class="screen-eyebrow">CURRENT REACH</span><h2>' +
           esc(betweenSectorName(game.system?.name || "Uncharted")) +
           '</h2><div class="command-meter" style="--commandProgress:' +
           Math.round(scanned/Math.max(1,worlds.length)*100) + '%"><span></span></div></section>' +
-          directory + optionalFieldRoute() + next + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
+          next + directory + secondaryDetails("Other routes",optionalFieldRoute()) + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>';
       }
       function signalChoices(contacts,ship) {
@@ -21787,7 +21902,7 @@
             "Current Flight Status",
             "Nearest: " +
               (n.body
-                ? esc(fieldBodyName(n.body.name)) + " • " + Math.round(n.d) + "u"
+                ? esc(fieldBodyName(n.body.name)) + " • " + Math.round(n.d) + " km"
                 : "None") +
               ". Objective: " +
               esc(targetText()) +
@@ -21903,20 +22018,21 @@
                 ". " +
                 esc(fieldObservation(s))
               : esc(fieldBodyName(s.name)) + " detected. Complete a close scan to reveal its survey record."
-            : "Select a planet.";
+            : "Select a formation.";
         const scanRange = s && game.ship ? dist(game.ship, s) - visualRadius(s) : Infinity;
+        const tracked = s && currentTarget() === s;
+        const tracking = tutorialRequiresObjective()
+          ? (tracked ? "" : "Training route active")
+          : manualTargetName === s?.name ? btn("Clear target", "clearTarget")
+          : tracked ? btn("Pin target", "setTarget", selectedPlanetName) : btn("Set as Target", "setTarget", selectedPlanetName);
         ui.menuContent.innerHTML =
           card(
-            "World status",
-            summary,
-            btn("Set as Target", "setTarget", selectedPlanetName) +
-              btn(
-                bodySurveyed(s) ? "Survey Complete" : "Scan formation",
-                "scanPlanet",
-                selectedPlanetName,
-                !!s && s.type !== "star" && !bodySurveyed(s) && scanRange <= 230,
-              ) +
-              btn("Clear Target", "clearTarget") +
+            "Formation status",
+            summary + (tracked ? " · Tracked" : ""),
+            tracking +
+              (bodySurveyed(s) ? "" : btnWhy("Scan formation","scanPlanet",selectedPlanetName,
+                !!s && s.type !== "star" && scanRange <= 230,
+                Number.isFinite(scanRange) ? "Scan within 230 km · "+Math.ceil(scanRange-230)+" km to range" : "Choose a formation first.")) +
               (s?.capturable&&!game.captured.has(s.name)?btnWhy("Capture "+s.name,"capture",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this formation first.")+(!game.system.isTutorial&&raidEligible(s,game.captured)?btnWhy("Raid for salvage","raidSelectedWorld",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this world first."):""):"") +
               btnWhy(
                 "Upgrade formation",
@@ -21954,7 +22070,7 @@
         const known =
           b.type === "star" || b.discovered || game.discovered.has(b.name);
         if (!known)
-          return '<div class="card"><h4>Unknown World</h4><p>Approach to survey this formation.</p></div>';
+          return '<div class="card"><h4>Unknown Formation</h4><p>Approach to survey this formation.</p></div>';
         if (b.type === "star")
           return (
             '<div class="card"><h4>' +
@@ -21963,7 +22079,7 @@
           );
         if (!bodySurveyed(b))
           return (
-            '<div class="card"><h4>Unsurveyed Signal</h4><p>Only the formation name and position are confirmed. Fly within 230u and use <b>Scan</b> to reveal its class, biome, resources, hazards, and capture status.</p></div>'
+            '<div class="card"><h4>Unsurveyed Signal</h4><p>Only the formation name and position are confirmed. Fly within 230 km and use <b>Scan</b> to reveal its class, biome, resources, hazards, and capture status.</p></div>'
           );
         const owned = game.captured.has(b.name) || b.factory,
           rar = rarityInfo(b),
@@ -22408,7 +22524,7 @@
                     .join(" • ")
                 : "None") +
               "</div>") +
-          (ok?"":secondaryDetails("Where to find materials",missingHints(cost)+'<p>Capture planets, collect production, harvest Echoes, complete contracts, or raid when capture capacity is full.</p>'))
+          (ok?"":secondaryDetails("Where to find materials",missingHints(cost)+'<p>Claim formations, collect production, harvest Echoes, complete contracts, or raid when capture capacity is full.</p>'))
         );
       }
       function upgradeCardHtml(
@@ -22648,7 +22764,7 @@
           reason = vaultCanSecureReason(entry), perk=vaultPerk(entry),
           colors = Array.isArray(entry.colors) ? entry.colors : ["#67e8f9", "#fbbf24"];
         return (
-          '<div class="vault-entry ' +
+          '<div '+(entry.catalogKey==="cartographer-sarcophagus"?'id="surveyors-record" ':"")+'class="vault-entry ' +
           (pending ? "pending" : "secured") +
           '" style="--vaultColor:' +
           esc(colors[0]) +
@@ -22774,6 +22890,7 @@
             "</div></div>" +
             (game.majorThreat?.status === "active" ? routeRow("Review threat responses",
               "Compare preparations, crew bonuses and retreat outcomes","setMenuTab","system|travel","route") : "") +
+            (active.evidence ? "<p>"+esc(active.evidence)+"</p>" : "")+
             expeditionStagesHtml(active) +
             '<div class="actions">' +
             crewState().members
@@ -22846,12 +22963,13 @@
                     .slice(0, 10)
                     .map(
                       (entry) =>
-                        '<div class="log ' +
+                        '<div '+(entry===state.history[0]?'id="arc-result" ':"")+'class="log ' +
                         (entry.status === "completed" ? "done" : "") +
                         '"><b>' +
                         esc(entry.name) +
                         "</b><span>" +
                         esc(entry.status === "completed" ? "Adventure completed • " + fmt(entry.finalReward) : "Archived by the Pioneer") +
+                        (entry.finding ? "</span><span>"+esc(entry.finding)+"</span><span>"+btn("View Sarcophagus","openFieldNote","surveyors-record") : "") +
                         (entry.recap ? "</span><span>"+esc(entry.recap)+" · "+esc(entry.bonus || "") : "") +
                         "</span></div>",
                     )
@@ -23200,9 +23318,9 @@
       }
       function cosmeticUnlockText(s) {
         return ({
-          "Parallel Chaos":"Enter a Parallel system",
-          "Parallel Swarm":"Enter a Parallel system",
-          "Parallel Fracture":"Enter a Parallel system",
+          "Parallel Chaos":"Enter a Folded Reach",
+          "Parallel Swarm":"Enter a Folded Reach",
+          "Parallel Fracture":"Enter a Folded Reach",
           "Spirit Voyager":"Reach a Cosmic Spirit system",
           "Spirit Wing":"Reach a Cosmic Spirit system",
           "Spirit Aurora":"Reach a Cosmic Spirit system",
@@ -23535,8 +23653,8 @@
           html +=
             expeditionBriefHtml() +
             livingReachPulseHtml() +
-            majorThreatHtml() +
-            livingSystemEventHtml() +
+            '<div id="response-panel">'+majorThreatHtml()+'</div>' +
+            '<div id="living-event">'+livingSystemEventHtml()+'</div>' +
             expeditionResearchArchiveHtml() +
             '<details class="field-brief"><summary>Detailed field method</summary>'+
               reachFieldProtocolHtml()+'</details>' +
@@ -23568,7 +23686,7 @@
               "A collapse gate is a rare, one-use passage to an unstable Folded Reach.",
               '<div class="list">' + blackHoleHtml() + "</div>",
             ) +
-            atlasHtml();
+            '<div id="crossing-atlas">'+atlasHtml()+"</div>";
         } else if(tab==="records"){
           html=routeDirectory([
             ["Achievements","Earned and upcoming achievements","setMenuTab","system|achievements","layers"],
@@ -23596,16 +23714,16 @@
             majorThreatHtml() +
             livingSystemEventHtml() +
             card(
-              "Current Sector",
+              "Current Reach",
               esc(betweenSectorName(game.system.name)) +
                 " contains " +
                 game.system.bodies.length +
                 " major bodies. Current target: " +
                 (target ? esc(target.type==="frigate"?fieldVesselName(target.name):fieldBodyName(target.name)) : "None") +
                 ".<br><b>" +
-                esc(arch.name) +
+                esc(fieldReachProfile(game.system).name) +
                 ":</b> " +
-                esc(arch.desc) +
+                esc(fieldReachProfile(game.system).desc) +
                 "<br><b>" +
                 esc(mod.name) +
                 ":</b> " +
@@ -23934,7 +24052,7 @@
               next.key==="survey"?"Open formations":
               next.key==="flight"?"Review flight method":
               next.key==="revisit"?"Travel to charted reach":"Begin uncharted jump",
-              next.action,next.arg,next.enabled)+'</div>':
+              next.key==="flight"?"openFieldNote":next.action,next.key==="flight"?"flight-method":next.arg,next.enabled)+'</div>':
             "",
           requirement=next.action&&!next.enabled?
             '<p>Build the Pioneer to unlock crossing travel.</p>':"";
@@ -24200,14 +24318,19 @@
           "Optional Chronicle: The Silent Choir",
           state.storyComplete
             ? "Chronicle complete. The Choir Key is active, increasing all future encounter resource rewards by 10%. This remains one finished record inside your open journey."
-            : "Three optional contacts may surface through exploration. They are never required to travel, accept expeditions, or keep discovering.",
+            : state.decisions.length >= [1,3,5][stage]
+              ? "Listen for the next Choir transmission in an uncharted Reach."
+              : "Contacts until the next transmission · "+([1,3,5][stage]-state.decisions.length)+". Investigate signals in new Reaches.",
           '<div class="grid"><div class="chip"><b>Chronicle Record</b><br>' +
             stage +
             ' / 3</div><div class="chip"><b>Current Record</b><br>' +
             esc(chapters[stage] || chapters[0]) +
             '</div><div class="chip"><b>Final Technology</b><br>' +
             (state.storyComplete ? "Choir Key unlocked" : "Classified") +
-            "</div></div>",
+            "</div></div>" + [1,2,3].map(n=>{
+              const d=state.choir?.["silent_choir_"+n];
+              return d ? '<div class="log"><b>'+esc(d.title)+" · "+esc(d.choice)+"</b><span>"+esc(d.result)+"</span></div>" : "";
+            }).join(""),
         );
       }
       function encounterDecisionHtml(limit = 10) {
@@ -24259,13 +24382,13 @@
         if (!bh)
           return '<div class="log"><b>No Black Hole Detected</b><span>No gravitational breach has been detected in this system.</span></div>';
         if (bh.collapsed)
-          return '<div class="log done"><b>Collapsed Black Hole</b><span>This singularity was already used and can no longer reach a Parallel system.</span></div>';
+          return '<div class="log done"><b>Spent Collapse Gate</b><span>This singularity was already used and can no longer reach a Folded Reach.</span></div>';
         return (
           '<div class="quest rarity-mythic"><b>Unstable Black Hole</b><span>' +
           esc(bh.desc) +
           "</span><span>Distance: " +
           (n ? Math.round(n.d) : "unknown") +
-          'u • Entry cost: 22% stored resources</span><div class="actions">' +
+          ' km • Entry cost: 22% stored resources</span><div class="actions">' +
           btnWhy(
             "Enter Black Hole",
             "enterBlackHole",
@@ -24319,7 +24442,7 @@
             : esc(e.need) +
               " Distance: " +
               (n ? Math.round(n.d) : "unknown") +
-              "u") +
+              " km") +
           "</span><span>Your response can change resources, reputation, technology, and future discoveries." +
           '</span><div class="actions">' +
           (e.complete
@@ -24374,7 +24497,7 @@
             pilotRank() +
             " • Distance: " +
             Math.round(l.distance || 0) +
-            "u • Discoveries: " +
+            " km • Discoveries: " +
             (l.discoveries || 0) +
             " • Captures: " +
             (l.captures || 0) +
@@ -24419,7 +24542,7 @@
           encounterStoryHtml() +
           card(
             "Encounter Decision Archive",
-            "Every consequential contact is preserved with your response, outcome, reward, and reputation change.",
+            "Recent contacts · Last 12 decisions. Silent Choir chapters are kept separately.",
             encounterDecisionHtml(12),
           ) +
           (items.length
@@ -24507,7 +24630,7 @@
                 )
                 .join("") +
               "</div>"
-            : '<div class="log"><b>No Codex Entries Yet</b><span>Discover planets to build your archive.</span></div>');
+            : '<div class="log"><b>No Codex Entries Yet</b><span>Survey formations to build your archive.</span></div>');
       }
       function renderEchoes() {
         ui.menuContent.innerHTML =
@@ -24558,6 +24681,10 @@
       }
       function renderGuide() {
         const sections=[
+  [
+    "First approach",
+    "Hold Thrust in orbit. Release when the gold arrow lines up with Redglass. The bright bow shows heading. The blue arrow shows drift. Brake on approach, lock, then scan within 230 km and claim."
+  ],
   [
     "Flight controls",
     "Steer with the joystick. THRUST accelerates; BRAKE slows you. LOCK binds your vessel to a nearby formation. RELEASE turns orbital momentum into a departure."
@@ -24887,6 +25014,10 @@
       function renderHelp() {
         const items=[
   [
+    "First approach",
+    "Hold Thrust in orbit. Release when the gold arrow lines up with Redglass. The bright bow shows heading. The blue arrow shows drift. Brake on approach, lock, then scan within 230 km and claim."
+  ],
+  [
     "Flight controls",
     "Steer with the joystick. THRUST accelerates; BRAKE slows you. LOCK binds your vessel to a nearby formation. RELEASE turns orbital momentum into a departure."
   ],
@@ -24950,7 +25081,7 @@
         ui.menuContent.innerHTML =
           card(
             "How to Play",
-            "Flight actions appear on the main screen when they are available. Use the menu for resources, upgrades, planets, records, saves, and settings.",
+            "Flight actions appear on the main screen when they are available. Open Command for cargo, upgrades, formations, records, saves and settings.",
           ) +
           '<div class="list">' +
           items
@@ -25276,7 +25407,7 @@
             : fieldBodyName(target.name)) +
           " • " +
           Math.round(Math.max(0, dist(game.ship, target) - rad)) +
-          "u"
+          " km"
         );
       }
       const hudMarkup = new WeakMap();
@@ -25351,6 +25482,8 @@
             canShowOrbit && !!game.ship?.orbitLocked,
           );
           const charge = Math.round(orbitMomentum(s.lockCharge));
+          const aligned = !!firstApproach()?.ready;
+          ui.orbitRelease.classList.toggle("aligned",aligned);
           ui.orbitRelease.textContent = s.orbitLocked ? "RELEASE" : "LOCK";
           ui.orbitRelease.style.setProperty("--orbit-charge",charge+"%");
           ui.touchThrust.textContent = "THRUST";
@@ -25375,7 +25508,7 @@
           manualTargetName &&
           !tutorialRequiresObjective() &&
           target &&
-          target.name === manualTargetName;
+          (target.name === manualTargetName || target.type === "signal");
         ui.missionTracker.classList.toggle("manual", !!manual);
         setHudMarkup(ui.missionTracker, "<b>" +
           (manual ? "Manual Target: " : "Target: ") +
@@ -25384,7 +25517,7 @@
           (target
             ? Math.round(Math.max(0, dist(s, target) - visualRadius(target)))
             : 0) +
-          "u • " +
+          " km • " +
           esc(recommended(target)) +
           '</span><div class="progress"><div style="width:' +
           prog.pct +
@@ -25427,7 +25560,7 @@
                 ? "<b>Living System: " +
                   esc(livingEvent.name) +
                   "</b><br>Open System to choose how the Pioneer responds."
-                : "<b>Open Journey:</b> Chart worlds, follow independent leads, and return whenever you want another adventure.");
+                : "<b>Open Journey:</b> Chart formations, follow independent leads, and return whenever you want another adventure.");
         }
         if (ui.productionBadge.textContent) ui.productionBadge.textContent="";
         const action = smartAction();
@@ -25447,10 +25580,58 @@
           ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
           const heading = betweenDisplayText(nba.title);
-          const hint = betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
+          const hint = firstApproach()?.hint || betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
           if (ui.objectivePillTitle.textContent !== heading) ui.objectivePillTitle.textContent = heading;
           if (ui.objectivePillSub.textContent !== hint) ui.objectivePillSub.textContent = hint;
         }
+      }
+      // Relative motion is measured against the moving shelf. The tangent
+      // shows instantaneous release velocity, before gravity bends the path.
+      function approachVector(ship, target, anchor) {
+        const dx=target.x-ship.x, dy=target.y-ship.y;
+        const distance=Math.max(1,Math.hypot(dx,dy));
+        const angle=ship.lockAngle + Math.PI*.5*ship.lockDirection;
+        const speed=orbitReleaseSpeed(ship.lockCharge);
+        const vx=anchor ? (anchor.vx||0)+Math.cos(angle)*speed : ship.vx;
+        const vy=anchor ? (anchor.vy||0)+Math.sin(angle)*speed : ship.vy;
+        const rx=vx-(target.vx||0), ry=vy-(target.vy||0);
+        const closing=(rx*dx+ry*dy)/distance;
+        const aligned=closing > .96*Math.hypot(rx,ry);
+        return {angle:Math.atan2(vy,vx),closing,aligned,distance};
+      }
+      function firstApproach() {
+        if (!game.system?.isTutorial || game.missionStage !== 0 ||
+            game.settings?.tutorialTips === "Off" || pioneerRescue) return null;
+        const ship=game.ship, target=body("Mars");
+        if (!target || (ship.orbitLocked && ship.lockBody!=="Earth")) return null;
+        const course=approachVector(ship,target,ship.orbitLocked ? orbitAnchor() : null);
+        const edge=course.distance-visualRadius(target);
+        const ready=ship.orbitLocked && course.aligned && ship.lockCharge>=50;
+        let hint;
+        if (ship.orbitLocked) {
+          hint=ready ? "Ready · RELEASE now" : ship.lockCharge<50 ?
+            (keyboardFlight()?"Hold W":"Hold Thrust")+" · no fuel used" : "Wait for gold · then Release";
+        } else if (canOrbitLock(target)) hint="In range · LOCK now";
+        else if (course.closing < -.12) hint="Pulling away · turn, then thrust";
+        else if (course.closing < .12) hint="Point at Redglass · thrust";
+        else if (course.closing > 2 && edge < 220 + course.closing*29) hint="Closing fast · BRAKE";
+        else hint="Closing · blue shows drift";
+        return {...course,ready,hint};
+      }
+      function drawApproachVector(ship,p) {
+        const course=firstApproach();
+        if (!course || (!ship.orbitLocked && Math.hypot(ship.vx,ship.vy)<.1)) return;
+        const length=ship.orbitLocked ? 68 : 46;
+        ctx.save();
+        ctx.translate(p.x,p.y);
+        ctx.rotate(course.angle);
+        ctx.strokeStyle=course.ready ? "#ffda91" : "#87d9f5";
+        ctx.lineWidth=course.ready ? 2.5 : 1.6;
+        if (ship.orbitLocked && !course.ready) ctx.setLineDash([4,4]);
+        ctx.beginPath();ctx.moveTo(23,0);ctx.lineTo(length,0);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(length-7,-4);ctx.lineTo(length,0);ctx.lineTo(length-7,4);ctx.stroke();
+        ctx.restore();
       }
       function keyboardFlight() {
         return window.matchMedia?.("(min-width: 901px)")?.matches || game.settings?.controls === "Off";
@@ -25461,7 +25642,7 @@
       function tutorialFlightHint(ship,stage,fallback="",keyboard=false){
         if(stage===0){
           if(ship.orbitLocked&&ship.lockBody==="Earth")return orbitMomentum(ship.lockCharge)>=95?"RELEASE toward Redglass Shelf":keyboard?"Hold W to gain speed":"Hold THRUST to gain speed";
-          if(ship.orbitLocked&&ship.lockBody==="Mars")return "Scan, then Claim";
+          if(ship.orbitLocked&&ship.lockBody==="Mars")return body("Mars")?.discoveryRewardClaimed ? "Claim Redglass" : "Scan, then Claim";
           if(ship.orbitLocked)return "Release toward Redglass Shelf";
           return "Follow target • BRAKE, then LOCK";
         }
@@ -25636,6 +25817,13 @@
             run: game.frigate?.built ? startPioneerRescue : recoverShip,
             show: true,
           };
+        if (typeof manualTargetName !== "undefined" && manualTargetName === "@signal" && ev) {
+          if (!ev.event.mysteryScanned && ev.d <= mysteryScanRadius())
+            return {label:"Scan signal",run:scanSectorMystery,show:true};
+          if (ev.event.mysteryScanned && ev.d <= 115)
+            return {label:"Respond",run:completeSectorEvent,show:true};
+          if (orbitingFrigate()) return {label:"",run:noop,show:false};
+        }
         if (orbitingFrigate() && game.ship.fuel < game.ship.maxFuel * 0.94)
           return { label: "Refuel at Pioneer", run: refuel, show: true };
         if (orbitingFrigate() && fleetReadyCount() > 0)
@@ -25686,6 +25874,8 @@
         paused = true;
         modalFreeze = true;
         onboardStep = i;
+        $("skipOnboard").textContent = i ? "Begin flight" : "More guidance";
+        $("skipOnboard").onclick = i ? dismissOnboarding : () => showOnboarding(1);
         ui.onboardTitle.textContent = betweenDisplayText(onboardingSteps[i][0]);
         ui.onboardText.textContent = betweenDisplayText(flightInstructions(onboardingSteps[i][1]));
         const intro=ui.onboardingOverlay.querySelector?.(".expedition-intro");
@@ -25693,11 +25883,12 @@
         ui.onboardProgress.style.width =
           ((i + 1) / onboardingSteps.length) * 100 + "%";
         ui.nextOnboard.textContent =
-          i >= onboardingSteps.length - 1 ? "Begin flight" : "Continue";
+          i === 0 || i >= onboardingSteps.length - 1 ? "Begin flight" : "Continue";
         ui.onboardingOverlay.classList.remove("closing");
         ui.onboardingOverlay.classList.add("show");
       }
       function nextOnboarding() {
+        if (onboardStep === 0) return dismissOnboarding();
         onboardStep++;
         if (onboardStep >= onboardingSteps.length) dismissOnboarding();
         else showOnboarding(onboardStep);
@@ -25751,8 +25942,8 @@
         const rar = rarityInfo(b),
           actual = reward || b.lastDiscoveryReward || discoveryReward(b);
         ui.discoveryTitle.textContent =
-          "Survey complete: " + betweenDisplayText(b.name);
-        ui.discoveryText.textContent = betweenDisplayText(fieldObservation(b) + " " + rar.desc + " Field note: " + ninefoldFieldTheme(game.system).parts[1]);
+          "Survey complete · " + fieldBodyName(b.name);
+        ui.discoveryText.textContent = b.name==="Mars" ? fieldObservation(b) : betweenDisplayText(fieldObservation(b) + " " + rar.desc + " Field note: " + ninefoldFieldTheme(game.system).parts[1]);
         const visualSeed = Math.abs(Math.round((b.featureSeed || 1) * 997)),
           rarityColor = rar.color || "#7dd3fc";
         ui.discoveryOverlay.style.setProperty("--discoveryColor", rarityColor);
@@ -27339,6 +27530,7 @@
           c.beginPath(); c.arc(0, 0, r, Math.PI * 0.92, Math.PI * 1.82); c.stroke();
         }
         paintFormationDepth(c,b,0,0,r); paintBetweenRelief(c,b,0,0,r,game.settings); paintMineralSections(c,b,0,0,r,game.settings); paintAbyssRim(c,b,0,0,r); rings(true); c.restore();
+        if (b.name==="Mars") paintShelf(c,x,y,r);
         return !!texture;
       }
       function renderDiscoveryPortrait() {
@@ -28015,6 +28207,56 @@
         }
         ctx.restore();
       }
+      // Nested, offset mineral ledges and curved root fans share the
+      // formation's local coordinates in flight and in the survey portrait.
+      function paintShelf(c,x,y,r) {
+        if (r<8) return;
+        c.save();c.translate(x,y);c.scale(r,r);c.rotate(-.21);
+        const light=c.createLinearGradient(-1.19,0,1.15,.3);
+        light.addColorStop(0,"#ffdc95");light.addColorStop(.17,"#dc7943");
+        light.addColorStop(.49,"#843d31");light.addColorStop(.8,"#361e27");light.addColorStop(1,"#151421");
+        for(let i=0;i<5;i++){
+          const y=-.5+i*.26, w=[.91,1.08,1.16,1.02,.79][i];
+          c.beginPath();c.moveTo(-w,y);c.lineTo(-w*.6,y+.1);
+          c.lineTo(-.13,y+.08);c.lineTo(.28,y+.14);c.lineTo(w,y-.05);
+          c.lineTo(w-.14,y+.09);c.lineTo(.24,y+.23);c.lineTo(-.34,y+.15);
+          c.lineTo(-w+.12,y+.17);c.closePath();
+          c.fillStyle=light;c.fill();
+          c.strokeStyle="rgba(22,10,22,.7)";c.lineWidth=.016;c.stroke();
+          c.beginPath();c.moveTo(-w,y);c.lineTo(-w*.6,y+.1);
+          c.lineTo(-.13,y+.08);c.lineTo(.28,y+.14);c.lineTo(w,y-.05);
+          c.strokeStyle=i===2?"#ffcd86":"rgba(255,179,111,.6)";
+          c.lineWidth=i===2?.022:.012;c.stroke();
+        }
+        c.restore();
+      }
+      function paintRootFan(c,x,y,r,tilt) {
+        c.save();c.translate(x,y);c.rotate(tilt);c.scale(r,r);
+        for(let i=0;i<7;i++){
+          c.save();c.rotate(i*.8976);
+          const reach=1.24+.29*Math.sin(i*7.5+tilt);
+          const g=c.createLinearGradient(.48,0,reach,-.22);
+          g.addColorStop(0,"#061c22");g.addColorStop(.58,"#1b544c");
+          g.addColorStop(1,"#97c999");
+          c.fillStyle=g;c.beginPath();c.moveTo(.48,-.25);
+          c.bezierCurveTo(.96,-.47,reach,-.04,reach,-.56);
+          c.bezierCurveTo(reach+.04,.06,1.06,.21,.53,.29);
+          c.closePath();c.fill();
+          c.strokeStyle="rgba(169,232,176,.48)";c.lineWidth=.012;
+          c.beginPath();c.moveTo(.65,-.03);c.quadraticCurveTo(reach,-.02,reach,-.56);c.stroke();
+          c.restore();
+        }
+        c.restore();
+      }
+      function drawLivingHorizon() {
+        if(game.system?.archetype?.key!=="bioCluster" || game.system.specialType) return;
+        const r=Math.min(W,H)*.38;
+        ctx.save();ctx.globalAlpha*=.28;
+        paintRootFan(ctx,W*.98,H*.28,r,-.36);
+        const shade=ctx.createRadialGradient(W,H*.28,0,W,H*.28,r);
+        shade.addColorStop(0,"#03111c");shade.addColorStop(1,"rgba(5,19,23,0)");
+        ctx.fillStyle=shade;ctx.fillRect(W-r,H*.28-r,r,r*2);ctx.restore();
+      }
       function drawBody(b, target) {
         const p = screen(b.x, b.y),
           r = Math.max(2, visualRadius(b) * zoom),
@@ -28027,7 +28269,9 @@
             b.name === "Mars";
         if (!bodyOnScreen(b, p, r)) return;
         ctx.save();
-        const ringed = known && (b.name === "Saturn" || b.pattern === "rings");
+        const living = game.system.archetype?.key==="bioCluster" && !game.system.specialType && b.type!=="star";
+        if (living && r>9) paintRootFan(ctx,p.x,p.y,r,(b.featureSeed||0)%6);
+        const ringed = !living && known && (b.name === "Saturn" || b.pattern === "rings");
         if (ringed) drawPlanetRings(p, r, b, false);
         if (b.type === "star") {
           drawStarBody(b, p, r);
@@ -28041,6 +28285,7 @@
           drawPremiumFormationRelief(b,p,r);
           drawCuratedFormationFinish(b,p,r);
           drawSculptedFormationSurface(b,p,r);
+          if (b.name==="Mars" && game.system.isTutorial) paintShelf(ctx,p.x,p.y,r);
           if (ringed) drawPlanetRings(p, r, b, true);
         }
         if(b.civilization&&b.type!=="star")drawCivilizationInfrastructure(b,p,r);
@@ -29753,10 +29998,14 @@
           skin = activeShipSkin(),
           trailSkin = activeTrailSkin();
         ctx.save();
+        ctx.save();
+        ctx.globalAlpha *= .72;
         drawStarshipTrail(ctx, s, trailSkin, skin);
+        ctx.restore();
+        drawApproachVector(s,p);
         ctx.translate(p.x, p.y);
         ctx.rotate(s.angle);
-        const sc = Math.max(0.34, zoom * SHIP_VISUAL_SCALE);
+        const sc = Math.max(0.43, zoom * SHIP_VISUAL_SCALE * 1.12);
         const braking=keys.has("brake")||keys.has("s"),
           thrust=keys.has("w")||keys.has("touch")||keys.has("shift"),
           fx=flightPresentation(s,game.settings,braking,thrust);
@@ -29776,6 +30025,11 @@
         }
         drawShipVisual(ctx,sc,skin,thrust,fx.power);
         drawPremiumShipMaterial(ctx,sc,skin);
+        ctx.save();ctx.scale(sc,sc);
+        ctx.beginPath();ctx.moveTo(11,-6);ctx.lineTo(34,0);ctx.lineTo(11,6);
+        ctx.lineJoin="round";ctx.strokeStyle="#09121b";ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle="#fff3c5";ctx.lineWidth=2.8;ctx.stroke();
+        ctx.restore();
         if(fx.brakeGlow){
           ctx.save();ctx.scale(sc,sc);ctx.globalCompositeOperation="screen";
           for(const y of [-9,9]){
@@ -30720,6 +30974,7 @@
         drawReachAtmosphereGrade();
         drawPremiumCrossingDepth();
         drawLivingReachStructures();
+        drawLivingHorizon();
         drawVelocityField();
         drawRareSystemAura();
         if(!game.system?.isTutorial){

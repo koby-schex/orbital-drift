@@ -1612,7 +1612,7 @@ assert.equal(navQA.backDisabled,true);
 navQA.openSection("explore");navQA.scroll=73;navQA.openSection("planets");
 const navWorld=api.game.system.bodies.find(b=>b.type!=="star");
 navQA.openWorldDetails(navWorld.name);assert.match(navQA.currentMenuRoute().tab,/^world:/);
-assert.match(navQA.markup,/Set as Target/);
+assert.match(navQA.markup,/Set as Target|Pin target|Clear target/);
 navQA.navigateMenuBack();assert.equal(navQA.title,"Formations");
 navQA.navigateMenuBack();assert.equal(navQA.title,"Explore");assert.equal(navQA.scroll,73);
 navQA.navigateMenuBack();assert.equal(navQA.title,"Command");assert.equal(navQA.depth,0);
