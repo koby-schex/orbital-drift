@@ -262,11 +262,93 @@ def first_crossing(browser, url):
     print("Passed portrait first flight and tracking through reload, scan and response")
 
 
+def return_with_lead(browser, url):
+    context = browser.new_context(has_touch=True, viewport=dict(width=320, height=568))
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    ready(page)
+    page.tap("#newGameBtn")
+    page.tap("#nextOnboard")
+    ev = page.evaluate
+    ev("""game.missionStage=3;lockShipToBody(body('Venus'));scanPlanet('Venus')""")
+    assert not page.is_visible("#discoveryCapture")
+    assert "Record survey" in page.text_content("#surveyContinue")
+    assert "Standard planetary" not in page.text_content("#discoveryText")
+    page.tap("#surveyContinue")
+    ev("capture()")
+    assert ev("!game.captured.has('Venus')")
+    ev("game.ship.orbitLocked=false;showDiscovery(body('Venus'))")
+    assert not page.is_visible("#discoveryCapture")
+    assert "Record survey" in page.text_content("#surveyContinue")
+    page.tap("#surveyContinue")
+    assert ev("game.missionStage=5;!violetLesson(body('Venus'))")
+    assert ev("journalText('Mars fully surveyed') === 'Redglass Shelf fully surveyed'")
+    ev("""game.frigate.built=true;game.missionStage=6;placeShipAtFrigate();jumpSystem()""")
+    assert ev("nearestSectorEvent().d < 720")
+    ev("""game.resources.Helium3=12;game.sectorEvent.encounterKey='coalition_refuge';
+        Object.assign(game.ship,{orbitLocked:false,x:game.sectorEvent.x,y:game.sectorEvent.y,vx:0,vy:0});
+        scanSectorMystery();openExplorationEncounter()""")
+    page.tap("#jumpChoices")
+    page.tap('[data-encounter-choice="1"]')
+    assert "Recognized" in page.inner_text("#encounterContext")
+    page.tap("#pinResult")
+    assert "A City Without a Sun" in page.inner_text(".approach-card")
+    assert ev("evidenceLead(saveState().worldEvents.pin,saveState()).title==='A City Without a Sun'")
+    ready(page)
+    page.reload()
+    ready(page)
+    assert "A City Without a Sun" in page.inner_text("#titleJourney")
+    page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=20000)
+    context.set_offline(True)
+    page.reload()
+    ready(page)
+    assert "A City Without a Sun" in page.inner_text("#titleJourney")
+    page.tap("#loadBtn")
+    page.tap("#menuLauncher")
+    page.get_by_text("Unpin lead",exact=True).first.tap()
+    assert ev("!worldEventState().pin && !!worldEventState().pendingLead")
+    page.get_by_text("Pin this lead",exact=True).first.tap()
+    page.get_by_text("Choose crossing",exact=True).first.tap()
+    page.wait_for_selector("#crossing-atlas")
+    ev("closeMenu();placeShipAtFrigate();game.ship.fuel=game.ship.maxFuel/2")
+    assert ev("smartAction().label==='Refuel at Pioneer'")
+    ev("refuel()")
+    assert ev("smartAction().label==='Jump Outward'")
+    ev("jumpSystem()")
+    assert ev("commandLead().includes('Decode the next signal')")
+    ev("""Object.assign(game.ship,{orbitLocked:false,x:game.sectorEvent.x,y:game.sectorEvent.y,vx:0,vy:0});
+        scanSectorMystery()""")
+    assert ev("!worldEventState().pin && !worldEventState().pendingLead")
+    ready(page)
+    page.reload()
+    ready(page)
+    assert "Pinned" not in page.inner_text("#titleJourney")
+    ev("""continueGame(); expeditionState().history.unshift({runId:'test',themeKey:'vanished-surveyors',
+        status:'completed',finding:'Charts',reviewed:true});setEvidencePin('chart:test')""")
+    ready(page)
+    page.reload()
+    ready(page)
+    assert "Compare a course correction" in page.inner_text("#titleJourney")
+    ev("""continueGame();const formation=nearestReading();
+        Object.assign(game.ship,{orbitLocked:false,x:formation.x,y:formation.y,vx:0,vy:0});
+        scanPlanet(formation.name)""")
+    assert ev("!worldEventState().pin && !!expeditionState().history[0].comparison")
+    assert not errors, errors
+    context.close()
+    print("Passed Violet, donation, online and offline leads, crossing, retirement and chart comparison")
+
+
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=ROOT)) as server:
         Thread(target=server.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            return_with_lead(browser, "http://127.0.0.1:%d/" % server.server_port)
             first_crossing(browser, "http://127.0.0.1:%d/" % server.server_port)
             run(browser, "http://127.0.0.1:%d/" % server.server_port)
             browser.close()

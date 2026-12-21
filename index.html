@@ -6517,6 +6517,14 @@
       #discoveryOverlay .actions button {min-height:46px;white-space:normal;flex:1}
       #discoveryCapture[hidden] {display:none!important}
       #discoveryOverlay #discoveryArt {height:clamp(112px,28dvh,260px)!important;min-height:0!important}
+      #titleJourney {white-space:pre-line!important}
+      #pinResult[hidden],#jumpChoices[hidden] {display:none!important}
+      #pinResult,#jumpChoices {min-height:44px;width:100%;margin:6px 0;color:#ffe1a6}
+      #encounterChoices .encounter-choice small {white-space:normal;line-height:1.4}
+      #encounterChoices .encounter-choice small + small {color:#bdccda}
+      @media(max-height:680px) {
+        #encounterOverlay .encounter-visual {height:110px!important;min-height:0!important}
+      }
       #menuLauncher {width:auto!important; min-height:44px!important; font-size:12px!important; padding:0 10px!important}
       #hudToggle {min-height:44px!important}
       #orbitRelease.aligned {outline:2px solid #ffda91;outline-offset:3px;box-shadow:0 0 20px #f9bd5752}
@@ -6951,7 +6959,7 @@
         <h2 id="discoveryTitle">New World Discovered</h2>
         <p id="discoveryText"></p>
         <div class="art discovery-stage" id="discoveryArt">
-          <canvas id="discoveryPortrait" aria-label="Surveyed planet"></canvas>
+          <canvas id="discoveryPortrait" aria-label="Surveyed formation"></canvas>
           <div class="discovery-orbit"></div>
           <div class="discovery-world" id="discoveryWorld"></div>
           <div class="discovery-satellite"></div>
@@ -7026,11 +7034,13 @@
           </div>
           <h2 id="encounterTitle">Signal Detected</h2>
           <p id="encounterSummary"></p>
+          <button type="button" id="jumpChoices">View choices ↓</button>
           <div class="encounter-context" id="encounterContext"></div>
           <div class="encounter-choices" id="encounterChoices"></div>
           <div class="encounter-result" id="encounterResult" aria-live="polite">
             <h3 id="encounterResultTitle">Decision Recorded</h3>
             <p id="encounterResultText"></p>
+            <button id="pinResult" type="button" hidden>Pin this lead</button>
             <div class="encounter-result-grid" id="encounterResultGrid"></div>
           </div>
           <button
@@ -7040,7 +7050,7 @@
           >
             Return to Flight
           </button>
-          <span class="tap-dismiss-note">Tap open space to leave this signal</span>
+          <span class="tap-dismiss-note">Tap outside this panel to leave the signal</span>
         </div>
       </div>
     </div>
@@ -10967,13 +10977,14 @@
           game.expeditions = hydrateExpeditions(game.expeditions);
         return game.expeditions;
       }
-      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {}, expeditionMilestones: {}, discoveryImpressions: {}, discoveryInsights: {} });
+      const defaultWorldEvents = () => ({ records: {}, history: [], reachPulses: {}, fieldFlights: {}, pin: null, pendingLead: null, fulfilledLeads: [], fieldIntelligence: null, fieldIntelligenceHistory: [], decisionEcho: null, decisionEchoHistory: [], expeditionChains: {}, expeditionMilestones: {}, discoveryImpressions: {}, discoveryInsights: {} });
       function hydrateWorldEvents(raw = {}) {
         return {
           records: raw.records && typeof raw.records === "object" ? { ...raw.records } : {},
           history: Array.isArray(raw.history) ? raw.history.slice(0, 80) : [],
           reachPulses: hydrateReachPulses(raw.reachPulses),
           fieldFlights: hydrateReachFlightStudies(raw.fieldFlights),
+          pin: typeof raw.pin==="string" && raw.pin.length<=180 ? raw.pin : null,
           pendingLead: hydrateCrossingLead(raw.pendingLead),
           fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
           fieldIntelligence: hydrateFieldIntelligence(raw.fieldIntelligence),
@@ -11524,8 +11535,8 @@
       function addActivity(type, title, detail = "") {
         if (!game.activity) game.activity = [];
         const now = Date.now(),
-          cleanTitle = String(title || "Activity").slice(0, 80),
-          cleanDetail = String(detail || "").slice(0, 180),
+          cleanTitle = String(title || "Activity"),
+          cleanDetail = String(detail || ""),
           last = game.activity[0];
         if (
           last &&
@@ -13304,6 +13315,20 @@
         arriveLivingReach(game.system);
         game.negotiationAnomaly = createAnomaly(currentSystemIndex);
         game.sectorEvent = createSectorEvent(currentSystemIndex);
+        // Only shorten the very first departure. Revisited signals retain their coordinates.
+        if (leavingTutorial && outward && game.visitedSectors.length===2 && game.sectorEvent &&
+            !game.sectorEvent.mysteryScanned && !game.sectorEvent.complete) {
+          const event=game.sectorEvent, ship=game.ship;
+          const angle=Math.atan2(event.y-ship.y,event.x-ship.x);
+          const distance=between(game.system.seed+411,560,650);
+          for (let i=0;i<16;i++) {
+            const a=angle+i*2.4, x=ship.x+distance*Math.cos(a), y=ship.y+distance*Math.sin(a);
+            if (game.system.bodies.every(b=>Math.hypot(b.x-x,b.y-y)>visualRadius(b)+125)) {
+              Object.assign(event,{x,y});
+              break;
+            }
+          }
+        }
         resetSystemVisualPhenomena();
         buildBackdrop();
         startJumpArrival();
@@ -13835,6 +13860,7 @@
           game.crew = hydrateCrew(d.crew || {});
           game.expeditions = hydrateExpeditions(d.expeditions || {});
           game.worldEvents = hydrateWorldEvents(d.worldEvents || {});
+          if (!evidenceLead(game.worldEvents.pin)) game.worldEvents.pin=null;
           game.retention = hydrateRetention(d.retention || {});
           unlockVaultSkin(false);
           game.specialRewards = {
@@ -13977,6 +14003,7 @@
           sector: game.system?.name || "Unknown Sector",
           shipClass: cls.name,
           shipName: game.shipName || "Starling",
+          nextLead: evidenceLead(game.worldEvents?.pin)?.title || "",
           missionStage: game.missionStage || 0,
           captured: game.captured?.size || 0,
           resources: Object.values(game.resources || {}).reduce(
@@ -14018,7 +14045,7 @@
             const d = JSON.parse(raw);
             if (!validSavePayload(d)) continue;
             return (
-              d.meta || {
+              d.meta ? {...d.meta,nextLead:evidenceLead(d.worldEvents?.pin,d)?.title || ""} : {
                 savedAt: d.savedAt,
                 sector:
                   d.bodyStates?.[d.currentSystemIndex || 0]?.name ||
@@ -16101,6 +16128,7 @@
         b.lastDiscoveryReward = filtered;
         b.discoveryRewardClaimed = true;
         recordCodex(b, "surveyed");
+        compareRecoveredChart(b);
         Object.entries(filtered).forEach(
           ([k, v]) => (game.resources[k] = (game.resources[k] || 0) + v),
         );
@@ -16768,6 +16796,9 @@
         }
         if(ui.menu?.classList.contains("open"))renderMenu();
       }
+      function violetLesson(b) {
+        return game.system?.isTutorial && b?.name==="Venus" && [3,4].includes(game.missionStage);
+      }
       function capture() {
         const s = game.ship;
         if (!s.orbitLocked || !s.lockBody)
@@ -16775,6 +16806,7 @@
         const b = body(s.lockBody);
         if (!b || b.type === "star")
           return errorToast("Lock orbit around a planet first.");
+        if (violetLesson(b)) return toast("Record the survey and build the Pioneer first.");
         if(b.civilization)return errorToast("This inhabited world is protected. Open its survey record to establish contact.");
         if (!b.capturable)
           return errorToast(b.name + " is survey-only: " + b.hazard);
@@ -18115,7 +18147,10 @@
           const tactic = game.majorThreat?.strategy === "Break its pursuit pattern"
             ? "Breaking the pursuit exposed a gap in the repeating wake."
             : "Driving the hunter away left the beacon clear long enough to read.";
-          active.finding = tactic+" The Cartographer Sarcophagus holds three different course corrections, one for each missing crew. The beacon repeated their charts. It cannot tell us who made it back.";
+          const prep=game.majorThreat?.preparations || [];
+          const record=game.majorThreat?.cleanResolution ?
+            (prep.includes("fleet") ? " The escort held the lane without a retreat." : " The crew held course without a retreat.") : "";
+          active.finding = tactic+record+" The Cartographer Sarcophagus holds three different course corrections, one for each missing crew. The beacon repeated their charts. It cannot tell us who made it back.";
         }
         const multiplier = expeditionRewardMultiplier(active);
         active.bonus = ((multiplier-1)*100).toFixed(1)+"% from lead, fleet duty and Quartermaster";
@@ -18221,6 +18256,7 @@
         const state=worldEventState(),lead=state.pendingLead;
         if(!lead||!system||system.isTutorial||lead.source===system.name||
            state.fulfilledLeads.includes(lead.id))return null;
+        if (state.pin==="signal:"+lead.id) state.pin=null;
         state.pendingLead=null;
         state.fulfilledLeads.push(lead.id);
         state.fulfilledLeads=state.fulfilledLeads.slice(-40);
@@ -18865,9 +18901,9 @@
             " "+(value>0?"+":"")+value).join(", ");
         return [
           Object.keys(effects.cost).length?"Cost: "+fmt(effects.cost):"",
-          Object.keys(effects.reward).length?"Reward: "+fmt(effects.reward):"No resource reward",
           formatReputation?"Standing: "+formatReputation:"",
           effects.hull?"Hull "+(effects.hull>0?"+":"")+effects.hull:"",
+          Object.keys(effects.reward).length?"Reward: "+fmt(effects.reward):"No resource reward",
           effects.fuelPct?"Fuel recovery: "+Math.round(effects.fuelPct*100)+"%":"",
           effects.decoded?"Decoded insight: +1 faction standing":"",
         ].filter(Boolean).join(" • ");
@@ -18995,7 +19031,7 @@
         ui.encounterVisual.className =
           "encounter-visual visual-" + (template.visual || "signal");
         ui.encounterVisualLabel.textContent =
-          (faction?.short || "Unknown") + " contact • " + game.system.name;
+          (faction?.short || "Unknown") + " contact • " + betweenSectorName(game.system.name);
         ui.encounterFaction.textContent = faction?.name || "Unknown Signal";
         ui.encounterSequence.textContent =
           template.chapter || "Exploration Encounter";
@@ -19004,7 +19040,7 @@
         const rep = Number(encounterState().reputation[template.faction] || 0),
           fieldEvidence=encounterFieldEvidence(game.system,worldEventState().fieldIntelligenceHistory);
         ui.encounterContext.innerHTML =
-          '<div class="chip"><b>Sector</b><br>' +
+          '<div class="chip"><b>Reach</b><br>' +
           esc(betweenSectorName(game.system.name)) +
           '</div><div class="chip"><b>Standing</b><br>' +
           esc(reputationRank(rep) + " • " + rep) +
@@ -19042,11 +19078,13 @@
               "</strong><em>" +
               esc(insight ? "Decoded Advantage" : choice.tag || "Decision") +
               "</em><small>" +
-              esc(choice.desc + " " + reason) +
+              esc(reason)+"</small><small>"+esc(choice.desc) +
               "</small></button>"
             );
           })
           .join("");
+        $("jumpChoices").hidden=false;
+        $("pinResult").hidden=true;
         ui.encounterResult.classList.remove("show");
         ui.encounterContinue.classList.remove("show");
         ui.encounterChoices.style.display = "grid";
@@ -19054,7 +19092,7 @@
         ui.encounterOverlay.classList.add("show");
         playSound("event");
         requestAnimationFrame(() =>
-          ui.encounterChoices.querySelector("button:not(:disabled)")?.focus(),
+          $("jumpChoices").focus(),
         );
       }
       function resolveExplorationEncounter(choiceIndex = 0) {
@@ -19220,6 +19258,13 @@
               "</div>",
           )
           .join("");
+        $("jumpChoices").hidden=true;
+        const after=Number(state.reputation[template.faction] || 0);
+        ui.encounterContext.innerHTML='<div class="chip"><b>'+esc(encounterFactions[template.faction].short)+
+          " standing</b><br>"+esc(reputationRank(after))+" · "+after+"/10</div>";
+        $("pinResult").hidden=!nextLead;
+        $("pinResult").dataset.lead=nextLead ? "signal:"+nextLead.id : "";
+        $("pinResult").textContent=worldEventState().pin ? "Replace pinned lead" : "Pin this lead";
         ui.encounterResult.classList.add("show");
         ui.encounterContinue.classList.add("show");
         feedbackPulse("upgrade");
@@ -19227,7 +19272,9 @@
         checkAchievements();
         saveGame(false);
         renderMenu();
-        ui.encounterContinue.focus();
+        const primary=nextLead ? $("pinResult") : ui.encounterContinue;
+        primary.focus({preventScroll:true});
+        ui.encounterContext.scrollIntoView?.({block:"start"});
       }
       function closeExplorationEncounter() {
         const unresolved = !game.sectorEvent?.complete;
@@ -20173,7 +20220,7 @@
           return {
             title: "Prepare for " + game.majorThreat.name,
             sub:
-              "Readiness " +
+              "Preparation only · " +
               Number(game.majorThreat.readiness || 0).toFixed(1) +
               " • Pioneer Command",
             menu: "system",
@@ -20313,7 +20360,7 @@
         if (
           !b ||
           b.type === "star" ||
-          !b.capturable ||
+          !b.capturable || violetLesson(b) ||
           game.captured.has(b.name)
         )
           return null;
@@ -21730,6 +21777,89 @@
         if (activeMenu+"|"+menuTabs[activeMenu] !== route) setMenuTab(route);
         requestAnimationFrame(()=>focusFieldNote(id));
       }
+      // A pin references existing evidence. It cannot grant a reward or recreate a decision.
+      function evidenceLead(id, source=game) {
+        if (!id || typeof id!=="string") return null;
+        const state=source.worldEvents, lead=state?.pendingLead;
+        if (lead && id==="signal:"+lead.id && Array.isArray(state.fulfilledLeads) && !state.fulfilledLeads.includes(lead.id)) {
+          const decisions=source.encounters?.decisions;
+          const decision=Array.isArray(decisions) && decisions.find(d=>d?.id===lead.id);
+          return {id,lead,title:decision?.title || "Signal from "+betweenSectorName(lead.source)};
+        }
+        const history=source.expeditions?.history;
+        const record=Array.isArray(history) && history.find(entry=>entry?.runId && id==="chart:"+entry.runId);
+        if (record?.status==="completed" && record.themeKey==="vanished-surveyors" && record.finding && !record.comparison)
+          return {id,record,title:"Compare a course correction"};
+        return null;
+      }
+      function setEvidencePin(id) {
+        const state=worldEventState();
+        if (id && !evidenceLead(id)) return toast("That lead is closed.");
+        state.pin=id || null;
+        saveGame(false);
+        renderMenu();
+      }
+      function pinButton(id) {
+        if (!evidenceLead(id)) return "";
+        return worldEventState().pin===id ? btn("Unpin lead","setEvidencePin") :
+          btn(worldEventState().pin ? "Replace pinned lead" : "Pin this lead","setEvidencePin",id);
+      }
+      function nearestReading() {
+        return game.system.bodies.filter(b=>b.type!=="star" && !b.discoveryRewardClaimed)
+          .sort((a,b)=>dist(game.ship,a)-visualRadius(a)-dist(game.ship,b)+visualRadius(b))[0];
+      }
+      function followReading() {
+        const b=nearestReading();
+        if (!b) return openFieldNote("crossing-atlas");
+        closeMenu();
+        manualTargetName=b.name;
+        selectedPlanetName=b.name;
+        if (dist(game.ship,b)-visualRadius(b)<=230) scanPlanet(b.name);
+        saveGame(false);
+      }
+      function evidenceCard(item) {
+        const {id,title,lead}=item, pinned=worldEventState().pin===id;
+        const crossing=btn("Choose crossing","openFieldNote","crossing-atlas");
+        let detail, action=crossing;
+        if (lead) {
+          const contact=nearestSectorEvent();
+          const available=contact && !contact.event.mysteryScanned && game.system.name!==lead.source;
+          detail=available ? "Decode the next signal · "+Math.ceil(contact.d)+" km · Scan within "+Math.round(mysteryScanRadius())+" km" :
+            "Cross to a different Reach and decode a fresh signal. "+lead.note;
+          if (available) action=signalAction();
+          const standing=encounterState().reputation.coalition;
+          if (lead.kind==="aid" && standing===2 && !encounterState().unlockedPerks.has("coalition"))
+            detail+=" One more Coalition standing unlocks "+encounterFactions.coalition.perk+".";
+        } else {
+          const b=nearestReading();
+          detail="Compare the recovered charts with a new formation survey.";
+          if (b) {
+            const km=Math.max(0,Math.ceil(dist(game.ship,b)-visualRadius(b)));
+            detail+=" "+fieldBodyName(b.name)+" · "+km+" km · Scan within 230 km";
+            action=btn(km<=230 ? "Scan formation" : "Track formation","followReading")+crossing;
+          } else detail+=" Cross to find an unsurveyed formation.";
+        }
+        return '<section class="approach-card"><span class="screen-eyebrow">'+(pinned?"Pinned lead":"Open lead")+
+          '</span><h3>'+esc(title)+'</h3><p>'+esc(detail)+'</p>'+action+pinButton(id)+
+          (manualTargetName==="@signal" ? btn("Untrack signal","clearTarget") : "")+'</section>';
+      }
+      function returnLead() {
+        const state=worldEventState(), pinned=evidenceLead(state.pin);
+        if (pinned) return pinned;
+        if (expeditionState().active || manualTargetName) return null;
+        const last=expeditionState().history[0];
+        if (last?.finding && !last.reviewed) return null;
+        return evidenceLead("signal:"+state.pendingLead?.id) || evidenceLead("chart:"+last?.runId);
+      }
+      function compareRecoveredChart(b) {
+        const state=worldEventState(), item=evidenceLead(state.pin);
+        if (!item?.record) return;
+        item.record.comparison="Compared the course corrections with "+fieldBodyName(b.name)+" in "+
+          betweenSectorName(game.system.name)+". The readings cannot tell us who returned.";
+        state.pin=null;
+        if (manualTargetName===b.name) manualTargetName=null;
+        addActivity("discovery","Cartographer Sarcophagus",item.record.comparison);
+      }
       function commandLead() {
         const state = expeditionState(), arc = state.active, step = currentExpeditionStage(arc);
         const contact = nearestSectorEvent(), last = state.history[0];
@@ -21738,7 +21868,9 @@
           esc(title)+'</h3><p>'+esc(detail)+'</p>'+action+
           (manualTargetName==="@signal" ? btn("Untrack signal","clearTarget") : "")+'</section>';
         if (game.ship.fuel <= .5 && !game.ship.orbitLocked)
-          return panel("Fuel depleted","Recover your ship",game.frigate.built ? "Resume flight and call the Pioneer." : "Resume flight and use Recover Ship.",btn("Resume flight","closeMenuAction"));
+          return panel("Fuel depleted","Recover your ship",game.frigate.built ? "Resume flight and call the Pioneer." : "Resume flight and use Recover Ship.",btn("Resume flight","closeMenuAction")+(worldEventState().pin ? btn("Unpin lead","setEvidencePin") : ""));
+        const evidence=returnLead();
+        if (evidence) return evidenceCard(evidence);
         if (arc && step) {
           let action = btn("Review adventure","setMenuTab","frigate|expeditions");
           if (step.type === "signal") {
@@ -21776,6 +21908,16 @@
         if (last) { last.reviewed = true; saveGame(false); }
         openFieldNote("arc-result");
       }
+      function additionalRoutes() {
+        if (game.system.isTutorial) return "";
+        const contact=nearestSectorEvent(), reading=nearestReading(), state=encounterState();
+        const lead=worldEventState().pendingLead, shown=returnLead();
+        return (lead && !shown?.lead ? pinButton("signal:"+lead.id) : "")+
+          (reading ? btn("Local survey · "+Math.max(0,Math.ceil(dist(game.ship,reading)-visualRadius(reading)))+" km","followReading") : "")+
+          (contact && (shown || expeditionState().active || manualTargetName) ? signalAction() : "")+
+          (!state.storyComplete && state.decisions.length>=[1,3,5][state.storyStage] ?
+            btn("Silent Choir · Seek chapter "+(state.storyStage+1),"openFieldNote","crossing-atlas") : "");
+      }
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
           scanned=worlds.filter(bodySurveyed).length;
@@ -21791,7 +21933,7 @@
           ["Journey","Records & help","openSection","journal","journal"],
           ["Settings","Flight & audio","setMenuTab","system|settings","settings"]
         ]);
-        const next = training || (game.system.isTutorial
+        const next = training || (game.system.isTutorial && !evidenceLead(worldEventState().pin)
           ? routeRow(nba.title,nba.sub,"openRecommendedMenu",null,"route")
           : commandLead());
         ui.menuContent.innerHTML =
@@ -21799,7 +21941,7 @@
           esc(betweenSectorName(game.system?.name || "Uncharted")) +
           '</h2><div class="command-meter" style="--commandProgress:' +
           Math.round(scanned/Math.max(1,worlds.length)*100) + '%"><span></span></div></section>' +
-          next + directory + secondaryDetails("Other routes",optionalFieldRoute()) + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
+          next + directory + secondaryDetails("Other routes",additionalRoutes()+optionalFieldRoute()) + expeditionPurposeHtml() + expeditionResearchArchiveHtml() +
           '<details class="field-brief"><summary>Ninefold field context</summary>'+ninefoldIdentityBrief()+'</details>';
       }
       function signalChoices(contacts,ship) {
@@ -22075,7 +22217,7 @@
               (bodySurveyed(s) ? "" : btnWhy("Scan formation","scanPlanet",selectedPlanetName,
                 !!s && s.type !== "star" && scanRange <= 230,
                 Number.isFinite(scanRange) ? "Scan within 230 km · "+Math.ceil(scanRange-230)+" km to range" : "Choose a formation first.")) +
-              (s?.capturable&&!game.captured.has(s.name)?btnWhy("Capture "+s.name,"capture",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this formation first.")+(!game.system.isTutorial&&raidEligible(s,game.captured)?btnWhy("Raid for salvage","raidSelectedWorld",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this world first."):""):"") +
+              (s?.capturable&&!game.captured.has(s.name)&&!violetLesson(s)?btnWhy("Capture "+s.name,"capture",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this formation first.")+(!game.system.isTutorial&&raidEligible(s,game.captured)?btnWhy("Raid for salvage","raidSelectedWorld",null,game.ship.orbitLocked&&game.ship.lockBody===s.name,"Lock orbit around this world first."):""):"") +
               btnWhy(
                 "Upgrade formation",
                 "upgradePlanet",
@@ -23011,7 +23153,10 @@
                         esc(entry.name) +
                         "</b><span>" +
                         esc(entry.status === "completed" ? "Adventure completed • " + fmt(entry.finalReward) : "Archived by the Pioneer") +
-                        (entry.finding ? "</span><span>"+esc(entry.finding)+"</span><span>"+btn("View Sarcophagus","openFieldNote","surveyors-record") : "") +
+                        (entry.finding ? "</span><span>"+esc(entry.finding)+"</span><span>"+btn("View Sarcophagus","openFieldNote","surveyors-record")+
+                          (entry.comparison ? esc(entry.comparison) : entry.runId ?
+                            "<p>Compare a course correction with a fresh survey.</p>"+pinButton("chart:"+entry.runId)+
+                            btn("Choose crossing","openFieldNote","crossing-atlas") : "") : "") +
                         (entry.recap ? "</span><span>"+esc(entry.recap)+" · "+esc(entry.bonus || "") : "") +
                         "</span></div>",
                     )
@@ -23069,10 +23214,14 @@
             esc(threat.color) +
             '"><div class="threat-visual"><i></i><i></i><i></i></div><div class="threat-meter"><div style="width:' +
             clamp((threat.readiness / required) * 100, 0, 100) +
-            '%"></div></div><span>Readiness ' +
+            '%"></div></div><span>Preparation only · ' +
             Number(threat.readiness || 0).toFixed(1) +
             " / " +
             required.toFixed(1) +
+            " · Responses ready "+(template?.strategies || []).filter(strategy=>{
+              const forecast=threatForecast(threat,strategy);
+              return forecast.score>=forecast.required;
+            }).length+
             ' • Safe retreats: ' +
             Number(threat.setbacks || 0) +
             '</span>' +
@@ -24407,7 +24556,7 @@
                 esc(decision.result) +
                 "</span><span>" +
                 esc(
-                  [decision.sector, rep, fmt(decision.reward)]
+                  [betweenSectorName(decision.sector), rep, fmt(decision.reward)]
                     .filter(Boolean)
                     .join(" • "),
                 ) +
@@ -24573,6 +24722,13 @@
             (l.threatsResolved || 0),
         );
       }
+      function journalText(value) {
+        const text=String(value || "").replace(/\bOpposite Earth\b/g,"Inverted Anchorage")
+          .replace(/\b(Earth|Mars|Venus|Mercury|Jupiter|Saturn|Uranus|Neptune)\b/g,
+          name=>fieldBodyName(name)).replace(/\bplanet\b/gi,"formation").replace(/\bplanetary\b/gi,"formation")
+          .replace(/\bDark Matt$/,"Dark Matter").replace(/\bQuantum Crystal\b/g,"Crystal");
+        return betweenDisplayText(text).replace(/\b([A-Z][a-zA-Z]+) System\b/g,"$1 Reach");
+      }
       function renderActivity() {
         const items = (game.activity || []).slice(0, 45);
         ui.menuContent.innerHTML =
@@ -24597,7 +24753,7 @@
                     ";--activityGlow:" +
                     esc(rgba(activityColor(a.type), 0.32)) +
                     '"><b>' +
-                    esc(a.title) +
+                    esc(journalText(a.title)) +
                     " <time>" +
                     esc(
                       new Date(a.time).toLocaleTimeString([], {
@@ -24606,9 +24762,9 @@
                       }),
                     ) +
                     "</time></b><span>" +
-                    esc(a.detail || a.sector || "") +
+                    esc(journalText(a.detail)) +
                     "</span><span>" +
-                    esc(a.sector || "") +
+                    esc(a.sector ? betweenSectorName(a.sector) : "") +
                     "</span></div>",
                 )
                 .join("") +
@@ -25902,7 +26058,7 @@
             if(culturalHarbor(b)&&game.ship.fuel<game.ship.maxFuel*.94)return {label:"Refuel at "+b.name,run:refuel,show:true};
             if(b.civilization&&bodySurveyed(b)&&(civilizationProfile(b)?.stage<3||!culturalCommitment(b)?.complete))return {label:"Contact "+b.name,run:()=>openWorldDetails(b.name),show:true};
             if(scanRelevant(b)&&!b.discoveryRewardClaimed&&!game.captured.has(b.name)&&dist(game.ship,b)-visualRadius(b)<=230)return {label:"Scan "+b.name,run:()=>scanPlanet(b.name),show:true};
-            if(b.capturable&&!game.captured.has(b.name))return {label:"Capture "+b.name,run:capture,show:true};
+            if(b.capturable&&!game.captured.has(b.name)&&!violetLesson(b))return {label:"Capture "+b.name,run:capture,show:true};
             if(game.captured.has(b.name)&&game.ship.fuel<game.ship.maxFuel*.94)return {label:"Refuel",run:refuel,show:true};
           }
         }
@@ -26005,7 +26161,9 @@
           actual = reward || b.lastDiscoveryReward || discoveryReward(b);
         ui.discoveryTitle.textContent =
           "Survey complete · " + fieldBodyName(b.name);
-        ui.discoveryText.textContent = b.name==="Mars" ? fieldObservation(b) : betweenDisplayText(fieldObservation(b) + " " + rar.desc + " Field note: " + ninefoldFieldTheme(game.system).parts[1]);
+        const lesson=violetLesson(b);
+        $("surveyContinue").textContent=lesson ? "Record survey & continue" : "Continue";
+        ui.discoveryText.textContent = lesson ? FIELD_FORMATIONS.Venus.lore+" Leave Violet Furnace unclaimed. "+ninefoldFieldTheme(game.system).parts[1] : b.name==="Mars" ? fieldObservation(b) : betweenDisplayText(fieldObservation(b) + " " + rar.desc + " Field note: " + ninefoldFieldTheme(game.system).parts[1]);
         const visualSeed = Math.abs(Math.round((b.featureSeed || 1) * 997)),
           rarityColor = rar.color || "#7dd3fc";
         ui.discoveryOverlay.style.setProperty("--discoveryColor", rarityColor);
@@ -26055,7 +26213,7 @@
           (fmt(actual) || "None") +
           "</div>";
         if (ui.discoveryCapture) {
-          const available = b.capturable && !game.captured.has(b.name);
+          const available = !lesson && b.capturable && !game.captured.has(b.name);
           ui.discoveryCapture.hidden = !available;
           ui.discoveryCapture.textContent =
             game.ship.orbitLocked && game.ship.lockBody === b.name
@@ -33830,7 +33988,7 @@
         const journey = $("titleJourney");
         if (journey) {
           journey.hidden = !has;
-          journey.textContent = has ? fieldVesselName(meta.shipName) + " • " + betweenSectorName(meta.sector) : "";
+          journey.textContent = has ? fieldVesselName(meta.shipName) + " • " + betweenSectorName(meta.sector) + (meta.nextLead ? "\nPinned · "+meta.nextLead : "") : "";
         }
         queuePremiumLabelCheck(ui.titleOverlay);
       }
@@ -33963,10 +34121,17 @@
         resumeAudio();
         resolveExplorationEncounter(button.dataset.encounterChoice);
       });
+      $("jumpChoices").onclick=()=>ui.encounterChoices.querySelector("button:not(:disabled)")?.focus();
+      $("pinResult").onclick=()=>{
+        const id=$("pinResult").dataset.lead;
+        if (!evidenceLead(id)) return;
+        setEvidencePin(id);
+        closeExplorationEncounter();
+        openMenu("hub");
+      };
       ui.encounterContinue.onclick = closeExplorationEncounter;
       ui.encounterOverlay.addEventListener("pointerdown", (event) => {
-        if (event.target.closest("button, input, select, a")) return;
-        closeExplorationEncounter();
+        if (event.target === ui.encounterOverlay) closeExplorationEncounter();
       });
       ui.pauseOverlay.addEventListener("pointerdown", (event) => {
         if (event.target !== ui.pauseOverlay) return;
