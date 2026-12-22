@@ -5215,7 +5215,7 @@
       .pioneer-primary-actions .pioneer-deck-link { display:flex; flex-direction:column; gap:5px; min-height:72px; background:#102430; }
       .pioneer-deck-link small { color:#afc4cc; font-size:11px; font-weight:400; line-height:1.4; }
       /* Frontier collection and simpler navigation */
-      .toast-wrap {top:calc(150px + var(--safeTop));max-height:38px;}
+      .toast-wrap {top:calc(164px + var(--safeTop));max-height:38px;}
       .toast {background:transparent!important;border:0!important;box-shadow:none!important;animation:none!important;font-size:11px;color:#c5dce5;text-shadow:0 1px 3px #000;padding:2px 4px;}
       body.menu-open .toast-wrap {top:calc(58px + var(--safeTop));}
       .vault-specimen svg {width:100%;height:126px;display:block;position:relative;z-index:2;}
@@ -6517,6 +6517,16 @@
       #discoveryOverlay .actions button {min-height:46px;white-space:normal;flex:1}
       #discoveryCapture[hidden] {display:none!important}
       #discoveryOverlay #discoveryArt {height:clamp(112px,28dvh,260px)!important;min-height:0!important}
+      .habitat {display:block;width:100%;height:clamp(56px,12vh,98px);background:radial-gradient(ellipse,#174153,#07121c 73%);border-radius:8px}
+      #cityApproach:not(:empty) {position:absolute;inset:0;display:grid;place-items:center;background:#07121c;z-index:4}
+      #cityApproach:not(:empty) ~ div {display:none!important}
+      #cityResponse:not(:empty) {margin:6px 0}
+      .habitat .burn {filter:drop-shadow(0 0 4px #30dcff);transform-origin:56px 42px}
+      @keyframes engineLight {0%,24%,47% {opacity:.25;transform:scaleX(.35)} 12%,36%,100% {opacity:1;transform:scaleX(1)}}
+      @media(prefers-reduced-motion:no-preference) {
+        body:not(.reduced-motion) #cityResponse .burn {animation:engineLight 1.6s ease-out}
+      }
+      #choiceHeading {scroll-margin-top:10px}
       #titleJourney {white-space:pre-line!important}
       #pinResult[hidden],#jumpChoices[hidden] {display:none!important}
       #pinResult,#jumpChoices {min-height:44px;width:100%;margin:6px 0;color:#ffe1a6}
@@ -7018,6 +7028,7 @@
     >
       <div class="dialog encounter-dialog">
         <div class="encounter-visual visual-signal" id="encounterVisual">
+          <div id="cityApproach"></div>
           <div class="encounter-scan"></div>
           <div class="encounter-ring"></div>
           <div class="encounter-ring ring-two"></div>
@@ -7036,9 +7047,11 @@
           <p id="encounterSummary"></p>
           <button type="button" id="jumpChoices">View choices ↓</button>
           <div class="encounter-context" id="encounterContext"></div>
-          <div class="encounter-choices" id="encounterChoices"></div>
+          <h3 id="choiceHeading" tabindex="-1">Choices</h3>
+          <div class="encounter-choices" id="encounterChoices" aria-labelledby="choiceHeading"></div>
           <div class="encounter-result" id="encounterResult" aria-live="polite">
             <h3 id="encounterResultTitle">Decision Recorded</h3>
+            <div id="cityResponse"></div>
             <p id="encounterResultText"></p>
             <button id="pinResult" type="button" hidden>Pin this lead</button>
             <div class="encounter-result-grid" id="encounterResultGrid"></div>
@@ -10169,7 +10182,7 @@
               desc: "Preserve the habitat's location for a future expedition.",
               outcome: {
                 result:
-                  "The coordinates enter the expedition journal. Coalition rescue crews will eventually find the habitat.",
+                  "We archived the coordinates for rescue crews. No rescue has been confirmed.",
                 reward: { DataCores: 5 },
                 reputation: { coalition: 1 },
               },
@@ -10984,6 +10997,11 @@
           history: Array.isArray(raw.history) ? raw.history.slice(0, 80) : [],
           reachPulses: hydrateReachPulses(raw.reachPulses),
           fieldFlights: hydrateReachFlightStudies(raw.fieldFlights),
+          cityRecords: Array.isArray(raw.cityRecords) ? raw.cityRecords.filter(row=>
+            row && Object.hasOwn(cityEvidence,row.method) && typeof row.id==="string" &&
+            typeof row.choice==="string" && typeof row.source==="string").slice(0,40) : [],
+          chartRoute: raw.chartRoute && ["id","name","reach"].every(k=>typeof raw.chartRoute[k]==="string" && raw.chartRoute[k].length<=180)
+            ? {id:raw.chartRoute.id,name:raw.chartRoute.name,reach:raw.chartRoute.reach} : null,
           pin: typeof raw.pin==="string" && raw.pin.length<=180 ? raw.pin : null,
           pendingLead: hydrateCrossingLead(raw.pendingLead),
           fulfilledLeads: Array.isArray(raw.fulfilledLeads) ? raw.fulfilledLeads.filter(x=>typeof x==="string").slice(-40) : [],
@@ -12818,8 +12836,10 @@
         const d = dist(game.ship, b) - rad;
         return d < Math.min(well + 25, rad + 170);
       }
-      let surveyReadout = null;
+      let surveyReadout = null, discoveryReceipt = null;
       function resetFlightEffects() {
+        discoveryReceipt=null;
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         surveyReadout = null;
         echoRecorder = null;
         upgradeFX.length = 0;
@@ -13898,6 +13918,7 @@
           manualTargetName = body(d.manualTargetName)||d.manualTargetName==="@signal"||d.manualTargetName==="__FRIGATE__"||(typeof d.manualTargetName==="string"&&d.manualTargetName.startsWith("@contact:"))
             ? d.manualTargetName
             : null;
+          if (!chartRoute()) game.worldEvents.chartRoute=null;
           zoom = d.zoom || 0.68;
           t = d.t || 0;
           cinematicTimeScale = 1;
@@ -16128,7 +16149,7 @@
         b.lastDiscoveryReward = filtered;
         b.discoveryRewardClaimed = true;
         recordCodex(b, "surveyed");
-        compareRecoveredChart(b);
+
         Object.entries(filtered).forEach(
           ([k, v]) => (game.resources[k] = (game.resources[k] || 0) + v),
         );
@@ -16741,7 +16762,7 @@
         }
       }
 
-      function scanPlanet(target = null) {
+      function scanPlanet(target = null,chartId=null) {
         const n = nearestSurveyTarget(),
           b = typeof target === "string" ? body(target) : n.body;
         if (!b || b.type === "star") return toast("No surveyable formation is in scanner range.");
@@ -16764,6 +16785,7 @@
         const firstSurvey = !b.discoveryRewardClaimed,
           reward = applyDiscoveryReward(b);
         if (firstSurvey) {
+          compareRecoveredChart(b,chartId);
           playSound("discovery");
           vibrate("discovery");
           if(game.frigate?.built)grantCrewXp(3);
@@ -18237,18 +18259,87 @@
         inquiry:"A cautious interpretation revealed a recurring discrepancy. Test it in a different reach.",
         witness:"A recovered account describes a similar disturbance elsewhere. Preserve both versions."
       });
+      const cityEvidence = {
+        engine: {
+          note:"Engine cadence saved · two short burns, then a long one.",
+          title:"Engine cadence matched",
+          finding:"Two short burns and a long one match the restart. A relay could have reflected the same pulse."
+        },
+        bearing: {
+          note:"Departure bearing saved · compare the outbound route with another signal.",
+          title:"Bearing matched",
+          finding:"The return follows the bearing we shared. That verifies the charted line, not the habitat’s arrival."
+        },
+        position: {
+          note:"Coordinates archived for rescue. No rescue has been confirmed.",
+          title:"Coordinates matched",
+          finding:"The position encoded in the signal matches our archived coordinates. We cannot tell whether the habitat is still there."
+        }
+      };
+      function cityMethod(decision) {
+        if (decision?.key!=="coalition_refuge") return null;
+        return ({"Donate reactor fuel":"engine","Share a charted route":"bearing","Record their signal":"position"})[decision.choice] || null;
+      }
+      function cityArt(mode) {
+        if (!mode) return "";
+        return '<svg class="habitat '+mode+'" viewBox="0 0 280 88" aria-hidden="true">'+
+          '<g transform="rotate(-9 140 44)">'+
+          '<path d="M8 43H261" stroke="#647b89" stroke-opacity=".28" stroke-dasharray="2 7"/>'+
+          '<path d="M68 37L112 18L165 18L213 40L172 64L115 64Z" fill="#0a1928" stroke="#68849a"/>'+
+          '<path d="M86 36L109 31V17H116V28H126V9H135V24H147V4H151V24H157V16H166V30L193 37" fill="#1e3949" stroke="#8aa7b6"/>'+
+          '<ellipse cx="140" cy="42" rx="82" ry="15" fill="#102331" stroke="#ac9b73" stroke-width="4"/>'+
+          '<ellipse cx="140" cy="39" rx="83" ry="14" fill="none" stroke="#ece0bd"/>'+
+          '<path d="M60 39Q140 63 221 39M96 59L118 74H163L187 58" fill="none" stroke="#8bc9ce" stroke-width="3" stroke-dasharray="3 4"/>'+
+          '<path d="M60 40H220L183 51H97Z" fill="#365469"/><path d="M101 48H179" stroke="#f2d594" stroke-dasharray="2 5"/>'+
+          '<path d="M70 34H55V48H70M98 57H88V66H99" fill="#07121c" stroke="#8298a5"/>'+
+          (mode==="engine" ? '<path class="burn" d="M54 39L10 41L54 44M87 59L49 61L87 64" fill="#8cffff"/>' :
+           mode==="bearing" ? '<path d="M200 40L234 40L268 22M254 22H268V36" stroke="#ffd683" stroke-width="2" fill="none"/>' :
+           mode==="position" ? '<path d="M60 13H40V31M40 51V71H60M215 13H235V31M235 51V71H215" fill="none" stroke="#9cf6e7" stroke-width="2"/>' : "")+
+          '</g></svg>';
+      }
+      function cityRecordHtml() {
+        const history=worldEventState().cityRecords || [];
+        if (!history.length) return "";
+        return '<section id="city-evidence">'+history.map(row=>{
+          const evidence=cityEvidence[row.method];
+          return card("A City Without a Sun",esc(betweenSectorName(row.source)+" · "+row.choice),
+            "<p>"+esc(evidence.note)+"</p>"+(row.destination ?
+              "<p>"+esc(betweenSectorName(row.destination)+" · "+evidence.finding+" · "+row.reward)+"</p>" :
+              pinButton("signal:"+row.id)));
+        }).join("")+"</section>";
+      }
+      function recordCityFinding(crossLead) {
+        const state=worldEventState();
+        const decision=encounterState().decisions.find(d=>d.id===crossLead.lead.id);
+        const method=crossLead.lead.method || cityMethod(decision);
+        if (!method) return;
+        const evidence=cityEvidence[method];
+        state.cityRecords ||= [];
+        let row=state.cityRecords.find(d=>d.id===crossLead.lead.id);
+        if (!row) {
+          row={id:crossLead.lead.id,source:crossLead.lead.source,method,choice:decision?.choice || evidence.title};
+          state.cityRecords.unshift(row);
+        }
+        row.destination=game.system.name;
+        row.reward=fmt(crossLead.reward);
+        crossLead.finding=evidence.finding;
+        discoveryReceipt={title:evidence.title,until:performance.now()+10000};
+        addActivity("discovery",evidence.title,evidence.finding+" · "+row.reward);
+      }
       function hydrateCrossingLead(raw){
         if(!raw||typeof raw!=="object"||Array.isArray(raw)||!Object.hasOwn(CROSSING_LEAD_NOTES,raw.kind))return null;
         if(typeof raw.source!=="string"||raw.source.length>120||!raw.source||
            typeof raw.id!=="string"||raw.id.length>160||!raw.id)return null;
-        return {id:raw.id,kind:raw.kind,source:raw.source,note:CROSSING_LEAD_NOTES[raw.kind]};
+        const method=Object.hasOwn(cityEvidence,raw.method) ? raw.method : null;
+        return {id:raw.id,kind:raw.kind,source:raw.source,method,
+          note:method ? cityEvidence[method].note : CROSSING_LEAD_NOTES[raw.kind]};
       }
       function offerCrossingLead(decision){
         const state=worldEventState();
         if(!decision||!decision.id||state.pendingLead||state.fulfilledLeads.includes(decision.id))return null;
         const kind=Number(decision.reputation?.coalition||0)>0?"aid":
           Number(decision.reputation?.echo||0)>0?"inquiry":"witness";
-        const lead=hydrateCrossingLead({id:String(decision.id),source:String(decision.sector),kind});
+        const lead=hydrateCrossingLead({id:String(decision.id),source:String(decision.sector),kind,method:cityMethod(decision)});
         if(lead)state.pendingLead=lead;
         return lead;
       }
@@ -18728,7 +18819,8 @@
           "space",
           profile.name + " signal",
         );
-        if(crossLead)addActivity("discovery","Cross-reach lead resolved",crossLead.lead.note+" • "+fmt(crossLead.reward));
+        if (crossLead) recordCityFinding(crossLead);
+        if(crossLead && !crossLead.finding)addActivity("discovery","Cross-reach lead resolved",crossLead.lead.note+" • "+fmt(crossLead.reward));
         if(intelligence)addActivity("discovery","Independent field reading verified",
           intelligence.lead.source+" → "+intelligence.destination+" • "+fmt(intelligence.reward));
         addActivity(
@@ -18738,10 +18830,10 @@
         );
         checkDiscoveryCollections();
         showMissionPanel("Mystery Decoded: " + profile.name, profile.clue, [
-          ["System Family", game.system.archetype?.name || "Unknown Frontier"],
+          ["Reach Family", game.system.archetype?.name || "Unknown Frontier"],
           ["Survey Reward", fmt(reward)],
           ["Encounter Insight", "One response now carries a decoded advantage"],
-          ...(crossLead?[["Cross-reach lead","Earlier evidence compared • "+fmt(crossLead.reward)]]:[]),
+          ...(crossLead?[["Cross-reach lead",(crossLead.finding || "Earlier evidence compared")+" • "+fmt(crossLead.reward)]]:[]),
           ...(vaultFind
             ? [[
                 "Vault Discovery",
@@ -18895,24 +18987,30 @@
           fuelPct=Number.isFinite(outcome.fuelPct)?outcome.fuelPct:0;
         return {reward,cost,reputation,hull,fuelPct,decoded};
       }
-      function encounterChoiceSummary(effects){
+      function encounterChoiceSummary(effects,faction=null){
         const formatReputation=Object.entries(effects.reputation)
           .map(([key,value])=>(encounterFactions[key]?.short||label(key))+
-            " "+(value>0?"+":"")+value).join(", ");
+            " "+(value>0?"+":"")+value+(effects.decoded && key===faction?" incl. decoded bonus":"")).join(", ");
         return [
           Object.keys(effects.cost).length?"Cost: "+fmt(effects.cost):"",
           formatReputation?"Standing: "+formatReputation:"",
           effects.hull?"Hull "+(effects.hull>0?"+":"")+effects.hull:"",
           Object.keys(effects.reward).length?"Reward: "+fmt(effects.reward):"No resource reward",
           effects.fuelPct?"Fuel recovery: "+Math.round(effects.fuelPct*100)+"%":"",
-          effects.decoded?"Decoded insight: +1 faction standing":"",
+          effects.decoded && !faction?"Decoded insight: +1 faction standing":"",
         ].filter(Boolean).join(" • ");
       }
       // END PASS 118 — ENCOUNTER DECISION CLARITY
       function encounterRewardPreview(choice,decoded=false,evidence=null) {
-        return encounterChoiceSummary(encounterChoiceEffects(
-          choice,decoded,evidence,scaledEncounterReward,scaleReward,
-          applyEncounterFieldEvidence,encounterState().unlockedPerks.has("coalition")));
+        const effects=encounterChoiceEffects(choice,decoded,evidence,scaledEncounterReward,scaleReward,
+          applyEncounterFieldEvidence,encounterState().unlockedPerks.has("coalition"));
+        const faction=encounterByKey(game.sectorEvent?.encounterKey)?.faction;
+        if (decoded && faction) effects.reputation[faction]=(effects.reputation[faction] || 0)+1;
+        for (const key of Object.keys(effects.reputation)) {
+          const before=Number(encounterState().reputation[key] || 0);
+          effects.reputation[key]=clamp(before+effects.reputation[key],-5,10)-before;
+        }
+        return encounterChoiceSummary(effects,faction);
       }
       function reputationRank(value = 0) {
         if (value >= 8) return "Allied";
@@ -19028,6 +19126,7 @@
           "--encounterColor",
           faction?.color || "#7dd3fc",
         );
+        $("cityApproach").innerHTML=template.key==="coalition_refuge" ? cityArt("dormant") : "";
         ui.encounterVisual.className =
           "encounter-visual visual-" + (template.visual || "signal");
         ui.encounterVisualLabel.textContent =
@@ -19083,6 +19182,7 @@
             );
           })
           .join("");
+        $("choiceHeading").hidden=false;
         $("jumpChoices").hidden=false;
         $("pinResult").hidden=true;
         ui.encounterResult.classList.remove("show");
@@ -19178,9 +19278,17 @@
         }
         state.decisions.unshift(decision);
         state.decisions = state.decisions.slice(0, 60);
-        playSound("encounter");
+        const method=cityMethod(decision);
+        if (method==="engine") playSound("ignition");
+        else playSound("encounter");
         const nextLead=offerCrossingLead(decision),
           nextEcho=offerDecisionEcho(decision,Number(choiceIndex),game.system);
+        if (method && nextLead) {
+          const records=worldEventState().cityRecords ||= [];
+          records.unshift({id:decision.id,source:decision.sector,choice:decision.choice,method});
+          records.length=Math.min(40,records.length);
+          addActivity("discovery",decision.title,cityEvidence[method].note);
+        }
         const mystery = currentMysteryRecord();
         if (mystery) {
           mystery.resolved = true;
@@ -19223,7 +19331,10 @@
         ui.encounterResultTitle.textContent = outcome.finale
           ? outcome.finale + " Unlocked"
           : "Decision Recorded";
-        ui.encounterResultText.textContent = betweenDisplayText(outcome.result);
+        $("cityResponse").innerHTML=cityArt(method);
+        $("cityApproach").innerHTML=cityArt(method);
+        ui.encounterResultText.textContent = betweenDisplayText(outcome.result)+
+          (method && method!=="position" ? " "+cityEvidence[method].note : "");
         const rows = [
           ["Resources", fmt(reward) || "No resource change"],
           ["Reputation", repText || "No standing change"],
@@ -19237,7 +19348,7 @@
           ],
           ["Captain's Log", "Encounter archived"],
           ...(fieldEvidence?[["Field evidence",fieldEvidence.name+" · +3 "+label(Object.keys(fieldEvidence.reward)[0])]]:[]),
-          ...(nextLead?[["Next investigation","A cross-reach lead is recorded. Decode a signal in a different reach."]]:[]),
+          ...(nextLead?[["Next investigation","Decode a fresh signal in a different Reach."]]:[]),
           ...(nextEcho?[["Decision echo","Your response approach can be compared in a later living-reach event."]]:[]),
           [
             "Mystery Insight",
@@ -19258,6 +19369,7 @@
               "</div>",
           )
           .join("");
+        $("choiceHeading").hidden=true;
         $("jumpChoices").hidden=true;
         const after=Number(state.reputation[template.faction] || 0);
         ui.encounterContext.innerHTML='<div class="chip"><b>'+esc(encounterFactions[template.faction].short)+
@@ -20102,6 +20214,7 @@
       function setTarget(name = selectedPlanetName) {
         const b = body(name);
         if (!b) return toast("Target not found.");
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName = b.name;
         selectedPlanetName = b.name;
         toast("Manual target set: " + fieldBodyName(b.name) + ".");
@@ -20109,6 +20222,7 @@
         renderMenu();
       }
       function clearTarget() {
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName = null;
         toast("Manual target cleared.");
         saveGame(false);
@@ -20369,6 +20483,9 @@
           : null;
       }
       function openObjectiveAction() {
+        if (discoveryReceipt && performance.now()<discoveryReceipt.until && !pioneerRescue &&
+            (game.ship.orbitLocked || game.ship.fuel>.5)) return openDiscoveryRecord();
+        if (flightLead(smartAction())) return openMenu("hub");
         if (manualTargetName==="@signal") return openMenu("hub");
         if (firstApproach()?.retry) {
           lockShipToBody(body("Earth"));
@@ -20538,6 +20655,7 @@
         const now=a.ctx.currentTime;
         if(kind==="click"){if(now-a.lastClick<.075)return;a.lastClick=now;}
         const tones={
+          ignition:[[146,.01,.13,.032,220],[146,.21,.13,.032,220],[110,.43,.65,.045,293]],
           click:[[210,0,.09,.028,170],[630,0,.065,.012,420]],
           confirm:[[196,0,.24,.045,220],[440,.055,.35,.021,440]],
           action:[[220,0,.23,.038,185],[554,.04,.26,.016,440]],
@@ -21749,6 +21867,7 @@
       function followSignal() {
         const contact = nearestSectorEvent();
         if (!contact) return toast("This signal has closed.");
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName = "@signal";
         if (contact.event.mysteryScanned && contact.d <= 115) return completeSectorEvent();
         if (!contact.event.mysteryScanned && contact.d <= mysteryScanRadius()) return scanSectorMystery();
@@ -21812,6 +21931,7 @@
         const b=nearestReading();
         if (!b) return openFieldNote("crossing-atlas");
         closeMenu();
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName=b.name;
         selectedPlanetName=b.name;
         if (dist(game.ship,b)-visualRadius(b)<=230) scanPlanet(b.name);
@@ -21826,17 +21946,22 @@
           const available=contact && !contact.event.mysteryScanned && game.system.name!==lead.source;
           detail=available ? "Decode the next signal · "+Math.ceil(contact.d)+" km · Scan within "+Math.round(mysteryScanRadius())+" km" :
             "Cross to a different Reach and decode a fresh signal. "+lead.note;
-          if (available) action=signalAction();
+          if (available) {
+            action=signalAction();
+            if (lead.method) detail+=" · "+lead.note;
+          }
+          if (lead.method) action+=btn("View city evidence","viewCityEvidence");
           const standing=encounterState().reputation.coalition;
           if (lead.kind==="aid" && standing===2 && !encounterState().unlockedPerks.has("coalition"))
             detail+=" One more Coalition standing unlocks "+encounterFactions.coalition.perk+".";
         } else {
-          const b=nearestReading();
+          const route=chartRoute();
+          const b=route?.item.id===id ? route.target : nearestReading();
           detail="Compare the recovered charts with a new formation survey.";
           if (b) {
             const km=Math.max(0,Math.ceil(dist(game.ship,b)-visualRadius(b)));
             detail+=" "+fieldBodyName(b.name)+" · "+km+" km · Scan within 230 km";
-            action=btn(km<=230 ? "Scan formation" : "Track formation","followReading")+crossing;
+            action=chartAction(id,b)+crossing;
           } else detail+=" Cross to find an unsurveyed formation.";
         }
         return '<section class="approach-card"><span class="screen-eyebrow">'+(pinned?"Pinned lead":"Open lead")+
@@ -21851,14 +21976,85 @@
         if (last?.finding && !last.reviewed) return null;
         return evidenceLead("signal:"+state.pendingLead?.id) || evidenceLead("chart:"+last?.runId);
       }
-      function compareRecoveredChart(b) {
-        const state=worldEventState(), item=evidenceLead(state.pin);
+      function chartRoute() {
+        const route=game.worldEvents?.chartRoute;
+        if (!route || route.reach!==game.system?.name || route.name!==manualTargetName) return null;
+        const target=body(route.name), item=evidenceLead(route.id);
+        return target && target.type!=="star" && !target.discoveryRewardClaimed && item?.record
+          ? {target,item} : null;
+      }
+      function chartAction(id,b) {
+        const km=dist(game.ship,b)-visualRadius(b);
+        return btn(km<=230 ? "Scan & compare" : "Track for comparison","startComparison",
+          {id,name:b.name,reach:game.system.name});
+      }
+      function startComparison(route) {
+        const b=body(route.name);
+        if (game.system.name!==route.reach || !evidenceLead(route.id)?.record ||
+            !b || b.type==="star" || b.discoveryRewardClaimed)
+          return toast("Choose a fresh formation for this comparison.");
+        closeMenu();
+        const inRange=dist(game.ship,b)-visualRadius(b)<=230;
+        // A scan from the card does not replace an existing navigation target.
+        if (inRange) return scanPlanet(b.name,route.id);
+        worldEventState().chartRoute=route;
+        manualTargetName=selectedPlanetName=b.name;
+        saveGame(false);
+      }
+      function compareRecoveredChart(b,explicitId) {
+        const state=worldEventState(), route=state.chartRoute;
+        const matched=route && route.reach===game.system.name && route.name===b.name &&
+          manualTargetName===b.name;
+        const id=explicitId || (matched ? route.id : !route ? state.pin : null);
+        const item=evidenceLead(id);
         if (!item?.record) return;
+        const observation=displayBiome(b);
         item.record.comparison="Compared the course corrections with "+fieldBodyName(b.name)+" in "+
-          betweenSectorName(game.system.name)+". The readings cannot tell us who returned.";
-        state.pin=null;
-        if (manualTargetName===b.name) manualTargetName=null;
-        addActivity("discovery","Cartographer Sarcophagus",item.record.comparison);
+          betweenSectorName(game.system.name)+". Local survey · "+observation+
+          ". The readings cannot tell us who returned.";
+        if (state.pin===id) state.pin=null;
+        if (route?.id===id) {
+          state.chartRoute=null;
+          if (matched) manualTargetName=null;
+        }
+        addActivity("discovery","Course correction compared",item.record.comparison);
+        discoveryReceipt={chart:id,until:performance.now()+10000};
+      }
+      function viewCityEvidence() {
+        openSection("activity");
+        requestAnimationFrame(()=>focusFieldNote("city-evidence"));
+      }
+      function openDiscoveryRecord() {
+        const receipt=discoveryReceipt;
+        discoveryReceipt=null;
+        if (receipt.chart) {
+          const index=expeditionState().history.findIndex(e=>"chart:"+e.runId===receipt.chart);
+          openSection("frigate","expeditions");
+          requestAnimationFrame(()=>focusFieldNote("comparison-"+index));
+        } else {
+          viewCityEvidence();
+        }
+      }
+      function flightLead(action) {
+        if (pioneerRescue || game.ship.fuel<=.5 && !game.ship.orbitLocked) return null;
+        if (discoveryReceipt && performance.now()<discoveryReceipt.until)
+          return discoveryReceipt.chart ? ["Course correction compared","View Surveyors record"] :
+            [discoveryReceipt.title,"View city evidence"];
+        const route=chartRoute();
+        if (route) {
+          const km=Math.max(0,Math.ceil(dist(game.ship,route.target)-visualRadius(route.target)-230));
+          return [km ? km+" km to scan" : "In comparison range",fieldBodyName(route.target.name)];
+        }
+        if (!game.worldEvents?.pin || manualTargetName || game.system.isTutorial) return null;
+        const item=evidenceLead(game.worldEvents.pin);
+        if (!item) return null;
+        if (action.label==="Refuel at Pioneer") return [action.label,item.title];
+        if (item.record) return ["Choose a fresh survey",item.title];
+        const contact=nearestSectorEvent();
+        if (!contact || contact.event.mysteryScanned || game.system.name===item.lead.source)
+          return ["Choose a different Reach",item.title];
+        return [contact.d<=mysteryScanRadius() ? "Scan signal" : "Scan within "+Math.round(mysteryScanRadius())+" km",
+          Math.ceil(contact.d)+" km · "+item.title];
       }
       function commandLead() {
         const state = expeditionState(), arc = state.active, step = currentExpeditionStage(arc);
@@ -21869,6 +22065,9 @@
           (manualTargetName==="@signal" ? btn("Untrack signal","clearTarget") : "")+'</section>';
         if (game.ship.fuel <= .5 && !game.ship.orbitLocked)
           return panel("Fuel depleted","Recover your ship",game.frigate.built ? "Resume flight and call the Pioneer." : "Resume flight and use Recover Ship.",btn("Resume flight","closeMenuAction")+(worldEventState().pin ? btn("Unpin lead","setEvidencePin") : ""));
+        const tracking=chartRoute();
+        if (tracking) return evidenceCard(tracking.item)+btn("Stop tracking comparison","clearTarget")+
+          (worldEventState().pin && worldEventState().pin!==tracking.item.id ? btn("Unpin other lead","setEvidencePin") : "");
         const evidence=returnLead();
         if (evidence) return evidenceCard(evidence);
         if (arc && step) {
@@ -21913,10 +22112,10 @@
         const contact=nearestSectorEvent(), reading=nearestReading(), state=encounterState();
         const lead=worldEventState().pendingLead, shown=returnLead();
         return (lead && !shown?.lead ? pinButton("signal:"+lead.id) : "")+
-          (reading ? btn("Local survey · "+Math.max(0,Math.ceil(dist(game.ship,reading)-visualRadius(reading)))+" km","followReading") : "")+
+          (reading ? btn("Survey "+fieldBodyName(reading.name)+" · "+Math.max(0,Math.ceil(dist(game.ship,reading)-visualRadius(reading)))+" km","followReading") : "")+
           (contact && (shown || expeditionState().active || manualTargetName) ? signalAction() : "")+
           (!state.storyComplete && state.decisions.length>=[1,3,5][state.storyStage] ?
-            btn("Silent Choir · Seek chapter "+(state.storyStage+1),"openFieldNote","crossing-atlas") : "");
+            btn("Look for a fresh Choir signal","openFieldNote","crossing-atlas")+"<p>Decode a signal in an uncharted Reach. A transmission is possible, not guaranteed.</p>" : "");
       }
       function renderHub(){
         const nba=nextBestAction(),worlds=(game.system?.bodies||[]).filter(b=>b.type!=="star"),
@@ -23144,9 +23343,9 @@
                 "Past adventures stay recorded without becoming a required path.",
                 '<div class="list">' +
                   state.history
-                    .slice(0, 10)
+                    .slice(0, 80)
                     .map(
-                      (entry) =>
+                      (entry,index) =>
                         '<div '+(entry===state.history[0]?'id="arc-result" ':"")+'class="log ' +
                         (entry.status === "completed" ? "done" : "") +
                         '"><b>' +
@@ -23154,8 +23353,9 @@
                         "</b><span>" +
                         esc(entry.status === "completed" ? "Adventure completed • " + fmt(entry.finalReward) : "Archived by the Pioneer") +
                         (entry.finding ? "</span><span>"+esc(entry.finding)+"</span><span>"+btn("View Sarcophagus","openFieldNote","surveyors-record")+
-                          (entry.comparison ? esc(entry.comparison) : entry.runId ?
+                          (entry.comparison ? '<span id="comparison-'+index+'">'+esc(entry.comparison)+'</span>' : entry.runId ?
                             "<p>Compare a course correction with a fresh survey.</p>"+pinButton("chart:"+entry.runId)+
+                            (nearestReading() ? chartAction("chart:"+entry.runId,nearestReading()) : "")+
                             btn("Choose crossing","openFieldNote","crossing-atlas") : "") : "") +
                         (entry.recap ? "</span><span>"+esc(entry.recap)+" · "+esc(entry.bonus || "") : "") +
                         "</span></div>",
@@ -23817,6 +24017,7 @@
       function setFrigateTarget() {
         const f = frigatePosition();
         if (!f) return toast("Build the ODF Pioneer first.");
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName = "__FRIGATE__";
         toast(
           "Manual target set: " + (game.frigate.name || "ODF Pioneer") + ".",
@@ -24736,6 +24937,7 @@
             "Captain Log",
             "A shipboard record of exploration decisions, faction standing, captures, upgrades, jumps, Echoes, and major fleet events.",
           ) +
+          cityRecordHtml() +
           reputationHtml() +
           encounterStoryHtml() +
           card(
@@ -24778,7 +24980,7 @@
         );
         ui.menuContent.innerHTML =
           card(
-            "Planet Codex",
+            "Formation Codex",
             "Discovered formations are permanently archived with their reach family, rarity, resources, and expedition history. Field studies distinguish observations from unresolved explanations.",
           ) +
           card("Ninefold context",esc(ninefoldFieldTheme(game.system).parts[1]),btn("Read Field Archive","openSection","ninefold")) +
@@ -25776,13 +25978,14 @@
         if (ui.objectivePill && ui.objectivePillTitle && ui.objectivePillSub) {
           const tutor = !!game.system.isTutorial && game.missionStage < tutorialObjectives.length && game.settings.tutorialTips!=="Off";
           ui.objectivePill.classList.toggle("training",tutor);
-          const contextual = tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
+          const handoff=flightLead(action);
+          const contextual = handoff || tutor || !!manual || game.majorThreat?.status==="active" || !!expeditionState().active;
           ui.objectivePill.classList.toggle("field-quiet",!contextual);
           ui.objectivePill.classList.toggle("hidden", titleOpen || paused);
           const signal = manualTargetName==="@signal" && nearestSectorEvent();
-          const heading = approach?.retry ? "Tap to line up another pass" : signal ? (signal.event.mysteryScanned ? signal.event.name : "Unknown signal") : betweenDisplayText(nba.title);
-          ui.objectivePill.classList.toggle("guiding",!!signal || tutor);
-          const hint = signal ? Math.ceil(signal.d)+" km · "+(signal.event.mysteryScanned ?
+          const heading = handoff ? handoff[0] : approach?.retry ? "Tap to line up another pass" : signal ? (signal.event.mysteryScanned ? signal.event.name : "Unknown signal") : betweenDisplayText(nba.title);
+          ui.objectivePill.classList.toggle("guiding",!!handoff || !!signal || tutor);
+          const hint = handoff ? handoff[1] : signal ? Math.ceil(signal.d)+" km · "+(signal.event.mysteryScanned ?
             (signal.d<=115 ? "Respond" : "Close to 115 km · Brake") : "Scan within "+Math.round(mysteryScanRadius())+" km") :
             tutor && game.missionStage===6 && orbitingFrigate() && action.label==="Refuel at Pioneer" ? "Refuel, then Cross Outward" :
             approach?.hint || betweenDisplayText(tutor ? tutorialFlightHint(s,game.missionStage,nba.sub,keyboardFlight()) : nba.sub);
@@ -25930,6 +26133,7 @@
         const target = id == null ? nearestFrontierContact()?.contact :
           activeFrontierContacts().find(contact => contact.id === id);
         if (!target) return toast("That signal is no longer available.");
+        if (game.worldEvents) game.worldEvents.chartRoute=null;
         manualTargetName = "@contact:" + target.id;
         closeMenu();
         saveGame(false);
@@ -26051,6 +26255,9 @@
             show: true,
             tone: "travel",
           };
+        const comparison=game.worldEvents?.chartRoute && chartRoute();
+        if (comparison && dist(game.ship,comparison.target)-visualRadius(comparison.target)<=230)
+          return {label:"Scan & compare",run:()=>scanPlanet(comparison.target.name),show:true};
         const scanRelevant = b => !game.system.isTutorial || game.missionStage !== 0 || b.name === "Mars";
         if (game.ship.orbitLocked && game.ship.lockBody) {
           const b=body(game.ship.lockBody);
@@ -34121,7 +34328,7 @@
         resumeAudio();
         resolveExplorationEncounter(button.dataset.encounterChoice);
       });
-      $("jumpChoices").onclick=()=>ui.encounterChoices.querySelector("button:not(:disabled)")?.focus();
+      $("jumpChoices").onclick=()=>focusFieldNote("choiceHeading");
       $("pinResult").onclick=()=>{
         const id=$("pinResult").dataset.lead;
         if (!evidenceLead(id)) return;
