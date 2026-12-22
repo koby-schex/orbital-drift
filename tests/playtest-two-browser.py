@@ -343,11 +343,106 @@ def return_with_lead(browser, url):
 
 
 
+def discovery_payoff(browser, url):
+    # Stage the archive and flight position, then drive the actual Command and HUD buttons.
+    for mode in ("tracked", "direct", "pinned"):
+        page = browser.new_page(has_touch=True, viewport=dict(width=320, height=568), service_workers="block")
+        page.set_default_timeout(15000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        ready(page)
+        page.tap("#newGameBtn")
+        page.tap("#nextOnboard")
+        ev = page.evaluate
+        ev("""game.frigate.built=true;game.missionStage=6;placeShipAtFrigate();jumpSystem();
+          expeditionState().history.unshift({runId:'test',themeKey:'vanished-surveyors',name:'The Vanished Surveyors',
+            status:'completed',finding:'Charts',reviewed:true,finalReward:{}});
+          const first=nearestReading();
+          Object.assign(game.ship,{orbitLocked:false,x:first.x,y:first.y,vx:0,vy:0});
+          scanPlanet(first.name);scanPlanet(first.name)""")
+        assert ev("!expeditionState().history[0].comparison")
+        if mode == "tracked":
+            ev("game.ship.x=9000;game.ship.y=9000;openMenu('hub')")
+            page.get_by_text("Track for comparison", exact=True).first.tap()
+            target = ev("chartRoute().target.name")
+            ev("""offerCrossingLead({id:'other',sector:game.system.name,reputation:{}});
+               setEvidencePin('signal:other')""")
+            ready(page)
+            page.reload()
+            ready(page)
+            ev("continueGame()")
+            assert ev("chartRoute().target.name") == target
+            ev("""const b=chartRoute().target;
+              Object.assign(game.ship,{orbitLocked:false,x:b.x,y:b.y,vx:0,vy:0})""")
+            page.wait_for_function("ui.smartBtn.textContent==='Scan & compare'")
+            page.tap("#smartBtn")
+            assert ev("!manualTargetName && !worldEventState().chartRoute && worldEventState().pin==='signal:other'")
+        else:
+            if mode == "pinned":
+                ev("setEvidencePin('chart:test')")
+            ev("""const b=nearestReading();
+              Object.assign(game.ship,{orbitLocked:false,x:b.x,y:b.y,vx:0,vy:0});openMenu('hub')""")
+            page.get_by_text("Scan & compare", exact=True).first.tap()
+            assert ev("!worldEventState().pin && !manualTargetName")
+        page.wait_for_function("ui.objectivePillTitle.textContent==='Course correction compared'")
+        page.tap("#objectivePill")
+        page.wait_for_selector("#comparison-0")
+        assert ev("expeditionState().history[0].comparison")
+        ready(page)
+        page.reload()
+        ready(page)
+        ev("continueGame()")
+        assert ev("expeditionState().history[0].comparison && !evidenceLead('chart:test')")
+        assert not errors, errors
+        page.close()
+        print("Passed comparison", mode)
+
+    for choice, method in enumerate(("bearing", "engine", "position")):
+        width, height = [(390,844), (320,568), (932,430)][choice]
+        page = browser.new_page(has_touch=True, viewport=dict(width=width, height=height), service_workers="block")
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        ready(page)
+        page.tap("#newGameBtn")
+        page.tap("#nextOnboard")
+        ev = page.evaluate
+        ev("""game.frigate.built=true;game.missionStage=6;placeShipAtFrigate();jumpSystem();
+          game.resources.Helium3=12;encounterState().reputation.coalition=1;
+          game.sectorEvent.encounterKey='coalition_refuge';
+          game.settings.graphics='Low';game.settings.motion='Reduced';applySettings();
+          Object.assign(game.ship,{orbitLocked:false,x:game.sectorEvent.x,y:game.sectorEvent.y,vx:0,vy:0});
+          scanSectorMystery();openExplorationEncounter()""")
+        page.tap("#jumpChoices")
+        assert ev("document.activeElement.id==='choiceHeading'")
+        page.tap('[data-encounter-choice="%d"]' % choice)
+        assert page.is_visible("#cityResponse ."+method)
+        page.tap("#encounterContinue")
+        ready(page)
+        page.reload()
+        ready(page)
+        ev("continueGame()")
+        assert ev("worldEventState().pendingLead.method") == method
+        ev("""placeShipAtFrigate();jumpSystem();
+          Object.assign(game.ship,{orbitLocked:false,x:game.sectorEvent.x,y:game.sectorEvent.y,vx:0,vy:0});
+          scanSectorMystery()""")
+        assert ev("worldEventState().cityRecords[0].reward===fmt({BioGel:4,DataCores:4})")
+        page.wait_for_function("ui.objectivePillSub.textContent==='View city evidence'")
+        page.tap("#objectivePill")
+        page.wait_for_selector("#city-evidence")
+        assert ev("cityRecordHtml().includes(cityEvidence[worldEventState().cityRecords[0].method].finding)")
+        assert not errors, errors
+        page.close()
+        print("Passed city evidence", method)
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=ROOT)) as server:
         Thread(target=server.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            discovery_payoff(browser, "http://127.0.0.1:%d/" % server.server_port)
             return_with_lead(browser, "http://127.0.0.1:%d/" % server.server_port)
             first_crossing(browser, "http://127.0.0.1:%d/" % server.server_port)
             run(browser, "http://127.0.0.1:%d/" % server.server_port)
